@@ -11,8 +11,8 @@ from fastapi import Depends
 from psycopg import Connection
 from services.cleaning_service import CleanService
 from services.clustering_service import ClusteringService
-from services.logging import log_heading, log_step
 from services.health_service import HealthService
+from services.logging import log_heading, log_step
 from services.subtrajectory_service import SubtrajectoryService
 
 db_logger = logging.getLogger("DatabaseConnection")
