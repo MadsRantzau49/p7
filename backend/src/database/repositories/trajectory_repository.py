@@ -295,12 +295,6 @@ class TrajectoryRepository(Logging):
                 condition = f"({exit_a_local_time} >= %(start_time)s OR {exit_a_local_time} <= %(end_time)s)"
             time_filter = sql.SQL("AND " + condition)
 
-        # Performance notes:
-        # - No eIntersects(trip, A/B) filter: the piece filters below already require that the piece
-        #   starts on A's border and ends on B's, which implies both intersections. Leaving it out
-        #   also lets the planner choose a parallel bitmap scan.
-        # - Only the points strictly between the exit and the entry are sent, as plain arrays
-        #   (read with a binary cursor), instead of every trajectory's full JSON points.
         query = sql.SQL("""
             WITH pieces AS (
                 SELECT trips.trajectory_id,
