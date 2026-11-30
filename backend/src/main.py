@@ -49,7 +49,6 @@ app.add_middleware(
 
 app.include_router(subtrajectory_router)
 
-
 @app.middleware("http")
 async def log_find_routes_request(request: Request, call_next: RequestResponseEndpoint) -> Response:
     """Time find-routes requests from entry through response generation."""
@@ -67,8 +66,7 @@ async def log_find_routes_request(request: Request, call_next: RequestResponseEn
     )
     return response
 
-
-if __name__ == "__main__":  # pragma: no cover
+if __name__ == "__main__":
     import uvicorn
 
     uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
