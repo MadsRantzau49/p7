@@ -150,3 +150,17 @@ def detect_gaps(
             segments[-1].append(point)
 
     return segments, len(segments) - 1
+
+
+def drop_short_trajectories(
+    segments: list[list[UniformedTrajectoryPoint]], min_points: int
+) -> tuple[list[list[UniformedTrajectoryPoint]], int]:
+    """Drop segments with fewer than `min_points` points and count the points removed."""
+    kept = []
+    removed = 0
+    for segment in segments:
+        if len(segment) >= min_points:
+            kept.append(segment)
+        else:
+            removed += len(segment)
+    return kept, removed
