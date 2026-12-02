@@ -1,0 +1,559 @@
+\chapter{Implementation}
+The frontend uses React to keep the search controls, route overview and map synchronised, with TypeScript checking the structure of route data and Leaflet providing map interaction and route rendering.
+
+The frontend communicates over HTTP with a Python backend, where FastAPI validates incoming requests, directs them to the appropriate services and returns results as JSON. PostgreSQL with PostGIS and MobilityDB supports indexed spatial and temporal queries, allowing trajectory retrieval and extraction to take place in the database before clustering in Python.
+
+The application is containerised using Docker to simplify deployment. Processing, memory and persistent storage requirements depend on the dataset and query. The installation used for the clustering measurements is described in \autoref{subsec:benchmark-environment}.
+
+
+Following the architecture presented in \autoref{cha:Design}, this chapter describes how the components interact and explains the implementation choices made to realise the design.
+
+\section{Cleaning}
+
+The rules in \autoref{sec:preprocessing} are implemented in Python as one function per rule. Every point filter has the same form: it takes the list of \texttt{UniformedTrajectoryPoint} objects of one trajectory and the thresholds it needs from the dataset configuration, and returns the retained points together with the number of points it removed. Since the functions depend only on their input and do not access the database, each can be tested in isolation, and chaining them only requires passing the retained points of one function to the next in the order given by \autoref{fig:preprocessing-dependencies}. The returned counts are collected per rule, which gives the report required by \hyperref[req:NF4]{NF4}. The functions are the same for every dataset. \autoref{tab:cleaning-config} lists the configurations for the datasets used during development.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lll}
+        \toprule
+        \textbf{Parameter} & \textbf{Porto} & \textbf{Beijing} \\
+        \midrule
+        Latitude bounds & 40.9$^\circ$ to 41.4$^\circ$ & 39.4$^\circ$ to 41.1$^\circ$ \\
+        Longitude bounds & $-8.8^\circ$ to $-8.4^\circ$ & 115.4$^\circ$ to 117.5$^\circ$ \\
+        Max. speed & 50 m/s & 50 m/s \\
+        Max. acceleration & 10 m/s$^2$ & 10 m/s$^2$ \\
+        Max. identical coordinates & 4 & 4 \\
+        Gap time & 60 s & 900 s \\
+        Gap distance & 500 m & 10 km \\
+        Min. points per trajectory & 2 & 2 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Cleaning configuration for the Porto and Beijing datasets.}
+    \label{tab:cleaning-config}
+\end{table}
+
+\subsection{Filtering points}
+Each trajectory is passed through the five point filters in the order given by \autoref{fig:preprocessing-dependencies}, where each filter receives the points retained by the previous one. Every filter takes the points of one trajectory together with the thresholds it needs from the configuration and returns the retained points and the number of points it removed. The bounds, timestamp and identical-coordinates filters follow the rules in \autoref{sec:preprocessing} directly. The speed filter is described below.
+
+The speed filter is implemented by the function \texttt{drop\_speed\_outliers}, shown in \autoref{lst:speed-filter}. The function takes the points and the maximum speed, and returns the retained points and the number removed. It uses the helper function \texttt{\_haversine}, which implements the Haversine formula from \autoref{sec:preprocessing}.
+
+\begin{lstlisting}[language=Python, numbers=left, caption={Dropping speed outliers. \texttt{cleaning.py} - ``drop\_speed\_outliers'', l. 77--98}, label={lst:speed-filter}] - ``drop\_speed\_outliers'', l. 77-98}, label={lst:speed-filter}]
+def drop_speed_outliers(points, max_speed):
+    if not points:
+        return [], 0
+    kept = [points[0]]
+    for point in points[1:]:
+        last = kept[-1]
+        difference = (point.point_timestamp - last.point_timestamp).total_seconds()
+        if difference <= 0:
+            continue
+        speed = _haversine(last, point) / difference
+        if speed <= max_speed:
+            kept.append(point)
+    return kept, len(points) - len(kept)
+\end{lstlisting}
+
+Line 4 starts the list of retained points with the first point, which is always kept, as there is no earlier point to compare it with. Lines 5-12 loop over the remaining points. 
+
+On line 6, the reference for each candidate is the last retained point rather than the previous point in the input, so a rejected point never becomes the reference for the next candidate. The timestamp filter uses the same reference.
+
+Lines 7-9 skip candidates if their timestamp is not later than the timestamp of the reference. Since the speed filter runs after the timestamp filter, this cannot occur, but the check prevents a division by zero if the function is used on its own. Line 10 computes the implied speed, and lines 11-12 keep the candidate if it does not exceed the maximum. 
+
+Finally, line 13 returns the retained points together with the number of removed points, which is used in the cleaning report.
+
+\subsection{Splitting trajectories}
+After filtering, gap detection splits trajectories at coverage gaps, as required by \hyperref[req:F3]{F3}. It starts a new trajectory when the time or the distance between two consecutive retained points exceeds the limits in the configuration. Porto records a point every 15 s, and its limits are 60 s and 500 m.
+
+Beijing is sampled more sparsely, with on average 177 s and 623 m between consecutive points (\autoref{tab:datasets}). With Porto's limits, most Beijing trajectories would be split during ordinary driving. Its limits are instead set to 900 s and 10 km. This keeps sparsely sampled stretches together, at the cost of greater uncertainty about the path travelled between points.
+
+Since gap detection runs on the points left after filtering, a filter can also create a gap. This happens with the identical-coordinates filter, which keeps only the first point of a run at identical coordinates once the run contains more points than the configured maximum (\autoref{tab:cleaning-config}). In Porto, a run above the maximum of four points contains at least five points and therefore covers at least 60 s, the same as the gap limit. The next point after the run is then recorded at least 75 s after the kept one, so it starts a new trajectory. In Beijing, the sampling interval is irregular, so the time covered by a run varies. With the average interval of 177 s, the next point after a run of five points is recorded approximately 890 s after the kept one, just below the gap limit of 900 s. Whether the trajectory is split therefore depends on the time between the specific points in the run, since the sampling interval in Beijing varies.
+
+Trajectories left with fewer points than the configured minimum are then discarded as described in  ~\autoref{sec:preprocessing}.
+
+
+\section{Subtrajectories extraction}
+The retrieval process described in \autoref{subsec:retrieval} was implemented using a SQL query that uses MobilityDB functions. The query filters the trajectories and extracts the subtrajectories in one process. The backend turns the result into subtrajectories that can later be used by the clustering process.
+
+\subsection{Indexing}
+Each trajectory is stored as a MobilityDB moving point in the \texttt{trips} table. As described in \autoref{subsec:database}, the column is indexed with a GiST index. For every moving point, the index stores a spatiotemporal bounding box, also referred to as \texttt{stbox}. The \texttt{stbox} is the smallest box that can contain all the positions of a trajectory and the time period it covers.
+
+The index is used through the overlap operator \texttt{\&\&}. In the filter step in \autoref{lst:query-filter}[lines 16-17], one space-time query box is built for each area with \texttt{stbox(area, search\_window)}, where search\_window is the selected date range widened by one day on each side. If no start or end date is given, the window is unbounded in that direction. Both conditions are on the indexed column, so the index only returns trajectories whose \texttt{stbox} overlaps both query boxes. This is only an approximation, since a trajectory's \texttt{stbox} may overlap an area even when the trajectory never enters it. These false positives are removed in the select step described in \autoref{subsec:subtrajectory-query}.
+
+\subsection{Subtrajectory Query}\label{subsec:subtrajectory-query}
+The complete query that handles the extraction of subtrajectories can be seen in \autoref{lst:subtrajectory-query}. It implements the four steps described in \autoref{subsec:retrieval}. The common table expression (CTE) \texttt{pieces} is responsible for the filter and cut steps, and the outer query is responsible for the select and collect points steps. Each step is shown below together with the part of the query that implements it, numbered by its lines in the complete query. 
+
+\begin{lstlisting}[
+      style=sqlstyle,
+      firstnumber=11,
+      caption={The filter step of the subtrajectory query, lines 11-17 of \autoref{lst:subtrajectory-query}.},
+      label={lst:query-filter}
+  ]
+    FROM trips
+    JOIN uniformed_trajectories AS uniformed
+        USING (trajectory_id)
+    JOIN cities
+        ON cities.name = uniformed.city
+    WHERE trips.trip && stbox({area_a}, {search_window})
+    AND trips.trip && stbox({area_b}, {search_window})
+\end{lstlisting}
+
+The filter step is shown in \autoref{lst:query-filter}. On lines 11-15, the \texttt{trips} table is joined with the \texttt{uniformed\_\allowbreak trajectories} table on \texttt{trajectory\_id}, to get the original GPS points of each trajectory. These points are used in the collect points step. The \texttt{cities} table is then joined on the name of the city, to get the time zone of the city. The conditions on lines 16-17 compare the bounding box of each trip with a space-time box for the start area and one for the end area. This box is built using the \texttt{stbox} function, which takes an area and a time period as input. The areas, \texttt{\{area\_a\}} and \texttt{\{area\_b\}}, are rectangles built by the backend, and the time period, \texttt{\{search\_window\}}, is the selected date range widened by one day on each side, since the dates are in the local time of the city. Since these conditions only compare bounding boxes, a candidate may never pass through one of the areas. Such candidates are removed in the select step.
+
+\begin{lstlisting}[
+      style=sqlstyle,
+      firstnumber=7,
+      caption={The cut step of the subtrajectory query, lines 7-10 of \autoref{lst:subtrajectory-query}.},
+      label={lst:query-cut}
+  ]
+        unnest(sequences(minusGeometry(
+            trips.trip,
+            ST_Union({area_a}, {area_b})
+        ))) AS piece
+\end{lstlisting}
+
+The cut step is shown in \autoref{lst:query-cut}. The cut is made on lines 7-10 with the \texttt{minusGeometry} function. It takes two arguments, a moving point and a geometry, and returns the moving point without the parts where it is inside the geometry. Here, the moving point is the trip, and the geometry is the two areas combined into one with \texttt{ST\_Union}. For each segment
+that crosses the edge of an area, MobilityDB computes the crossing point and gives it a time using linear interpolation between the two GPS points at the ends of the segment. The result is a moving point with gaps where the trajectory was in an area. The moving point is split at its gaps into an array of moving points using the
+\texttt{sequences} function. The \texttt{unnest} function then transforms the array of moving points into rows, with one row for each piece, so that each piece can be checked separately in the outer query. The other columns selected in \texttt{pieces} are repeated in each row.
+
+\begin{lstlisting}[
+      style=sqlstyle,
+      firstnumber=50,
+      caption={The select step of the subtrajectory query, lines 50-56 of \autoref{lst:subtrajectory-query}.},
+      label={lst:query-select}
+  ]
+WHERE startTimestamp(piece) > startTimestamp(trip)
+AND endTimestamp(piece) < endTimestamp(trip)
+AND ST_Distance(startValue(piece), {area_a})
+    < ST_Distance(startValue(piece), {area_b})
+AND ST_Distance(endValue(piece), {area_b})
+    < ST_Distance(endValue(piece), {area_a})
+{time_filter}
+\end{lstlisting}
+
+The select step is shown in \autoref{lst:query-select}. The conditions of the outer query can be seen on lines 50-56. Lines 50 and 51 filter the pieces from the \texttt{pieces} CTE by removing the pieces that start at the start of the trip or end at the end of the trip, so the remaining pieces start and end at the edge of an area. Lines 52-55 ensure that only pieces moving from $A$ to $B$ are returned, by checking that the start of the piece is closer to $A$ than to $B$, and that the end of the piece is closer to $B$ than to $A$. These conditions also remove the false positives from the filter step, since a trajectory that never enters $A$ has no piece that starts at the edge of $A$, and likewise for $B$. Line 56 is an optional time filter. If the user selects a daily time window, it removes the subtrajectories that start outside this window, using the local time of the city given by the time zone from the \texttt{cities} table. It only checks the time of day, since the date is checked in the backend.
+
+\begin{lstlisting}[
+      style=sqlstyle,
+      firstnumber=32,
+      caption={The collect points step of the subtrajectory query, lines 32-49 of \autoref{lst:subtrajectory-query}.},
+      label={lst:query-collect}
+  ]
+CROSS JOIN LATERAL (
+    SELECT
+        COALESCE(array_agg(
+          (point ->> 'longitude')::float8
+          ORDER BY position), '{}') AS longitudes,
+        COALESCE(array_agg(
+            (point ->> 'latitude')::float8
+            ORDER BY position), '{}') AS latitudes,
+        COALESCE(array_agg(
+           (point ->> 'point_timestamp')::timestamptz
+           ORDER BY position), '{}') AS point_timestamps
+    FROM jsonb_array_elements(pieces.points)
+        WITH ORDINALITY AS elements(point, position)
+    WHERE (point ->> 'point_timestamp')::timestamptz
+           > startTimestamp(piece)
+    AND (point ->> 'point_timestamp')::timestamptz
+            < endTimestamp(piece)
+) AS inner_points
+\end{lstlisting}
+
+The collect points step is shown in \autoref{lst:query-collect}. It selects the original GPS points of each piece that were recorded between $A$ and $B$. The subquery on lines 33-48 is joined using a \texttt{CROSS JOIN LATERAL} on line 32, which evaluates it once for each piece and allows it to refer to the columns of that piece. The \texttt{jsonb\_array\_elements} function on line 43 turns the \texttt{JSONB} array of the trajectory's points into one row per point, and \texttt{WITH ORDINALITY} on line 44 numbers these rows by their position in the array, so that the original order can be restored. The \texttt{-{}>{}>} operator works by reading a field of a point as text, which is then converted to a number or a timestamp. Lines 45-48 only keep the points whose timestamp lies strictly between the start and the end of the piece, which are the two crossings. The \texttt{array\_agg} function on lines 34-42 then collects the longitudes, latitudes and timestamps of these points into three arrays, each ordered by its position, so that the points keep the order in which they were recorded. If no point was recorded between the two crossings, \texttt{array\_agg} returns \texttt{NULL}, which is handled by the \texttt{COALESCE} function by replacing \texttt{NULL} with an empty array. Since the subquery always returns exactly one row, the join neither removes nor duplicates pieces, so a piece without recorded points between its crossings is still returned, and a trajectory with several pieces still gives one row for each of them. This step ensures that only the points between the crossings are returned instead of every point in the trajectory, which reduces the amount of data sent to the backend.
+
+Lines 19-30 of \autoref{lst:subtrajectory-query} show the values that are returned by the query when a subtrajectory is found. It returns the \texttt{trajectory\_id} of the trajectory that contributed to the subtrajectory, the time zone of the city, and the start and end timestamps of the subtrajectory. It also returns the
+start location of the subtrajectory, using the \texttt{startValue} function, which returns the first position of the moving point. The \texttt{ST\_X} and \texttt{ST\_Y} functions are then applied to split this position into longitude and latitude. The longitude and latitude of the end location are returned using the \texttt{endValue} function with the \texttt{ST\_X} and \texttt{ST\_Y} functions. Finally, lines 28-30 return the three arrays of GPS points from the collect points step. The original GPS points are returned instead of the points of the piece, since MobilityDB removes points that lie on a straight line at constant speed from a moving point, and the original GPS points should be used for clustering. The values are returned ordered by \texttt{trajectory\_id} and then by the start time of the subtrajectory, on line 57. This ensures that the same query always returns the subtrajectories in the same order, so the clustering receives the same ordered input, as required by \ref{req:NF6}.
+
+\subsection{Building the subtrajectories}
+After the query, the backend converts the exit time from area $A$ and entry time of area $B$ to the local time of the city. Subtrajectories that fall outside the selected dates are then discarded. This ensures that only subtrajectories within the specified date range are included in the results.
+
+For the remaining subtrajectories, the timestamps of the GPS points returned by the query are also converted to the local time of the city. Each subtrajectory is constructed from the calculated exit point from area $A$, the original GPS points between the two crossings, and the calculated entry point into area $B$. The backend uses Psycopg's \texttt{Cursor.stream()}~\cite{psycopg3cursorstream} to process query results one row at a time. This reduces peak memory consumption by avoiding storing both the complete set of database rows and the constructed subtrajectories simultaneously. Only the constructed subtrajectories are retained for clustering. The backend reads the query result with a binary cursor, so the arrays of GPS points are transferred in PostgreSQL's binary format rather than as text, which is faster to read.
+
+The original GPS points are used instead of the points stored in the MobilityDB moving point, as MobilityDB normalises a moving point by removing points that lie on a straight line at constant speed.
+
+\autoref{fig:visualise-subtrajectory-retrieval} shows how a subtrajectory is constructed from the original trajectory.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{figures/Better visual model of sub trajectory example.png}
+    \caption{Construction of a subtrajectory between areas $A$ and $B$. The grey line represents the original trajectory, while the blue line represents the extracted subtrajectory. The red points indicate the calculated crossings, and the black points represent the original GPS points between them.}
+    \label{fig:visualise-subtrajectory-retrieval}
+\end{figure}
+
+\section{Clustering}
+The clustering process takes the extracted subtrajectories and the distance threshold $\varepsilon$ in metres as input. It follows the design in \autoref{sec:clustering-design}, using the leader algorithm. The implementation orders the projected polylines by
+popularity before assigning them to clusters using the Fréchet distance as the similarity measure. For each cluster, it returns one representative route and the number of distinct original trajectories that contributed to it. \autoref{fig:clustering-calls} shows the functions of the clustering process and the order in which they are run.
+
+\begin{figure}[H]
+    \centering
+    \includesvg[width=0.96\linewidth, inkscapelatex=false]{figures/clustering-calls2.drawio.svg}
+    \caption{Functions of the clustering process. Solid arrows give the order in which \texttt{find\_routes} runs the steps, and dashed arrows point from a function to the functions it calls.}
+    \label{fig:clustering-calls}
+\end{figure}
+
+\subsection{Determining processing order} \label{subsec:processing-order}
+After projection, the subtrajectories are ordered using the popularity-based ordering described in \autoref{subsec:popularity_sort_design}. A subtrajectory either joins the first anchor it matches or becomes an anchor itself. When the popularity grid can be built, subtrajectories that share more cells with others are processed first, giving them an early chance to become anchors. This order is a preference rather than a minimum level of support: a rarely used route can still become an anchor when it matches none of the existing ones.
+
+To find these, the function \texttt{build\_global\_grid}, shown in \autoref{lst:popularity-grid}, places a spatial grid over all the projected polylines. The function takes the subtrajectories, each paired with its projected polyline, together with $\varepsilon$, and returns a \texttt{PopularityGrid} containing:
+\begin{itemize}
+  \item \texttt{cell\_size}: the width of the cells.
+  \item \texttt{cells\_by\_entry}: for each subtrajectory, the set of cells it visits.
+  \item \texttt{popularity}: for each cell, the number of subtrajectories that visit it.
+\end{itemize}
+
+\begin{lstlisting}[language=Python, numbers=left, caption={Building the popularity grid. clustering.py - "build\_global\_grid", l. 62-78}, label={lst:popularity-grid}]
+def build_global_grid(entries, epsilon):
+    [...]
+    if epsilon <= 0:
+        return None
+    cell_size = _popularity_cell_size(entries, epsilon)
+    if cell_size is None:
+        return None
+    popularity: Counter[Cell] = Counter()
+    cells_by_entry: list[set[Cell]] = []
+    for entry in entries:
+        cells = polyline_cells(entry.polyline, cell_size)
+        cells_by_entry.append(cells)
+        popularity.update(cells)
+    return PopularityGrid(cell_size, cells_by_entry, popularity)
+\end{lstlisting}
+
+The function uses two helper functions, \texttt{\_popularity\_cell\_size} and \texttt{polyline\_cells}, as shown in \autoref{fig:clustering-calls}. Lines 3-4 skip the grid when $\varepsilon$ is zero, since cells cannot have zero width. On line 5, \texttt{\_popularity\_cell\_size} chooses the cell width as described in \autoref{subsec:popularity_design}. If no width fits within the limit, lines 6-7 return no grid, and the subtrajectories keep their original order.
+
+Lines 10-13 loop over all polylines. For each polyline, \texttt{polyline\_cells} returns the set of cells it crosses, including those between consecutive GPS points. Points on cell boundaries are assigned to the cell whose left or lower edge they lie on, and since the result is a set, a cell visited several times by the same subtrajectory is only counted once. Line 12 stores the set in \texttt{cells\_by\_entry}, and line 13 adds one to the popularity count of each cell in it.
+
+Finally, line 14 returns the cell width, the visited cells of each subtrajectory and the popularity counts as a \texttt{PopularityGrid}, which is used to order the subtrajectories in \autoref{lst:popularity-order}.
+
+\begin{lstlisting}[
+    language=Python,
+    numbers=left,
+    breaklines=true,
+    breakatwhitespace=true,
+    caption={Ordering subtrajectories by popularity. clustering.py - "order\_by\_popularity", l. 110-124},
+    label={lst:popularity-order}
+]
+def order_by_popularity(entries, grid):
+    if grid is None:
+        return entries
+
+    def sort_key(item):
+        entry, cells = item
+        score = sum(grid.popularity[cell] - 1 for cell in cells)
+        member = entry.member
+        return -score, member.trajectory_id, member.exit_a_time.isoformat(), member.entry_b_time.isoformat()
+
+    ranked = sorted(zip(entries, grid.cells_by_entry), key=sort_key)
+    return [entry for entry, _ in ranked]
+\end{lstlisting}
+
+The function \texttt{order\_by\_popularity} in \autoref{lst:popularity-order} receives the same
+subtrajectories as before, together with the newly built grid. If no grid was built, lines 2--3
+return the subtrajectories in their original input order. Otherwise, line 7 computes the popularity score $S(P)$ defined in \autoref{subsec:popularity_sort_design} by summing the popularity counts of the cells visited by the subtrajectory. One is subtracted from each count to exclude the subtrajectory's own visit.
+
+On line 9, the negative score is the first sort key, so the sort on line 11 places higher-scoring
+subtrajectories first. Ties are resolved by trajectory identifier, followed by the A-exit and B-entry
+timestamps. If all keys are equal, the input order is preserved. These rules make the ranking reproducible for the same ordered input, as required by~\ref{req:NF6}.
+Finally, line 12 discards the cell sets and returns only the ordered subtrajectories, which are then assigned to clusters as described in \autoref{subsec:clustering-trajectories}.
+
+\subsection{Clustering trajectories}
+\label{subsec:clustering-trajectories}
+Once the subtrajectories are ordered, they are assigned to clusters one at a time using the leader algorithm described in \autoref{subsec:cluster_assignment_design}. Each subtrajectory is compared with the anchors of the existing clusters. If it matches an anchor, it joins that cluster. Otherwise, it becomes the anchor of a new cluster. Comparing each subtrajectory with every anchor becomes slow when there are many clusters, so the anchors are stored in a spatial index, which lets each subtrajectory be compared only with the anchors that could match it.
+
+This is done by the function \texttt{assign\_clusters}, shown in \autoref{lst:assign-clusters}. The function takes the ordered subtrajectories, each paired with its projected polyline, together with $\varepsilon$, and returns a list of clusters, each containing:
+\begin{itemize}
+  \item \texttt{representative}: the polyline of the anchor, which is shown to the user.
+  \item \texttt{members}: the subtrajectories in the cluster.
+\end{itemize}
+
+\begin{lstlisting}[language=Python, 
+    numbers=left, 
+    breaklines=true,
+    breakatwhitespace=true,
+    caption={Assigning subtrajectories to clusters. clustering.py - "assign\_clusters", l. 127-159}, label={lst:assign-clusters}]
+def assign_clusters(entries, epsilon):
+    clusters = []
+    cell_size = 2 * epsilon
+    index: dict[Cell, list[tuple[int, _Bounds]]] | None = {} if 0 < cell_size < math.inf else None
+    for entry in entries:
+        line = entry.polyline
+        if index is not None and line.points:
+            start = line.points[0]
+            cell = cell_index(start.x, cell_size), cell_index(start.y, cell_size)
+            bounds = _Bounds.from_polyline(line)
+            cluster = _indexed_match(line, bounds, clusters, index, cell, epsilon)
+            if cluster is None:
+                index.setdefault(cell, []).append((len(clusters), bounds))
+        else:
+            cluster = next(
+                (cluster for cluster in clusters if routes_match(line, cluster.representative, epsilon)),
+                None,
+            )
+        if cluster is None:
+            clusters.append(Cluster(representative=line, members=[entry.member]))
+        else:
+            cluster.members.append(entry.member)
+    return clusters
+\end{lstlisting}
+The function uses two helper functions, as shown in \autoref{fig:clustering-calls}: \texttt{\_indexed\_match}, which searches the index, and \texttt{routes\_match}, which decides by the Fréchet distance whether two routes match.
+
+Lines 2-4 prepare the clustering. Line 2 creates an empty list of clusters, and line 4 creates the index whenever $\varepsilon$ is positive and finite. The start-point grid described in \autoref{subsec:cluster_filters_design} is implemented as a dictionary that maps each grid cell to the anchors
+whose start points lie in it. Each anchor is stored as its position in the list of clusters together with its bounding box, so that the anchor can be looked up and its bounding box compared without recomputing it. Unlike the popularity grid, the index stores the anchors by their start points, and its cell width is set to $2\varepsilon$ on line 3 to provide extra room for numerical rounding, as described in \autoref{subsec:reduce-comparisons}. Since two matching routes must start within $\varepsilon$ of each other, a matching anchor must start in the same cell as the subtrajectory or in one of the neighbouring cells.
+
+Lines 5-22 loop over the subtrajectories in the order from \autoref{subsec:processing-order}. If an index exists, line 9 finds the cell of the subtrajectory's start point by dividing each of its coordinates by the cell width and rounding down. and line 10 computes its bounding box. \texttt{\_indexed\_match} is then called. It only considers anchors that start in the same or neighbouring cell, and it skips anchors whose bounding box differs by more than $\varepsilon$ on any side. The remaining anchors are compared with \texttt{routes\_match} in the order that their clusters were created, and the first match is chosen. If no anchor matches the subtrajectory, line 13 adds it to the index, since it will become a new anchor.
+
+If no index exists, which only happens when $\varepsilon$ is not positive and finite, lines 15-18 compare the subtrajectory with every anchor in the order the clusters were created, using only \texttt{routes\_match}, and choose the first match.
+
+After the search, \texttt{cluster} holds the cluster whose anchor matched, or \texttt{None} if no anchor matched, regardless of whether the index or the comparison with every anchor was used. Line 19 checks which is the case. If \texttt{cluster} is \texttt{None}, line 20 creates a new cluster with the subtrajectory as its anchor and only member. A route driven only once is therefore still shown as a cluster with a count of one, as required by~\ref{req:F10}. Otherwise, line 22 adds the subtrajectory to the members of the matching cluster.
+
+Finally, line 23 returns the list of clusters, each with its representative and members as described above.
+
+ 
+\subsection{Matching routes}
+%Whether a subtrajectory matches an anchor is determined by the function \texttt{routes\_match}, which is called by \texttt{\_indexed\_match} in \autoref{subsec:clustering-trajectories}. The function returns whether the routes match by the rule in \autoref{sec:clustering-design}. The Fréchet distance is not computed, since the clustering only need to know whether a route is within $\varepsilon$ of an anchor. Most of the work is done by \texttt{\_reachable\_end}, which traverses the free-space diagram column by column. Before that, \texttt{\_frechet\_within} performs a few checks that can reject a pair without computing any part of the diagram. \autoref{fig:clustering-calls} shows how these functions call each other, from \texttt{routes\_match} down to the helper functions of \texttt{\_reachable\_end}.
+Whether a subtrajectory matches an anchor is determined by the function \texttt{routes\_match}, which is called by \texttt{\_indexed\_match} in \autoref{subsec:clustering-trajectories}. The function solves the Fréchet decision problem described in \autoref{subsec:frechet_design}, determining whether
+the Fréchet distance between the two routes is at most $\varepsilon$. The exact Fréchet distance is not computed, since the clustering only needs to know whether a route is within $\varepsilon$ of an anchor. Most of the work is done by \texttt{\_reachable\_end}, which traverses the free-space diagram column by column. Before that, \texttt{\_frechet\_within} performs a few checks that can reject a pair without computing any part of the diagram. \autoref{fig:clustering-calls} shows how these functions call each other, from \texttt{routes\_match} down to the helper functions of \texttt{\_reachable\_end}.
+
+Before calling \texttt{\_reachable\_end}, the function \texttt{\_frechet\_within} has already ensured that both polylines contain at least two points and that the endpoint rejection check described in \autoref{subsec:cluster_filters_design} has been passed. The traversal of the free-space diagram is then performed by \texttt{\_reachable\_end}.
+
+\texttt{\_reachable\_end} is shown in \autoref{lst:reachable-end}. The function takes the two polylines and \(\varepsilon\), and returns whether the top-right corner of the diagram is reachable, together with the number of cells it visited. It uses three helper functions:
+\begin{itemize}
+    \item \texttt{\_free\_interval}: Computes the free interval of a cell edge by solving the quadratic inequality  described in \autoref{subsec:frechet_design}.
+    \item \texttt{\_clip\_from} Removes the part of an interval below a given position.
+    \item \texttt{\_boundary} Finds the reachable part of the left and bottom walls of the diagram.
+\end{itemize}
+
+\begin{lstlisting}[language=Python, numbers=left, caption={Traversal of the free-space diagram. \texttt{matching.py} - ``\_reachable\_end'', l. 140--183}, label={lst:reachable-end}]
+def _reachable_end(first_line, second_line, epsilon):
+    first, second = first_line.points, second_line.points
+    first_vectors, second_vectors = first_line.segment_vectors, second_line.segment_vectors
+    epsilon_squared = epsilon * epsilon
+    incoming = list(enumerate(_boundary(first[0], second_line, epsilon_squared)))
+    bottom_wall = _boundary(second[0], first_line, epsilon_squared)
+    last_i, last_j = len(first) - 2, len(second) - 2
+    visited = 0
+    for i, a_vector in enumerate(first_vectors):
+        bottom = next(bottom_wall, None)
+        if not incoming and bottom is None:
+            break
+        a_start, a_end = first[i], first[i + 1]
+        outgoing = []
+        edges = iter(incoming)
+        next_left = next(edges, None)
+        j = 0
+        while j <= last_j and (bottom is not None or next_left is not None):
+            left = None
+            if next_left is not None and (bottom is None or j == next_left[0]):
+                j, left = next_left
+                next_left = next(edges, None)
+            b_start, b_end = second[j], second[j + 1]
+            right = _free_interval(a_end, b_start, second_vectors[j], epsilon_squared)
+            top = _free_interval(b_end, a_start, a_vector, epsilon_squared)
+            if bottom is None and left is not None:
+                right = _clip_from(right, left[0])
+            if left is None and bottom is not None:
+                top = _clip_from(top, bottom[0])
+            visited += 1
+            if i == last_i and j == last_j:
+                return any(edge is not None and edge[1] == 1.0 for edge in (right, top)), visited
+            if right is not None:
+                outgoing.append((j, right))
+            bottom = top
+            j += 1
+        incoming = outgoing
+    return False, visited
+\end{lstlisting}
+
+Lines 2-8 prepare the traversal. Line 5, \texttt{\_boundary} determines how far the second route can be traversed while remaining at the starting point of the first route, without exceeding $\varepsilon$. The resulting reachable intervals are stored in \texttt{incoming} together with their row indices, representing the reachable left edges of the first column. Line 6 does the same for the bottom wall, but uses an iterator to retrieve one interval at a time, as each column only needs its own bottom edge.
+
+The loop starting on line 9 traverses the diagram one column at a time, with each column corresponding to a segment of the first route. Line 10 retrieves the reachable interval along the bottom wall for the current column. If the current column has no reachable left edge nor a reachable bottom edge, the traversal terminates, as no cell in the current or the subsequent column can be reached. Lines 13-17 prepare the traversal of the current column by retrieving the endpoints of its corresponding segment, and creating the list \texttt{outgoing}, which stores the reachable right edges found during the traversal. An iterator is created over the reachable left edges in \texttt{incoming}, allowing \texttt{next\_left} to keep track of the next cell that can be entered from the left.
+
+The inner loop on lines 18-36 traverses the cells of the current column from bottom to top, but only processes the reachable cells. A cell can be reached either through its bottom edge from the cell below or through its left edge from the previous column. If there is no reachable bottom edge, lines 20-22 skip directly to the next cell stored in \texttt{next\_left}. When a reachable left edge is used, its interval is assigned to \texttt{left}, and the iterator advances to the next reachable left edge.
+
+Lines 24-25 compute the free intervals of the right and top edges of the current cell. However, a free interval is not necessarily reachable in its entirety, since movement through the diagram must be monotone. Lines 26-29 therefore restrict the free intervals to their reachable parts. Due to the convexity of the free space within a cell, as described in \autoref{subsec:frechet_design}, the entire free interval of the right edge can be reached from a reachable bottom edge. If the cell can only be entered from the left, \texttt{\_clip\_from} removes the part of the right interval below the lowest reachable position on the left edge. Similarly, on line 29, if the cell can only be entered from below, the part of the top interval before the lowest reachable position on the bottom edge is removed. If both entry edges are reachable, neither interval needs to be reduced.
+
+When the last cell is reached, line 32 checks whether either of its reachable right or top intervals extends to 1, meaning that the top-right corner of the diagram can be reached and the routes therefore match. Otherwise, lines 33-36 propagate the reachable intervals to the neighbouring cells. The reachable right interval is stored in \texttt{outgoing}, while the top interval becomes the bottom interval of the cell above. Once the current column has been processed, line 37 assigns \texttt{outgoing} to \texttt{incoming}, since the right edges of the current column become the left edges of the next. This avoids storing the entire free-space diagram. If the traversal terminates without reaching the last cell, the function returns false.
+
+
+\section{Frontend}
+The frontend is implemented using \texttt{React} and \texttt{TypeScript}, with \textit{Vite} as the frontend build tool. The implementation is based on the user interface and commutions artitecture introduced in \autoref{sec:UI} and \autoref{subsec:communication-web-architecture}.
+
+\subsection{API Client}
+In accordance with the communication artitecture described in \autoref{subsec:communication-web-architecture}, the frontend communicates with the backend through an API layer using the HTTP request and response model. This ensures that no frontend component is responsible for constructing HTTP requests directly.
+
+The API layer utilises the HTTP client library \textit{Axios} with a single shared instance across all requests, as shown in \autoref{lst:api-client}. The \texttt{baseURL} is configured through an environment variable, which is resolved by \textit{Vite} at build time. This allows the frontend to target different kind of backends without requiring changes to the source code itself.
+
+\begin{lstlisting}[caption={The shared Axios instance used for all requests. \texttt{client.ts} - l. 1-5}, label={lst:api-client}]
+import axios from 'axios'
+
+export const apiClient = axios.create({
+  baseURL: import.meta.env.VITE_BACKEND_API_PATH,
+})
+\end{lstlisting}
+
+The functions witihn the API layer follow a common implementation pattern. Each function is implemented asynchrously and uses the shared \texttt{apiClient} instance to communicate with the backend. The expected response structure is specified using \texttt{TypeScript types}, allowing for compile-time type checking when the response data is used by the frontend. Furthermore, the fucntions responsible for retrieving routes and their associated subtrajectories utilise shared helper functions to convert the search criteras into the structure expected by the backend. This ensures consistency across request.
+
+The backend exposes three endpoints, as shown in \autoref{fig:Three-Layer-model} under the path \textbf{\textit{"/api/subtrajectories"}}, and the frontend has one asynchronous function returning a \textit{Promise} for each endpoint exposed in the backend. The endpoints and their purposes are shown in \autoref{tab:frontend-endpoints}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{l l l p{6cm}}
+\hline
+\textbf{Function} & \textbf{Method} & \textbf{Endpoint} & \textbf{Purpose} \\
+\hline
+\texttt{checkHealth} & GET & \texttt{/health} & Check that the backend and database are available. \\
+\texttt{findRoutes} & GET & \texttt{/get} & Run a search and return the representative route of each cluster. \\
+\texttt{fetchClusterSubtrajectories} & POST & \texttt{/cluster} & Return the subtrajectories of one cluster when it is opened. \\
+\hline
+\end{tabular}
+\caption{The functions in the API layer and the endpoints they call.}
+\label{tab:frontend-endpoints}
+\end{table}
+
+\subsubsection{Searching for routes}
+When the user requests the \textit{/get} endpoint for retrieving routes, their search criteria are collected into a \textit{FindRoutesParams} object. As shown in \autoref{lst:find-routes-params}, this object defines the strcture and types of the parameters required to perform the route search, including the geographical areas, date range, time range and the epsilon value, which specifies the grouping distance. 
+\begin{lstlisting}[
+    style=typescriptstyle,
+    caption={Type definitions for the route search parameters. types.ts - "Area", l. 6-11 and subtrajectories.ts - "FindRoutesParams", l. 5-13},
+    label={lst:find-routes-params}
+]
+// types.ts - Lines 6-11
+export type Area = {
+  min_longitude: number
+  min_latitude: number
+  max_longitude: number
+  max_latitude: number
+}
+
+// subtrajectories.ts - Lines 5-13
+export type FindRoutesParams = {
+  start: Area
+  end: Area
+  fromDate: string
+  toDate: string
+  fromHour: string
+  toHour: string
+  epsilon: number
+}
+\end{lstlisting}
+The \texttt{FindRoutesParams} object is passed to the \texttt{findRoutes} function, as shown in \autoref{lst:search-route-code}, which constructs and sends the HTTP request using the aforementioned shared \textit{apiClient} instance.
+
+\begin{lstlisting}[
+    style=typescriptstyle,
+    firstnumber=1,
+    caption={Function for sending a route search request to the backend. subtrajectories.ts - "findRoutes", l. 29-40},
+    label={lst:search-route-code}
+]
+export async function findRoutes(params: FindRoutesParams): Promise<Route[]> {
+  const response = await apiClient.get<Route[]>('subtrajectories/get', {
+    params: {
+      ...dateQueryParams(params.fromDate, params.toDate),
+      ...areaParams(params),
+      start_time: params.fromHour || undefined,
+      end_time: params.toHour || undefined,
+      epsilon: params.epsilon,
+    },
+  })
+  return response.data
+}
+\end{lstlisting}
+The search is performed through a \textit{GET} request to the \texttt{"/api/subtrajectories/get"} endpoint, as shown on line 2 with the search critera provided as query parameters. The start and end areas a represented as bounding boxes, each defined by its minimum and maximum longitude and latitude. The function uses two helper functions \texttt{dateQueryParams} and \texttt{areaParams} on line 4-5, which is responsible for converting the search criteria into the structure expected by the backend. Upon completion, the function returns a list of \textit{Route} objects which contains the identified representative routes, their traversal counts, and the information required to retrieve their associated subtrajectories. In accordance with the stateless communication model described in \autoref{subsec:communication-web-architecture}
+, the retuned routes are stored alongside the original search criteria on the frontend. This enables the comparison of multiple searches and the retrieval of individual subtrajectories through \textit{Lazy loading}, without requring the backend to maintain sessions.
+
+\subsubsection{Retrieving subtrajectories through lazy loading}
+The retrieval of inidividual subtrajectories follwos the \textit{Lazy loading} approach introduced in \autoref{subsec:communication-web-architecture}. Rather than retrieving all subtrajectories during the initial route search, the frontend only requests them when the user chooses to explore a specific route.
+
+The retrieval of individual subtrajectories follows the same implementation pattern as the initial route search. However, the function \texttt{fetchClusterSubtrajectories} performs a \textit{POST} request with the search criteria and cluster members provided as JSON in the request body. Altough the operation does not modify any server-side resources, a \textit{POST} request is used due to the 
+structure and potentially large size of the request data. 
+
+To maintain the stateless communication model, the original search criteria and its identifiers of the associated subtrajectories are included in the \textit{POST} request. The criteria are retrieved from the stored search result rather than the currently selected search criteria, ensuring that routes from previous searches can be explored even after the user has modified the search critera.
+
+\subsubsection{Service health check}
+To ensure that the system is available before users performs any requests from the frontend to the backend, the frontend performs a health check when the application is loaded. This is done through a \textit{GET} request to the health endpoint, which verifies both the availability of the backend and its connection to the database. If the health check fails, the search functionality is disabled and the user is noticed that the service is currently unavailable. This prevents the user from configuring search criterias that cannot be processed by the backend. This implementation supports the usability heuristic 
+\textit{Visibility of System Status} by providing the 
+user with feedback regarding system availability.
+
+\subsection{Interactive map implementation}
+The interactive map is implemented using \textit{Leaflet} 
+through the \textit{React-Leaflet} library, with map tiles 
+provided by \textit{OpenStreetMap}.
+
+\subsubsection{Selecting the start and end areas}
+The selection of geographical areas is implemented using map events through the \textit{Leaflet} library. The geographical coordinates of the first selected corner is stored, while mouse movement are used to dynamically update the preview of the bounding box on the map. When the second corner is selected, the minimum and maximum longitude and latitude are dteermined from the two selected coordinates. These values are stored in the \textit{Area} object introducted in \autoref{lst:find-routes-params}. 
+
+Before an area is confirmed, the frontend valididates its dimensions and ensures that the start and end areas do not overlap. The implemented area selection functionality is shown in \autoref{fig:guide for selecting area}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\linewidth]{Selecting starting area instruction.png}
+\caption{Geographical area selection in the implemented interface.}
+\label{fig:guide for selecting area}
+\end{figure}
+
+
+\subsubsection{Route visualisation}
+Representative routes and their associated subtrajectories are rendered using \textit{polylines} provided by the \textit{Leaflet} library. To implement the dynamic scaling of line thickness described in \autoref{sec:UI}, the highest traversal count is determined across all routes belonging to all searches. The line thickness of each representative route is calculated relative to the highest traversal count and constrained within a predefined range. This ensures that route thickness remains comparable across multiple searches
+
+\begin{lstlisting}[
+    style=typescriptstyle,
+    caption={Calculation of the line thickness of representative routes. RouteMap.tsx - "maxCount", l. 143-146 and "calculateRouteWeight", l. 124-138},
+    label={lst:route-weight}
+]
+// RouteMap.tsx - Lines 143-149
+let maxCount = 0
+
+for (const search of searches) {
+  for (const route of search.routes) {
+    maxCount = Math.max(maxCount, route.count)
+  }
+}
+
+// RouteMap.tsx - Lines 124-138
+function calculateRouteWeight(
+  subtrajectoryCount: number,
+  maxSubtrajectoryCount: number
+): number {
+  const minWeight = 3
+  const maxWeight = 10
+
+  if (maxSubtrajectoryCount <= 0) {
+    return minWeight
+  }
+
+  const ratio = subtrajectoryCount / maxSubtrajectoryCount
+
+  return minWeight + ratio * (maxWeight - minWeight)
+}
+\end{lstlisting}
+
+\subsection{Final user interface}
+\autoref{fig:frontend-first-search} presents the implemented user interface following an initial serach, reflecting the interface design presented in \autoref{sec:UI}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Figuresv2/bedre billede v2.png}
+    \caption{The final interface following an initial route 
+    search between two selected geographical areas without 
+    date or time restrictions. The grouping distance is set 
+    to \textit{Mid}, corresponding to 100 metres.}
+    \label{fig:frontend-first-search}
+\end{figure}
+
+The figure illustrates how the user can identify the most frequently used routes through both the traversal counts displayed in the route overview, but also the different line thicknesses on the map. Futhermore, the user can filter the displayed routes by adjusting the minimum number of subtrajectories required for a route to be visualised. 
+
+
+Another functionality introduced in the design is the ability 
+to compare multiple searches. \autoref{fig:frontend-compare-routes} 
+illustrates how the user can compare the identified routes 
+between the same start and end areas across different time 
+periods. The distinct colour schemes and line styles allow 
+the user to distinguish between routes belonging to each search.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{comparing two searches -2.png}
+    \caption{Visualisation of routes belonging to different 
+    searches using distinct colour schemes and line styles.}
+    \label{fig:frontend-compare-routes}
+\end{figure}
+
+
+

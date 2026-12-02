@@ -1,0 +1,52 @@
+\chapter{Requirements}\label{cha: Requirements}
+
+The requirements below follow from the problem analysis. The functional requirements are drawn from the preprocessing in \autoref{sec:data_preprocessing} and the clustering challenges in \autoref{sec:challenges}, and the non-functional requirements are based on the quality attributes in \autoref{sec:qos}. 
+ 
+
+\section{Functional Requirements}\label{sec:functional}
+\begin{enumerate}[label=F\arabic*, ref=F\arabic*, leftmargin=*]
+    % UNIFIED ENTITIY + DATA CLEANING 
+    \item \label{req:F1} The system shall transform selected datasets into a common trajectory representation, containing a vehicle identifier, geographical positions and timestamps.
+    \item \label{req:F2} The system shall apply data cleaning rules that remove invalid positions, timestamp faults, implausible movement and redundant stationary points. 
+    \item \label{req:F3} The system shall detect coverage gaps and split trajectories at them, so that no movement is interpolated across a gap. 
+    % Subtrajectories
+    \item \label{req:F4} The system shall allow the user to select a start area, an end area, and optionally, date range and a time window for when the vehicle leaves the start area.
+    \item \label{req:F5} The system shall retrieve candidate trajectories for a query without examining every trajectory in the dataset. 
+    \item \label{req:F6} The system shall determine whether a trajectory passes through an area using the segments between consecutive GPS points, not only the points themselves. 
+    \item \label{req:F7} The system shall only extract traversals going from the start area to the end area, and shall handle trajectories that visit either area more than once. 
+    % Grouping + simi + output på skærmen til brugeren
+    \item \label{req:F8}
+    The system shall group extracted subtrajectories using a distance tolerance set by the analyst in metres. This tolerance is the maximum permitted separation between a traversal and its cluster representative.
+    \item \label{req:F9}
+    The system shall preserve the order of movement and ensure
+    accepted matches satisfy the distance threshold.
+    \item \label{req:F10}
+    The system shall ensure that all extracted subtrajectories
+    are represented, including those without matches. 
+    \item \label{req:F11}
+    The system shall calculate, for each cluster, the number of
+    distinct contributing trajectories.
+    \item \label{req:F12}
+    The system shall display clusters and their trajectory counts
+    on an interactive map.
+    \item \label{req:F13}
+    The system shall represent each cluster as a single route
+    spanning from the start area to the end area.
+\end{enumerate}
+
+\section{Non-Functional Requirements}\label{sec:nfr}
+\begin{enumerate}[label=NF\arabic*, ref=NF\arabic*, leftmargin=*]
+    % Performance og latency 
+    \item \label{req:NF1} The system shall display the results of each predefined representative query within 10 seconds when querying the full preprocessed datasets.
+    % Scale 
+    \item \label{req:NF2} For each doubling of the number of input subtrajectories in the Porto and Beijing benchmarks, the median clustering time shall remain below four times that of the smaller input.
+    % Correctness 
+    \item \label{req:NF3} For a reference dataset with known expected results, the system shall return all and only the subtrajectories that satisfy \ref{req:F6} and \ref{req:F7}.
+    \item \label{req:NF4} The cleaning stage shall report, for each dataset, the number of GPS points removed by each cleaning rule.
+    \item \label{req:NF5} The cleaning stage, the combined retrieval and extraction stage, and the clustering stage shall each be testable in isolation, with automated tests run through Continuous Integration (CI) on every change.
+    \item \label{req:NF6}
+    Identical ordered inputs and parameters shall produce
+    identical clustering results.
+    \item \label{req:NF7} A heuristic evaluation of the user interface
+against Nielsen's usability heuristics shall find no problems with a mean severity rating of 3 (major) or 4 (catastrophe)~\cite{nielsen1993usability}.
+\end{enumerate}

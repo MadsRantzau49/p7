@@ -1,0 +1,18 @@
+\chapter{Discussion}
+\begin{comment}
+\section{The clustering approach}
+\label{sec:discussion-clustering}
+\subsection{The Fréchet distance}
+The main disadvantage of the Fréchet distance is that it is decided by the single position where two routes are furthest apart. It therefore cannot distinguish a real detour from a noisy GPS point: both are one place where the routes are far apart, and both keep the routes separate, however well they match everywhere else.
+\subsection{Leader algorithm}
+The leader algorithm was chosen to keep the clustering fast enough for interactive use. Each subtrajectory is only compared with the anchors near its start point, and only by deciding whether the Fréchet distance is at most $\varepsilon$, without computing the distance itself.
+% TODO: add the clustering time from the experiments, e.g. "On the full Porto dataset, the clustering
+% took X seconds of the total Y seconds, so the response time required by NF1 was met."
+The algorithm also represents every subtrajectory, since a route driven only once becomes a cluster of its own, as required by F10.
+
+The cost of this speed is that the clustering is greedy. Because the implementation only decides whether two routes are within $\varepsilon$, a subtrajectory joins the first anchor it matches rather than the closest one. A subtrajectory within $\varepsilon$ of two anchors is therefore counted towards the anchor created first, even if it is closer to the other, and the counts of the two routes are affected accordingly. Assigning it to the closest anchor would require computing the actual distance to every matching anchor, which would make each comparison considerably more expensive. The same order also decides the representative, since the anchor is the first member of its cluster rather than the one closest to its centre. The popularity ordering reduces both effects, but it makes the grouping
+repeatable rather than optimal.
+
+DBSCAN would remove the dependence on order. However, to satisfy F10 it would have to run with a minimum of one neighbour, since otherwise routes driven only once would be labelled as noise. Every cluster would then contain every subtrajectory that can be reached through a chain of matches, so two routes far apart could end up in the same cluster, as long as slightly different routes connect them. In the leader algorithm, every member is within $\varepsilon$ of its anchor, so any two members are at most $2\varepsilon$ apart. The leader algorithm therefore trades a dependence on order for bounded clusters and fewer comparisons. One consequence of this bound is that two routes shown as the same alternative can differ by up to twice the distance the user selected.
+\end{comment}
+

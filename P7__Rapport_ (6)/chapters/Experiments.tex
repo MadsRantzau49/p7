@@ -1,0 +1,168 @@
+\chapter{Experiments}
+\section{Setup}
+\subsection{Environment}\label{subsec:benchmark-environment} %UCloud as REFERENCE env (4vCPU osv) (Integration tests setup) 
+\subsection{datasets} % bare nævn porto og beijing som testset
+\subsection{Sampling plan} % 25/50/75/100, hvor mange repeats. (NF2) 
+\subsection{Usability method}\label{subsec:usability-method} % participants, tasks, alt omkring setup
+\ref{req:NF7} is verified through the heuristic evaluation described in
+\autoref{subsec:design-usability}. The evaluation follows the procedure
+described by Nielsen~\cite{nielsen1994howto}, and the evaluators check
+the interface against Nielsen's ten heuristics from
+\autoref{subsec:usability-principles}.
+
+The evaluation will be performed by f our Software students at Aalborg University from outside the group act as evaluators. Before the evaluation, each evaluator reads the ten heuristics. The evaluation is made independently, to ensure that the evaluators are not influenced by each other.
+
+Each evaluator performs the tasks below. For each problem they find,
+they write down where it occurs and which heuristic it breaks. Each task lists the user tasks from \autoref{subsec:user-tasks1} that it covers.
+\begin{enumerate}
+  \item Find the routes between two areas in Porto from 10:00 to 14:00
+        (T1--T3).
+  \item See how these routes differ in another time period (T5).
+  \item Identify the two most used routes in each of the two searches
+        (T4).
+  \item Start a new search with areas and times of your choice, without
+        comparing it to the previous one (T1--T3).
+\end{enumerate}
+
+After the evaluation all the problems will be written into one long list. The list is then handed back to the evaluators, where each problem in the list is given a severity rating in accordance with the scale in \autoref{tab:he-severity}. Problems that get a mean of 3 or above are fixed, lower-rated problems will also be fixed if it is easy to do so.
+
+\section{Cleaning audit} %NF4 TAL 
+
+\hyperref[req:NF4]{NF4} requires that the cleaning stage reports, for each datasets, the number of GPS pooints that are removed by each cleaning rule. The following is a table of the results on our development sets: 
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lrrrr}
+        \toprule
+        & \multicolumn{2}{c}{\textbf{Porto}} & \multicolumn{2}{c}{\textbf{Beijing}} \\
+        \textbf{Rule} & \textbf{Points} & \textbf{\%} & \textbf{Points} & \textbf{\%} \\
+        \midrule
+        Points in              & 83,409,386 & 100.00 & 17,662,984 & 100.00 \\
+        \midrule
+        Out of bounds          &    915,975 &   1.10 &    171,380 &   0.97 \\
+        Bad timestamps         &          0 &   0.00 &  1,328,502 &   7.52 \\
+        Identical coordinates  &     31,104 &   0.04 &  1,658,746 &   9.39 \\
+        Speed outliers         &    137,640 &   0.17 &     68,650 &   0.39 \\
+        Acceleration outliers  &          0 &   0.00 &      2,096 &   0.01 \\
+        Short trajectories     &    304,797 &   0.37 &     80,070 &   0.45 \\
+        \midrule
+        Total removed          &  1,389,516 &   1.67 &  3,309,444 &  18.74 \\
+        Points stored          & 82,019,870 &  98.33 & 14,353,540 &  81.26 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Points removed by each cleaning rule, as a percentage of the points in each dataset.}
+    \label{tab:cleaning-audit-points}
+\end{table}
+
+Since Porto is densely and Beijing sparsely sampled (\autoref{tab:datasets}), the results show how the same rules behave under two different sampling cases. For both datasets, the points removed by the rules and the points add up to the points in the dataset, so every point that is not stored is attribtured to exactly one route. 
+
+\paragraph{Point rules} Which rules remove points depends on how the data is recorded more than on the rules themselves. The timestamp rule removes no points when timestamps are derived at a fixed interval, as in Porto, but 7.52\% when they are recorded per point, as in Beijing. The identical-coordinates rule removes the most where vehicles keep logging while stationary (9.39\% in Beijing). The acceleration rule can only remove a point less than 5\,s after the last retained point, since the speed rule limits any change in speed to 50\,m/s, and 50\,m/s over 5\,s equals the limit of 10\,m/s$^2$. With the fixed 15\,s interval in Porto it therefore removes nothing, and with the irregular sampling in Beijing only 0.01\%.
+
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lrr}
+        \toprule
+        & \textbf{Porto} & \textbf{Beijing} \\
+        \midrule
+        Trajectories in                         & 1,710,670 & 178,788 \\
+        Gaps found                              &   612,818 & 253,175 \\
+        Single-point trajectories discarded     &   304,797 &  80,070 \\
+        Trajectories stored                     & 2,012,328 & 349,252 \\
+        Trajectories in with no stored points   & 37,395 (2.19\%) & 22,010 (12.31\%) \\
+        \bottomrule
+    \end{tabular}
+    \caption{Trajectories before and after cleaning.}
+    \label{tab:cleaning-audit-trajectories}
+\end{table}
+
+
+\paragraph{Trajectories} Gap detection splits trajectories formed from a continuous log more than trajectories that are already individual trips (\autoref{tab:datasets}), with 1.95 stored trajectories per input trajectory against 1.18, even though the log uses larger gap limits. Since the minimum is two points, every discarded trajectory contains a single point, so the discarded trajectories equal the points removed as short trajectories in \autoref{tab:cleaning-audit-points}. Between 2.19\% and 12.31\% of the input trajectories leave no stored trajectory at all.
+
+\section{Performance \& Scalability} %NF1, NF2
+
+\section{Usability} \label{sec:usability-results}%NF7  (+F12/F4/F13) % alt omkring results
+Following the evaluation procedure described in \autoref{subsec:usability-method}, four evaluators independently evaluated the implemented user interface against Nielsen's ten usability heuristics described in \autoref{sec:UI}. The evaluation identified several usability problems, primarily convering the selection criteria, error handling, and the exploration of search results.
+
+\subsection{Identified usability issues}
+Some evaluators experienced difficulties when specifying a search, particularly regarding the temporal and geographical coverage of the available datasets. As the evaluators weren't familiar with the datasets, it was not immediately apparent which date ranges and geographical areas contained data. In one instance, an evaluator selected areas outside the city, resulting in no routes being found.
+
+Furthermore, some evaluators expected a different interaction mechanism for geographical area selection, attempting to move or resize the bounding boxes by dragging them. One evaluator suggested matching the colours of the area selection controls with their corresponding bounding boxes on the map. Observations were also made regarding the interaction with the date and time selection controls. These findings relate to the search functionality specified in \ref{req:F4}.
+
+Another recurring issue concerned error handling and system feedback to the user. Several evaluators found that the error messages were too generic and provided insufficient information about the cause of unsuccesful searches, particularly when selecting areas outside the geopgrahical coverage of the dataset. One evaluator also found that the placement of error messages made them difficult to notice on laptop sized monitors. These findings relate to Nielsen's heuristics convering visibility of system status and helping users recognise, diagnose, and recover from errors.
+
+Instances of unexpected system behaviour were also observed during the evaluation. One evaluator encountered an issue when changing only the start area of an existing search. The same evaluator also observed that a message indicating that no routes were found was displayed while routes were visible on the map.
+
+One evaluator expressed uncertainty regarding the meaning of the term \textit{grouping distance}. This observation concerns the presentation of the distance tolerance specified in \ref{req:F8}.
+
+One evaluator expressed uncertainty regarding the behaviour of the search comparison functionality and the available actions when using it. Addtionally, tanother evaluator did not immediately notice the fcuntioanlity for clearing the map. The visiblity of the optional time selection and search comparison controls was also raised as an issue by one evalutor. These observations relate to Nielsen's heuristics convering recognition rather than recall, error prevention, and help and documentation. Regarding the exploration of search results, one evaluator experienced difficulties identifying which individual subtrajectory was highlighted on the map when exploring a route. This finding converns the interaction with the visualisation funcitonality specified in \ref{req:F12}. No specific issues were reported concerning the representation of clusters as individual routes, as specified in \ref{req:F13}.
+
+At the end of the evaluation individual suggestions where made by the evaluatorrs. This included changes for supporting overlapping geographical areas and limiting the number of individual subtrajecotries displayed simutaneously. These observations were noted as suggestions rather than confirmed usability problems, as they convern additional functionality and potential perforamnce litmitations.
+
+\subsection{Severity assessment}
+After the individual evaluation the identified usability issues were combined into a single list, with duplicate observations merged, following the procedure described in \autoref{subsec:usability-method}. Each evaluator independently assigned a severity rating to each identified issue.
+
+\autoref{tab:usability-results} presents the individual
+severity ratings assigned by the four evaluators (E1--E4)
+and the calculated mean severity rating for each issue.
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabularx}{\textwidth}{Xccccc}
+        \hline
+        \textbf{Identified usability issue} &
+        \textbf{E1} &
+        \textbf{E2} &
+        \textbf{E3} &
+        \textbf{E4} &
+        \textbf{Mean} \\
+        \hline
+        Unexpected behaviour when specifying time restrictions
+        & -- & -- & -- & -- & -- \\
+
+        Unexplained grouping distance terminology
+        & 2 & 1 & 2 & 2 & 1.75 \\
+        
+        Insufficiently descriptive error messages
+        & 3 & 3 & 3 & 4 & \textbf{3.25} \\
+
+        Insufficient visibility of error messages
+        & 2 & 2 & 1 & 3 & 2.00 \\
+
+        Unintuitive geographical area selection
+        & 2 & 1 & 1 & 2 & 1.50 \\
+
+        Lack of colour association between area selection controls
+        and bounding boxes
+        & 1 & 1 & 1 & 1 & 1.00 \\
+
+        Unintuitive date and time selection controls
+        & 0 & 2 & 1 & 2 & 1.25 \\
+
+        Insufficient visibility of optional time selection
+        & 0 & 1 & 1 & 0 & 0.50 \\
+
+        Unexplained grouping distance terminology
+        & 2 & 1 & 2 & 2 & 1.75 \\
+
+        Unclear behaviour of search comparison functionality
+        & 1 & 2 & 2 & 2 & 1.75 \\
+
+        Insufficient guidance on search comparison
+        & 1 & 3 & 2 & 2 & 2.00 \\
+
+        Insufficient visibility of the clear map functionality
+        & 0 & 1 & 0 & 2 & 0.75 \\
+
+        Difficulty identifying highlighted subtrajectories
+        on the map
+        & 2 & 2 & 2 & 2 & 2.00 \\
+        \hline
+    \end{tabularx}
+    \caption{Identified usability issues and their individual
+    and mean severity ratings across the four evaluators.}
+    \label{tab:usability-results}
+\end{table}
+
+Of the eleven assessed usability issues presented, then received a mean severity of 2.00 or below. Insufficently descriptive error messages received the gihest mean severity rating of 3.25 and was the only issue exceeding the severity threshold specified in \ref{req:NF7}.
