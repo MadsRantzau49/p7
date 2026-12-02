@@ -11,6 +11,7 @@ from helpers.cleaners import (
     drop_bad_timestamps,
     drop_identical_coords,
     drop_out_of_bounds,
+    drop_short_trajectories,
     drop_speed_outliers,
 )
 from models.cleaning_reports import DatasetReport, JourneyReport, RejectionReason
@@ -70,11 +71,7 @@ def _clean_trajectory(trajectory: UniformedTrajectories) -> tuple[list[Uniformed
 
     segments, report.gaps_found = detect_gaps(points, config.gap_time, config.gap_distance)
     # drop new segments that are smaller
-    long_segments = []
-    for segment in segments:
-        if len(segment) >= config.min_points:
-            long_segments.append(segment)
-    segments = long_segments
+    segments, _ = drop_short_trajectories(segments, config.min_points)
 
     cleaned = []
     for segment in segments:
