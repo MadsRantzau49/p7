@@ -1,8 +1,15 @@
 \chapter{Experiments}
 \section{Setup}
-\subsection{Environment}\label{subsec:benchmark-environment} %UCloud as REFERENCE env (4vCPU osv) (Integration tests setup) 
-\subsection{datasets} % bare nævn porto og beijing som testset
-\subsection{Sampling plan} % 25/50/75/100, hvor mange repeats. (NF2) 
+\subsection{Environment}\label{subsec:benchmark-environment}
+The performance experiments ran on the UCloud \texttt{p7} VM with four virtual CPUs (AMD EPYC-Turin) and 10.9\,GiB of RAM. The database (PostgreSQL 18.4, PostGIS 3.6.4 and MobilityDB 1.3.0), a single API worker, the production frontend and a headless Chromium 159 browser ran on the same VM, so the interactive measurements include the time spent drawing the map but exclude the network delay between an analyst's laptop and UCloud.
+
+\subsection{Datasets}
+The database contained the full preprocessed datasets from \autoref{tab:cleaning-audit-trajectories}, with 2,012,328 stored trajectories for Porto and 349,252 for Beijing, giving a total of 2,361,580 entries in the MobilityDB trips table.
+
+\subsection{Sampling and timing}\label{subsec:benchmark-samples}
+For \ref{req:NF1}, the browser submitted the four searches defined in \autoref{sec:qos}, using all recorded dates and a grouping tolerance of 100\,m. Each city started on a fresh page with the corridor in view and the basemap loaded. After the morning search, the browser selected Compare and submitted the afternoon search with the same areas. The clock started at the Find routes click and stopped one animation frame after the loading overlay had disappeared, the tiles had loaded and the new route paths and their count labels had been added to the map. This gives the browser an opportunity to paint the overview before the clock stops. The benchmark checked the displayed path count against the default route filter and the number of returned traversals against the four predefined workloads. We retained the first observation and five repetitions without clearing the database cache, and checked every observation against the 10\,s deadline.
+
+For \ref{req:NF2}, we extracted each city's broad-corridor traversals once and measured how long clustering took when we doubled the number passed to it. To keep the proportion of short and long traversals similar at each size, we sorted them by point count, divided them into 16 groups of roughly equal size and drew equal numbers from each group. Each larger sample contained the smaller one, giving inputs of 1,024, 2,048, 4,096 and 8,192 traversals in their original extraction order. At each size we ran clustering once before collecting results, then measured five further runs, varying the order of the sizes between rounds. The timer covered the complete clustering call at a tolerance of 100\,m, from projecting the input points to constructing the representative routes. Extraction was measured separately in the end-to-end experiment described below.
 \subsection{Usability method}\label{subsec:usability-method} % participants, tasks, alt omkring setup
 \ref{req:NF7} is verified through the heuristic evaluation described in
 \autoref{subsec:design-usability}. The evaluation follows the procedure
@@ -80,6 +87,73 @@ Since Porto is densely and Beijing sparsely sampled (\autoref{tab:datasets}), th
 \paragraph{Trajectories} Gap detection splits trajectories formed from a continuous log more than trajectories that are already individual trips (\autoref{tab:datasets}), with 1.95 stored trajectories per input trajectory against 1.18, even though the log uses larger gap limits. Since the minimum is two points, every discarded trajectory contains a single point, so the discarded trajectories equal the points removed as short trajectories in \autoref{tab:cleaning-audit-points}. Between 2.19\% and 12.31\% of the input trajectories leave no stored trajectory at all.
 
 \section{Performance \& Scalability} %NF1, NF2
+
+\subsection{Time from submission to the route overview}
+\hyperref[req:NF1]{NF1} requires the system to display each predefined query within 10\,s on the full preprocessed datasets. In the run shown in \autoref{tab:ucloud-latency}, all 24 clicks met the deadline, with a maximum of 1.12\,s for Porto and 8.35\,s for Beijing. The first observation is included in the maximum because an analyst also has to wait for the first search they submit.
+
+\begin{table}[htbp]
+  \centering
+  \begin{tabular}{llrrrr}
+    \toprule
+    City & Local hours & Traversals & Input points & Median (s) & Max (s)\\
+    \midrule
+    Porto   & 10:00--14:00 &   323 & 13,231 & 1.018 & 1.121\\
+    Porto   & 15:00--19:00 &   330 & 14,160 & 1.025 & 1.038\\
+    Beijing & 10:00--14:00 & 2,179 & 65,570 & 7.967 & 8.115\\
+    Beijing & 15:00--19:00 & 2,742 & 82,193 & 8.313 & 8.347\\
+    \bottomrule
+  \end{tabular}
+  \caption{UCloud click-to-map latency for the four predefined searches. The median covers the five repetitions after the first observation, while the maximum covers all six. Input points include the exit and entry boundary points of each traversal.}
+  \label{tab:ucloud-latency}
+\end{table}
+
+The deadline was not met consistently across UCloud runs. In an earlier run the first Beijing morning search took 14.27\,s, of which 13.28\,s were spent retrieving rows and building subtrajectories, so the deadline had already passed before clustering began. Another run recorded four misses across the two Beijing windows, with a maximum of 10.62\,s. The measurements therefore support \ref{req:NF1} for Porto under the tested conditions but do not establish that the system meets it for all four searches.
+
+The number of returned traversals accounts for only part of the work. A separate count found that 6,372 Porto trips with 681,802 stored points satisfied both spatial bounding-box predicates, compared with 59,440 Beijing trips containing 6,505,396 points. These are candidate trips rather than exact matches or disk reads. In a separate diagnostic run of the Beijing afternoon search, the median time for retrieval and extraction was 8.17\,s, compared with 0.96\,s for clustering and 0.25\,s from the end of the download to the visible overview. The response contained 2,663 representative routes and occupied 4,717,681 bytes, although only routes meeting the visibility filter were drawn. For this workload, retrieval and extraction therefore accounted for most of the wait.
+
+\subsection{Clustering time as the input doubles}
+\hyperref[req:NF2]{NF2} requires the median clustering time to increase by less than a factor of four for every doubling of the number of input subtrajectories. The broad corridors yielded 36,466 traversals in Porto and 36,727 in Beijing. Across the four sample sizes, the median number of points per traversal remained 15 in Porto and 8 in Beijing. As shown in \autoref{tab:ucloud-doubling}, the largest increase was a factor of 2.12 when the Beijing input grew from 4,096 to 8,192 traversals. All six ratios were below four, so \ref{req:NF2} was met over the tested range.
+
+\begin{table}[htbp]
+  \centering
+  \begin{tabular}{rrrrr}
+    \toprule
+    & \multicolumn{2}{c}{Porto} & \multicolumn{2}{c}{Beijing}\\
+    Input traversals & Median (s) & Ratio & Median (s) & Ratio\\
+    \midrule
+    1,024 & 0.205 & ---   & 0.226 & ---\\
+    2,048 & 0.355 & 1.731 & 0.406 & 1.794\\
+    4,096 & 0.705 & 1.985 & 0.801 & 1.974\\
+    8,192 & 1.376 & 1.953 & 1.695 & 2.117\\
+    \bottomrule
+  \end{tabular}
+  \caption{Median UCloud clustering time over five repetitions and ratio to the preceding input size within the same city, calculated before rounding.}
+  \label{tab:ucloud-doubling}
+\end{table}
+
+\subsection{Time from submission to the map as the date range grows}
+To measure how the analyst's waiting time changes when a search returns more data, we kept the corridor fixed within each city and widened the date range. Before timing, we counted departures by local date and chose three overlapping periods per city, each containing the preceding period and returning approximately twice as many traversals. Porto used the broad corridor and Beijing used the narrow corridor. Each search began with a fresh map showing the same corridor, a grouping tolerance of 100\,m, the default visibility filter and no restriction on the time of day. We rotated the order of the three periods between rounds and measured from the Find routes click until the routes and their counts were visible, using the same browser clock as for \ref{req:NF1}.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \begin{tabular}{llrrrrr}
+    \toprule
+    City & Dates (inclusive) & Traversals & Points & Extract (s) & Cluster (s) & Click to map (s)\\
+    \midrule
+    Porto   & 1--10 Jul 2013       & 1,055 &  23,896 & 0.425 & 0.153 & 0.729\\
+    Porto   & 1--19 Jul 2013       & 1,961 &  44,375 & 0.743 & 0.310 & 1.191\\
+    Porto   & 1 Jul--9 Aug 2013    & 3,967 &  87,684 & 1.348 & 0.659 & 2.174\\
+    Beijing & 7 Feb 2008           & 1,191 &  32,456 & 3.138 & 0.399 & 3.635\\
+    Beijing & 6--7 Feb 2008        & 2,492 &  64,094 & 5.015 & 0.907 & 6.060\\
+    Beijing & 5--7 Feb 2008        & 4,477 & 115,933 & 7.194 & 1.774 & 9.150\\
+    \bottomrule
+  \end{tabular}
+  \caption{UCloud search times as the date range grows. Each time is the median of five repetitions after the first observation. Extract includes retrieval and construction of the traversals; Points counts the points passed to clustering, including the boundary points.}
+  \label{tab:ucloud-date-scaling}
+\end{table}
+
+In both cities the longest period returned about 3.76 times as many traversals as the shortest, but the increase in median waiting time differed: from 0.73 to 2.17\,s in Porto (2.98 times as long) and from 3.64 to 9.15\,s in Beijing (2.52 times as long). Retrieval and extraction accounted for the largest part of the increase in both cities. In Beijing this stage grew from 3.14 to 7.19\,s, while clustering grew from 0.40 to 1.77\,s. These comparisons describe what the analyst experienced for the selected periods; widening the dates changes which trajectories the database must retrieve as well as how many points reach clustering.
 
 \section{Usability} \label{sec:usability-results}%NF7  (+F12/F4/F13) % alt omkring results
 Following the evaluation procedure described in \autoref{subsec:usability-method}, four evaluators independently evaluated the implemented user interface against Nielsen's ten usability heuristics described in \autoref{sec:UI}. The evaluation identified several usability problems, primarily convering the selection criteria, error handling, and the exploration of search results.
