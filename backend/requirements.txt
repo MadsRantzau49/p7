@@ -5,6 +5,5 @@ psycopg_pool
 python-dotenv
 pydantic
 pyproj
-shapely
 starlette
 tzdata

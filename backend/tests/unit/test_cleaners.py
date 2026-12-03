@@ -27,8 +27,6 @@ def _point(lat: float, lon: float, seconds: float = 0) -> UniformedTrajectoryPoi
     )
 
 
-# _haversine
-
 
 def test_haversine_one_degree_of_latitude_is_about_111_km():
     """One degree of latitude is roughly 111 km regardless of longitude"""
