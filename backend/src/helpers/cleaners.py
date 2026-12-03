@@ -6,7 +6,7 @@ EARTH_RADIUS_M = 6_371_000
 
 
 def _haversine(first_point: UniformedTrajectoryPoint, second_point: UniformedTrajectoryPoint) -> float:
-    """Helper method to find sphere difference in meters betweeen points. https://en.wikipedia.org/wiki/Haversine_formula"""
+    """Calculate the great circle distance between two GPS points in metres."""
     lat1 = math.radians(first_point.latitude)
     lat2 = math.radians(second_point.latitude)
     difference_in_lat = lat2 - lat1
@@ -46,9 +46,6 @@ def drop_bad_timestamps(points: list[UniformedTrajectoryPoint]) -> tuple[list[Un
             kept.append(point)
 
     return kept, len(points) - len(kept)
-
-
-# TODO: o(n^2) loop
 
 
 def drop_identical_coords(
@@ -101,9 +98,9 @@ def drop_speed_outliers(
 def drop_accel_outliers(
     points: list[UniformedTrajectoryPoint], max_accel: float
 ) -> tuple[list[UniformedTrajectoryPoint], int]:
-    """Keep all points of which acceleration does not exteed threshold"""
-    # minimum 2 points required to measure acceleration
-    if len(points) < 2:
+    """Drop points whose implied acceleration exceeds the threshold."""
+    # Three GPS points give the two consecutive speeds needed to estimate acceleration.
+    if len(points) < 3:
         return list(points), 0
 
     difference = (points[1].point_timestamp - points[0].point_timestamp).total_seconds()

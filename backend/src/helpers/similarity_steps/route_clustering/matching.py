@@ -12,7 +12,7 @@ Interval = Range | None
 
 @dataclass
 class MatchingCounts:
-    """Count the workload of anchor comparisons without profiling the inner loop."""
+    """Collect statistics about route comparisons."""
 
     comparisons: int = 0
     endpoint_bucket_skips: int = 0
@@ -51,11 +51,7 @@ def _distance(first: ProjectedPoint, second: ProjectedPoint) -> float:
 def _free_interval(
     point: ProjectedPoint, start: ProjectedPoint, vector: tuple[float, float, float], epsilon_squared: float
 ) -> Interval:
-    """Return the part [lo, hi] of segment start->end within epsilon of point, or None.
-
-    Solving ||point - (start + h·(end - start))|| <= epsilon for h gives a quadratic; its roots,
-    clamped to [0, 1], bound the free interval. A zero-length segment is in or out as a whole.
-    """
+    """Calculate the free interval along a segment by solving the quadratic inequality."""
     dx, dy, a = vector
     offset_x = start.x - point.x
     offset_y = start.y - point.y
@@ -82,7 +78,7 @@ def _free_interval(
 
 
 def _clip_from(interval: Interval, lowest: float) -> Interval:
-    """Keep only the part of interval at or above lowest, preserving the upper bound."""
+    """Solve the continuous Fréchet decision problem within epsilon."""
     if interval is None or interval[1] < lowest:
         return None
     return (max(interval[0], lowest), interval[1])
@@ -91,11 +87,7 @@ def _clip_from(interval: Interval, lowest: float) -> Interval:
 def _frechet_within(
     first_line: Polyline, second_line: Polyline, epsilon: float, counts: MatchingCounts | None
 ) -> bool:
-    """Decide whether a monotone matching of first and second stays within epsilon throughout.
-
-    Propagate reachable intervals through the Alt-Godau diagram. A cell with no reachable
-    left or bottom edge cannot contribute to a match, so skip it without solving any quadratics.
-    """
+    """Solve the continuous Fréchet decision problem within epsilon."""
     first, second = first_line.points, second_line.points
     n = len(first)
     m = len(second)
