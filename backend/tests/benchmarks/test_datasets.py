@@ -1,5 +1,5 @@
 import csv
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 import pytest
 from helpers.similarity_steps.route_clustering.clustering import cluster_routes
@@ -7,7 +7,7 @@ from trajectory_builder import server
 from trajectory_builder.schema import HEADER
 
 from benchmarks import datasets
-from benchmarks.datasets import DATA, EPOCH, EXPECTED_CLUSTERS, load_prefix, validate_members
+from benchmarks.datasets import DATA, EXPECTED_CLUSTERS, load_prefix, validate_members
 from benchmarks.prepare import generate_csv
 
 
@@ -16,11 +16,13 @@ def test_short_paths_have_known_members_and_distinct_trip_counts():
     paths = load_prefix(DATA / "tiny.csv", 6)
     routes = cluster_routes(paths, epsilon=100)
     validate_members(paths, routes)
-    # Recover path IDs, not trip IDs: paths 1 and 2 are separate subpaths of trip 1.
-    groups = {
-        frozenset((m.exit_a_time - EPOCH) // timedelta(seconds=2) for m in r.members): r.count for r in routes
-    }
-    assert groups == {frozenset([1, 2, 3]): 2, frozenset([4, 5]): 2, frozenset([6]): 1}
+    # Paths 1 and 2 in the fixture are two traversals of the same trip.
+    members = [path.member for path in paths]
+    groups = []
+    for route in routes:
+        path_numbers = sorted(members.index(member) + 1 for member in route.members)
+        groups.append((path_numbers, route.count))
+    assert sorted(groups) == [([1, 2, 3], 2), ([4, 5], 2), ([6], 1)]
 
 
 @pytest.mark.parametrize("size", [100, 500, 1000])
