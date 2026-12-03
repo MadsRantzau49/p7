@@ -43,7 +43,7 @@ class CleanService:
 
                 self.db_actions.commit()
 
-        except Exception as error:
+        except Exception:
             self.db_actions.rollback()
             raise
 
