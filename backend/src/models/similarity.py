@@ -6,8 +6,12 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time
 from functools import cached_property
 from itertools import pairwise
+from typing import Annotated
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+Longitude = Annotated[float, Field(ge=-180, le=180, allow_inf_nan=False)]
+Latitude = Annotated[float, Field(ge=-90, le=90, allow_inf_nan=False)]
 
 
 @dataclass
@@ -138,14 +142,14 @@ class ClusterSubtrajectoriesRequest(BaseModel):
     produced the routes.
     """
 
-    a_longitude: float
-    a_latitude: float
-    a_max_longitude: float
-    a_max_latitude: float
-    b_longitude: float
-    b_latitude: float
-    b_max_longitude: float
-    b_max_latitude: float
+    a_longitude: Longitude
+    a_latitude: Latitude
+    a_max_longitude: Longitude
+    a_max_latitude: Latitude
+    b_longitude: Longitude
+    b_latitude: Latitude
+    b_max_longitude: Longitude
+    b_max_latitude: Latitude
     members: list[ClusterMemberRequest]
     start_date: date | None = None
     end_date: date | None = None
