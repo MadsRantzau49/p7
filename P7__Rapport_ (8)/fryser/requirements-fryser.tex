@@ -1,0 +1,54 @@
+\chapter{Requirements}\label{cha: Requirements}
+
+The requirements below follow from the problem analysis. The functional requirements are drawn from the preprocessing in \autoref{sec:data_preprocessing} and the clustering challenges in \autoref{sec:challenges}, and the non-functional requirements are based on the quality attributes in \autoref{sec:qos}. 
+ 
+
+\section{Functional Requirements}\label{sec:functional}
+\begin{enumerate}
+    % UNIFIED ENTITIY + DATA CLEANING 
+    \item[F1] \label{req:F1} The system shall transform select datasets into a common trajectory representation, containing a vechicle identifier, geographical positions and timestamps 
+    \item[F2] \label{req:F2} The system shall apply data cleaning rules that remove invalid positions, timestamps faults, implausible movement redundant stationary points. 
+    \item[F3] \label{req:F3} The system should detect coverage gaps and not treat these trajectories as geniune positions. 
+    % Subtrajectories
+    \item[F4] \label{req:F4} The system shall allow the user to select a dataset, a start area, an end area and a date range for analysis. 
+    \item[F5] \label{req:F5} The system shall retrieve candidate trajectories for a query without examining every trajectroy in the dataset. 
+    \item[F6] \label{req:F6} The system shall determine whether a trajectory passes through an area the segments between consecutive GPS points. 
+    \item[F7] \label{req:F7} The system shall only extract traversals going from the start area to end area, and shall handle trajectories that visit either area more than once. 
+    % Grouping + simi + output på skærmen til brugeren
+    \item[F8] \label{req:F8}
+    The system shall identify and group similar subtrajectories
+    using a user-defined spatial distance threshold.
+    
+    \item[F9] \label{req:F9}
+    The system shall preserve the order of movement and ensure
+    accepted matches satisfy the distance threshold.
+    
+    \item[F10] \label{req:F10}
+    The system shall ensure that all extracted trajectory sections
+    are represented, including those without matches.
+    
+    \item[F11] \label{req:F11}
+    The system shall calculate the number of distinct contributing
+    trajectories along each clustered route section.
+    
+    \item[F12] \label{req:F12}
+    The system shall display clustered route sections and their
+    trajectory counts on an interactive map.
+\end{enumerate}
+
+\section{Non-Functional Requirements}\label{sec:nfr}
+\begin{enumerate}
+    % Performance og latency 
+    \item[NF1] \label{req:NF1} The system shall display query results within 10 seconds for atleast 95\% of queries, when run on the full dataset on the hardware specified in the evaluation(?) step. 
+    % Scale 
+    \item[NF2] \label{req:NF2} The systems query response time and storage usage shall be measured on 25\%, 50\%, 75\% and 100\% of the dataset and \hyperref[req:NF1]{NF1} shall hold up at 100\%
+    % Correctness 
+    \item[NF3] \label{req:NF3} The system shall return all and only the subtrajectories satisfaying \hyperref[req:F6]{F6}-\hyperref[req:F9]{F9} in a reference dataset with known expected results. 
+    \item[NF4] \label{req:NF4} The cleaning stage shall report, for each dataset, the number of GPS points removed by each cleaning rule.
+    \item[NF5] \label{req:NF5} The cleaning, retrieval, extraction and grouping stages shall be independently testable, with automated tests executed through Continuous Integration (CI) on every change.
+    \item[NF6] \label{req:NF6}
+    Identical ordered inputs and parameters shall produce
+    identical clustering results.\\
+    \item[NF7] \label{req:NF7} A heuristic evaluation of the user interface
+against Nielsen's usability heuristics shall find no problems with a mean severity rating of 3 (major) or 4 (catastrophe)~\cite{nielsen1993usability}.
+\end{enumerate}

@@ -1,0 +1,40 @@
+\chapter{Testing}
+\label{cha: Testing}
+
+This chapter presents the automated tests that verify the pipeline. The verification strategy is described in \autoref{subsec:design-correctness} and \autoref{subsec:verification-overview}, and the isolation of stages and the continuous integration pipeline in \autoref{subsec:design-maintainability}. The tests are presented here in pipeline order, following the table at \autoref{sec:testRequired}. Because that table already gives the requirement each test covers, the sections below group tests by stage rather than by requirement. Performance and scalability (\ref{req:NF1}, \ref{req:NF2}), the usability evaluation (\ref{req:NF7}) and the map display (\ref{req:F12}) are not tested here but measured or evaluated separately. The chapter also establishes the correctness of the system: \ref{req:NF3} is verified by the integration tests on a reference dataset with known expected results, and \ref{req:NF6} by \hyperref[test:UT-18]{UT-18}. All tests pass in the continuous integration pipeline.
+
+\section{Testing approach}
+The tests are written with \texttt{pytest} and split by stage. Cleaning and grouping are pure functions over the \texttt{UniformedTrajectory} objects and are tested as unit tests on prepared inputs. The service layer is tested with the Data Access Layer replaced by a mock that returns prepared rows, and retrieval and extraction, which run as a single MobilityDB query, are tested as integration tests against a real database. Every test runs on each push and pull request through the continuous integration pipeline, which gives each stage the \hyperref[req:NF5]{NF5} guarantee of being testable in isolation and verified on every change. The complete list of tests, with the requirement each test covers, is given in \autoref{sec:testRequired}. The sections below walk through it in pipeline order.
+
+\section{Cleaning}
+Cleaning turns the raw datasets into the unified representation the later stages assume. Its tests work on short hand-built point sequences, so the expected outcome of each rule is clear.
+
+\begin{itemize}[leftmargin=*]
+    \item[\ref{req:F2}] The point-level rules are each checked against a sequence with one offending point. \hyperref[test:UT-1]{UT-1} removes a point outside the city bounds, \hyperref[test:UT-2]{UT-2} removes a point whose timestamp precedes its predecessor, \hyperref[test:UT-3]{UT-3} reduces a run of identical coordinates to a single point, \hyperref[test:UT-4]{UT-4} removes a point that implies an implausible speed, and \hyperref[test:UT-5]{UT-5} removes a point that implies an implausible acceleration. Each test confirms that the offending point is gone and the valid points remain.
+    \item[\ref{req:F3}] \hyperref[test:UT-6]{UT-6} splits a trajectory into two at a coverage gap. The two parts hold exactly the original points, so no movement is interpolated across the gap.
+    \item[F6] UT-7 verifies that a trajectory with fewer than the minimum number of points is discarded. This supports segment-based area crossing detection.
+    \item[\ref{req:NF4}] \hyperref[test:UT-8]{UT-8} checks the accounting identity. The number of input points, minus the points removed by each rule, equals the number of points stored.
+\end{itemize}
+
+\section{Retrieval and extraction}
+Retrieval selects the trips that leave area $A$ and later enter area $B$ in the requested period, and extraction cuts each trip to the subtrajectory between the two areas. Both are verified against a database seeded with a reference dataset with known expected results, as required by \ref{req:NF3}. The dataset consists of eight test trajectories, one for each case below and two for \hyperref[test:IT-5]{IT-5}. Each trajectory is made of straight segments travelled at a known speed, so the time and position at which it leaves $A$ and enters $B$ are known in advance. The expected subtrajectories, including the GPS points each must contain, are therefore listed before the query is run.
+
+\begin{itemize}[leftmargin=*]
+    \item[\ref{req:F7}] Directional extraction is covered by \hyperref[test:IT-1]{IT-1}, where a trip from $A$ to $B$ gives exactly one subtrajectory, and \hyperref[test:IT-2]{IT-2}, where a trip from $B$ to $A$ gives none. \hyperref[test:IT-1]{IT-1} also confirms that the query returns only the points recorded between the exit and the entry, and \hyperref[test:UT-11]{UT-11} confirms that the backend builds the subtrajectory from these points, with the two crossing points added as its ends.
+    \item[\ref{req:F7}] Repeated visits are covered by \hyperref[test:IT-5]{IT-5}, where only the last exit from $A$ and the first entry into $B$ are used, and \hyperref[test:IT-6]{IT-6}, where a trip travelling from $A$ to $B$ twice gives two subtrajectories.
+    \item[\ref{req:F6}] Segment-based membership is covered by \hyperref[test:IT-3]{IT-3}, where a trip crosses $A$ with no recorded point inside it and is still found because the segment between two points crosses the area, and \hyperref[test:IT-4]{IT-4}, where a trip starts in $A$ but never enters $B$ and is not returned even though its bounding box overlaps $B$.
+    \item[\ref{req:F4}] The date and time window is covered by \hyperref[test:UT-9]{UT-9}, where a query with overlapping areas is rejected before any query reaches the database, \hyperref[test:UT-10]{UT-10}, where only subtrajectories within the selected local dates are kept because timestamps are stored in UTC, and \hyperref[test:IT-7]{IT-7}, where a trip leaving $A$ just after local midnight, still the previous day in UTC, is admitted by the widened search window.
+    \item[\ref{req:NF3}] Together the positive and negative integration cases establish that the query returns all and only the subtrajectories that satisfy \ref{req:F6} and \ref{req:F7}.
+\end{itemize}
+
+\section{Clustering}
+Grouping clusters the extracted subtrajectories into routes by similarity, using small synthetic sets whose intended grouping is clear by construction.
+
+\begin{itemize}[leftmargin=*]
+    \item[\ref{req:F8}] Similarity grouping is covered by \hyperref[test:UT-12]{UT-12}, where two identical subtrajectories form one group, \hyperref[test:UT-13]{UT-13}, where a parallel pair is grouped below $\varepsilon$ and kept apart above it at two values of $\varepsilon$, and \hyperref[test:UT-15]{UT-15}, where paths that share their ends but take different roads in between form separate clusters.
+    \item[\ref{req:F9}] \hyperref[test:UT-14]{UT-14} keeps a pair apart when it is close for most of its length but more than $\varepsilon$ apart in one place, because the maximum separation is used rather than an average.
+    \item[\ref{req:F10}] \hyperref[test:UT-16]{UT-16} shows that a subtrajectory similar to no other still appears as a group with a count of one.
+    \item[\ref{req:F11}] \hyperref[test:UT-12]{UT-12} and \hyperref[test:UT-17]{UT-17} cover the counts, where two subtrajectories of the same trajectory count once, so a cluster's count is its number of distinct trajectories.
+    \item[\ref{req:F13}] \hyperref[test:UT-20]{UT-20} returns exactly the subtrajectories of a cluster's members and no others, and \hyperref[test:UT-19]{UT-19} picks the single representative as the member whose grid cells are most shared with the others, with ties broken by the lowest trajectory id.
+    \item[\ref{req:NF6}] \hyperref[test:UT-18]{UT-18} is a full grouping run on 1,000 real subtrajectories from the Porto dataset that gives identical output when repeated with the same ordered input and parameters, both within one process and in a new process, as when the server is restarted.
+\end{itemize}
