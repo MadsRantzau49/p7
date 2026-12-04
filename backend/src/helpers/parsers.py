@@ -62,12 +62,8 @@ def parse_porto_trajectories(file_path: str) -> Iterator[PortoTrajectory]:
         for row in reader:
             yield PortoTrajectory(
                 trip_id=int(row["TRIP_ID"]),
-                call_type=row["CALL_TYPE"] or None,
-                origin_call=row["ORIGIN_CALL"] or None,
-                origin_stand=row["ORIGIN_STAND"] or None,
                 taxi_id=int(row["TAXI_ID"]),
                 timestamp=int(row["TIMESTAMP"]),
-                day_type=row["DAY_TYPE"] or None,
                 missing_data=row["MISSING_DATA"].strip().lower() == "true",
                 polyline=json.loads(row["POLYLINE"]),
             )

@@ -3,7 +3,7 @@ import re
 from contextlib import nullcontext
 from datetime import UTC, date, datetime, time
 from types import SimpleNamespace
-from unittest.mock import MagicMock
+from unittest.mock import ANY, MagicMock, Mock
 
 import dependencies
 import routers.router as router
@@ -34,27 +34,16 @@ QUERY = {
 
 def test_get_subtrajectories(monkeypatch):
     """Check the found subtrajectories go through the clustering service and routes are returned as JSON."""
-    received = {}
     moment = datetime(2013, 7, 1, 8, 10, tzinfo=UTC)
     subtrajectories = [Subtrajectory(1, 7, moment, moment, [UniformedTrajectoryPoint(-8.61, moment, 41.15)])]
 
-    def find_subtrajectories(*arguments):
-        received["arguments"] = arguments
-        return subtrajectories
-
-    def find_routes(*arguments):
-        received["clustering_arguments"] = arguments
-        return [Route([GPSCoordinate(41.15, -8.61)], 2)]
-
+    service = Mock()
+    service.find_subtrajectories.return_value = subtrajectories
+    clustering_service = Mock()
+    clustering_service.find_routes.return_value = [Route([GPSCoordinate(41.15, -8.61)], 2)]
+    monkeypatch.setitem(app.dependency_overrides, router.get_subtrajectory_service, lambda: service)
     monkeypatch.setitem(
-        app.dependency_overrides,
-        router.get_subtrajectory_service,
-        lambda: SimpleNamespace(find_subtrajectories=find_subtrajectories),
-    )
-    monkeypatch.setitem(
-        app.dependency_overrides,
-        router.get_route_clustering_service,
-        lambda: SimpleNamespace(find_routes=find_routes),
+        app.dependency_overrides, router.get_route_clustering_service, lambda: clustering_service
     )
 
     response = client.get("/api/subtrajectories/get", params=QUERY)
@@ -63,29 +52,21 @@ def test_get_subtrajectories(monkeypatch):
     assert response.json()[0]["count"] == 2
     assert response.json()[0]["points"][0]["longitude"] == -8.61
     assert "support" not in response.json()[0]
-    assert received["arguments"] == (
+    service.find_subtrajectories.assert_called_once_with(
         BoundingBox(-8.614, 41.15, -8.612, 41.16),
         BoundingBox(-8.596, 41.15, -8.594, 41.16),
         DateRange(date(2013, 7, 1), date(2013, 7, 1)),
         None,
         None,
     )
-    assert received["clustering_arguments"] == (subtrajectories, 100)
+    clustering_service.find_routes.assert_called_once_with(subtrajectories, 100)
 
 
 def test_get_subtrajectories_passes_time_window(monkeypatch):
     """Check start_time and end_time are parsed and passed to the service."""
-    received = {}
-
-    def find_subtrajectories(*arguments):
-        received["arguments"] = arguments
-        return []
-
-    monkeypatch.setitem(
-        app.dependency_overrides,
-        router.get_subtrajectory_service,
-        lambda: SimpleNamespace(find_subtrajectories=find_subtrajectories),
-    )
+    service = Mock()
+    service.find_subtrajectories.return_value = []
+    monkeypatch.setitem(app.dependency_overrides, router.get_subtrajectory_service, lambda: service)
     monkeypatch.setitem(
         app.dependency_overrides,
         router.get_route_clustering_service,
@@ -97,7 +78,7 @@ def test_get_subtrajectories_passes_time_window(monkeypatch):
     )
 
     assert response.status_code == 404
-    assert received["arguments"][-2:] == (time(22, 0), time(2, 30))
+    service.find_subtrajectories.assert_called_once_with(ANY, ANY, ANY, time(22, 0), time(2, 30))
 
 
 def test_find_routes_logs_pipeline_timings(monkeypatch, caplog):
@@ -151,16 +132,12 @@ def test_find_routes_logs_pipeline_timings(monkeypatch, caplog):
         "TrajectoryRepository",
         "ClusteringService",
     }
-    messages = [
-        message
-        for record in caplog.records
-        if record.name in loggers
-        and (
-            (message := record.getMessage()).startswith("=== ")
-            or re.fullmatch(r".+ took \d+\.\d{3} seconds", message)
-        )
-    ]
-    messages = [message.split(" took ")[0] for message in messages]
+    messages = []
+    for record in caplog.records:
+        if record.name in loggers:
+            message = record.getMessage()
+            if message.startswith("=== ") or re.fullmatch(r".+ took \d+\.\d{3} seconds", message):
+                messages.append(message.split(" took ")[0])
     assert messages == [
         "=== Find routes ===",
         "=== Database connection ===",

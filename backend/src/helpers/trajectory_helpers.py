@@ -1,15 +1,9 @@
-import sys
-from pathlib import Path
-
-from models.beijing_trajectory import BeijingTrajectory
-from models.porto_trajectory import PortoTrajectory
-from models.uniformed_trajectories import VehicleType
-
-sys.path.append(str(Path(__file__).parent.parent))
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from models.uniformed_trajectories import UniformedTrajectories, UniformedTrajectoryPoint
+from models.beijing_trajectory import BeijingTrajectory
+from models.porto_trajectory import PortoTrajectory
+from models.uniformed_trajectories import UniformedTrajectories, UniformedTrajectoryPoint, VehicleType
 
 BEIJING_TIME_ZONE = ZoneInfo("Asia/Shanghai")
 

@@ -18,18 +18,22 @@ def _cell_index(value: float, cell_size: float, size_ratio: tuple[int, int]) -> 
     # A rounded quotient cannot cross an integer boundary without landing on it.
     if not quotient.is_integer() and math.isfinite(quotient):
         return math.floor(quotient)
-    num, den = value.as_integer_ratio()
-    size, size_den = size_ratio
-    return (num * size_den) // (den * size)
+    numerator, denominator = value.as_integer_ratio()
+    size_numerator, size_denominator = size_ratio
+    return (numerator * size_denominator) // (denominator * size_numerator)
 
 
 def _grid_point(point: ProjectedPoint, cell_ratio: tuple[int, int]) -> GridPoint:
     """Express both axes in cell units using a common integer denominator."""
-    x, x_den = point.x.as_integer_ratio()
-    y, y_den = point.y.as_integer_ratio()
-    size, size_den = cell_ratio
-    den = max(x_den, y_den)  # Float denominators are powers of two.
-    return x * (den // x_den) * size_den, y * (den // y_den) * size_den, den * size
+    x, x_denominator = point.x.as_integer_ratio()
+    y, y_denominator = point.y.as_integer_ratio()
+    size_numerator, size_denominator = cell_ratio
+    denominator = max(x_denominator, y_denominator)  # Float denominators are powers of two.
+    return (
+        x * (denominator // x_denominator) * size_denominator,
+        y * (denominator // y_denominator) * size_denominator,
+        denominator * size_numerator,
+    )
 
 
 def _add_segment_cells(
@@ -49,15 +53,16 @@ def _add_segment_cells(
         return
 
     # The denominators differ only by powers of two; convert to the finer unit.
-    den = max(start[2], end[2])
-    a = den // start[2]
-    b = den // end[2]
-    sx, sy = start[0] * a, start[1] * a
-    dx, dy = abs(end[0] * b - sx), abs(end[1] * b - sy)
+    denominator = max(start[2], end[2])
+    start_scale = denominator // start[2]
+    end_scale = denominator // end[2]
+    start_x, start_y = start[0] * start_scale, start[1] * start_scale
+    dx = abs(end[0] * end_scale - start_x)
+    dy = abs(end[1] * end_scale - start_y)
     # Compare crossing parameters by cross multiplication, exactly, even near a corner.
-    next_x = abs((x + (step_x > 0)) * den - sx) * dy
-    next_y = abs((y + (step_y > 0)) * den - sy) * dx
-    delta_x, delta_y = den * dy, den * dx
+    next_x = abs((x + (step_x > 0)) * denominator - start_x) * dy
+    next_y = abs((y + (step_y > 0)) * denominator - start_y) * dx
+    delta_x, delta_y = denominator * dy, denominator * dx
 
     while x != end_x and y != end_y:
         if next_x < next_y:

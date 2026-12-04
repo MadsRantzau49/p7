@@ -61,6 +61,13 @@ jobs:
             echo "::warning::Vulture found unused code"
           fi
 
+      - name: Install PostgreSQL client
+        run: |
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends postgresql-client
+          fi
+
       - name: Create database schema
         env:
           PGPASSWORD: postgres

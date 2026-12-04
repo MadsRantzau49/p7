@@ -43,16 +43,15 @@ class CleanService:
 
                 self.db_actions.commit()
 
-        except Exception as error:
+        except Exception:
             self.db_actions.rollback()
-            print(f"{error}")
             raise
 
         return _aggregate_report(city, reports)
 
 
 def _clean_trajectory(trajectory: UniformedTrajectories) -> tuple[list[UniformedTrajectories], JourneyReport]:
-    """Clean one journey, split it on gaps, and return the surviving runs with a report."""
+    """Split the cleaned points at coverage gaps and return the retained trajectories with a report."""
     if trajectory.city is None:
         raise ValueError("Cannot clean a trajectory without a city")
 
@@ -68,22 +67,21 @@ def _clean_trajectory(trajectory: UniformedTrajectories) -> tuple[list[Uniformed
     points, report.removed[RejectionReason.SPEED_OUTLIER] = drop_speed_outliers(points, config.max_speed)
     points, report.removed[RejectionReason.ACCEL_OUTLIER] = drop_accel_outliers(points, config.max_accel)
 
-    segments, report.gaps_found = detect_gaps(points, config.gap_time, config.gap_distance)
-    # drop new segments that are smaller
-    long_segments = []
-    for segment in segments:
-        if len(segment) >= config.min_points:
-            long_segments.append(segment)
-    segments = long_segments
+    split_trajectories, report.gaps_found = detect_gaps(points, config.gap_time, config.gap_distance)
+    retained_trajectories = [
+        trajectory_points
+        for trajectory_points in split_trajectories
+        if len(trajectory_points) >= config.min_points
+    ]
 
     cleaned = []
-    for segment in segments:
+    for trajectory_points in retained_trajectories:
         cleaned.append(
             replace(
                 trajectory,
                 trajectory_id=None,
-                trajectory_date=segment[0].point_timestamp,
-                points=segment,
+                trajectory_date=trajectory_points[0].point_timestamp,
+                points=trajectory_points,
             )
         )
 

@@ -4,9 +4,9 @@ from dataclasses import dataclass
 @dataclass(frozen=True)
 class CleaningConfig:
     bbox: tuple[float, float, float, float]  # lat min, max + lon min, max
-    max_speed: float  # m/2
+    max_speed: float  # m/s
     max_accel: float  # (m/s)^2
-    max_identical_coords: int  # Coords allowed to be identical before drop
+    max_identical_coords: int  # Coordintes allowed to be identical before removed
     gap_time: float  # sec
     gap_distance: float  # meter
     min_points: int  # minimum allowed points for trajectory

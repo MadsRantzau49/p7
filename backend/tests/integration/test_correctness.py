@@ -1,13 +1,7 @@
-"""NF3: retrieval and extraction against a hand-built reference dataset (IT-1 to IT-7).
+"""Integration tests for trajectory retrieval and extraction (IT-1 to IT-7).
 
-Each trajectory in data/correctness/reference_trajectories.csv is built for one case, so the
-correct result is known by construction. expected_subtrajectories.csv lists every subtrajectory
-the query must return. A reference trajectory with no row there must return none.
-
-The trajectories move east along latitude 41.15 at 0.001 degrees longitude per 6 seconds, so
-the exit from A (longitude -9.592) and the entry into B (longitude -9.578) fall on whole seconds.
-All points lie at sea west of Porto, so no real trajectory in a loaded database matches the
-areas, and every change is rolled back.
+The reference dataset contains trajectories with predefined expected results
+to verify NF3. Test data is rolled back after execution.
 """
 
 import csv

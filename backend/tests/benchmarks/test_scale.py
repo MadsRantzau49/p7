@@ -1,25 +1,25 @@
-"""Run the tolerance sweep alone with `pytest -m slow -k epsilon_sweep backend/tests/benchmarks`."""
+"""Run with `pytest -s -m slow backend/tests/benchmarks`; use `-m extra_test` for large inputs."""
 
-import json
-import os
 import shutil
-import statistics
-import subprocess
-import sys
 from pathlib import Path
+from statistics import median
+from time import perf_counter
 
 import pytest
+from helpers.similarity_steps.route_clustering.clustering import cluster_routes
 
 from benchmarks.datasets import (
     DATA,
+    EXPECTED_CLUSTERS,
     LARGE_DATA,
     builder_fixtures,
     find_fixture,
     fixture_counts,
     in_ci,
-    reference_band,
+    load_prefix,
+    validate_members,
 )
-from benchmarks.prepare import PORTO_EXPORT, generate_csv
+from benchmarks.prepare import generate_csv
 
 DEFAULT_EPSILON = 100
 GIB = 1024**3
@@ -63,12 +63,7 @@ def _available_ram() -> int | None:
 
 def _input(workload: str, size: int) -> Path:
     if workload == "porto":
-        if size <= 1000:
-            return DATA / "porto_sample.csv"
-        export = find_fixture(PORTO_EXPORT.name)
-        if export is None:
-            pytest.fail(f"Missing committed fixture {PORTO_EXPORT.name}")
-        return export
+        return DATA / ("porto_sample.csv" if size <= 1000 else "bench_porto.csv")
 
     if size >= 1_000_000:
         # Porto-jitter averages 22 points/path; spread has exactly three.
@@ -94,17 +89,12 @@ def _require_ram(label: str, needed: int) -> None:
         pytest.skip(f"{label}: estimated {needed / GIB:.1f} GiB RAM; available: {free}")
 
 
-def _duration(seconds: float) -> str:
-    return f"{seconds * 1000:.3f} ms" if seconds < 1 else f"{seconds:.3f} s"
-
-
 def _benchmark(
     path: Path,
     size: int | None,
-    repeats: int,
-    profile: bool = False,
-    workload: str = "",
     *,
+    repeats: int = 3,
+    workload: str = "",
     epsilon: float = DEFAULT_EPSILON,
 ) -> None:
     max_points = max(3_000_000, (size or 0) * 30)
@@ -112,65 +102,32 @@ def _benchmark(
         # An arbitrary builder file need not average <=30 points/path like the generated inputs.
         size, max_points = fixture_counts(path)
         _require_ram(path.name, 2048 * size + 512 * max_points)
-    label = f"{size:,} paths" if size is not None else "all routes in fixture"
-    print(f"\n{path.name} | {label} | ε={epsilon:g} m", flush=True)
-    tests = DATA.parents[1]
-    env = os.environ.copy()
-    env["PYTHONPATH"] = os.pathsep.join([str(tests.parent / "src"), str(tests), env.get("PYTHONPATH", "")])
+    paths = load_prefix(path, size, max_points)
+    band = EXPECTED_CLUSTERS.get((path.name, len(paths), epsilon))
+    if epsilon == DEFAULT_EPSILON and workload in ("dense", "spread"):
+        expected = len(paths) if workload == "dense" else (len(paths) + 1) // 2
+        band = expected, expected
+    elif epsilon == DEFAULT_EPSILON and workload == "porto-jitter" and band is None:
+        band = 2, 1000
+
     times = []
-    previous = None
-    for mode in ["timing"] * repeats + (["profile"] if profile else []):
-        # Keep process RSS per trial independent. IPC is internal; no benchmark report files.
-        cmd = [
-            sys.executable,
-            "-m",
-            "benchmarks.worker",
-            str(path),
-            str(size) if size is not None else "all",
-            str(epsilon),
-            str(max_points),
-            mode,
-        ]
-        result = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            env=env,
-            timeout=180 if path.parent != LARGE_DATA and (size or 0) < 1_000_000 else None,
-        )
-        if result.returncode:
-            pytest.fail(result.stderr.strip() or f"Clustering worker exited with code {result.returncode}")
-        row = json.loads(result.stdout)
-        band = reference_band(row["prefix_sha256"], epsilon)
-        if band:
-            assert band[0] <= row["clusters"] <= band[1], f"Expected {band}, got {row['clusters']} clusters"
-        if epsilon == DEFAULT_EPSILON and workload in ("dense", "spread") and size is not None:
-            assert row["clusters"] == (size if workload == "dense" else (size + 1) // 2)
-        elif epsilon == DEFAULT_EPSILON and workload == "porto-jitter":
-            # Variants of a single template are mutually within 100 m. Two cannot become representatives.
-            assert 1 < row["clusters"] <= 1000
-        observed = row["prefix_sha256"], row["clusters"]
-        assert previous is None or previous == observed, "Input or cluster count changed between trials"
-        previous = observed
-        if mode == "timing":
-            times.append(row["elapsed_s"])
-            rss = "unavailable" if row["peak_rss_mib"] is None else f"{row['peak_rss_mib']:,.0f} MiB"
-            print(
-                f"  run {len(times)}/{repeats}: {_duration(row['elapsed_s'])} | {row['paths']:,} paths | "
-                f"{row['points']:,} points | "
-                f"{row['clusters']:,} clusters | peak RSS {rss}",
-                flush=True,
-            )
-        else:
-            cell = "skipped" if row["grid_cell_m"] is None else f"{row['grid_cell_m']:g} m cells"
-            print(
-                f"  grid: {_duration(row['grid_s'])} ({cell}, {row['path_cell_pairs']:,} path-cell pairs) | "
-                f"assign: {_duration(row['assign_s'])}, {row['candidate_checks']:,} candidate checks, "
-                f"{row['frechet_runs']:,} Fréchet runs",
-                flush=True,
-            )
-    if repeats > 1:
-        print(f"  median: {_duration(statistics.median(times))}", flush=True)
+    counts = []
+    for _ in range(repeats):
+        start = perf_counter()
+        routes = cluster_routes(paths, epsilon)
+        times.append(perf_counter() - start)
+        validate_members(paths, routes)
+        counts.append(len(routes))
+        del routes
+
+    clusters = counts[0]
+    assert all(count == clusters for count in counts)
+    if band is not None:
+        assert band[0] <= clusters <= band[1]
+    print(
+        f"{path.name}: {len(paths):,} paths, ε={epsilon:g} m, "
+        f"{clusters:,} clusters, median {median(times):.6f} s"
+    )
 
 
 @pytest.mark.slow
@@ -179,10 +136,9 @@ def _benchmark(
     ("filename", "size"),
     [pytest.param("tiny.csv", 5, id="tiny-5"), pytest.param("porto_sample.csv", 250, id="porto-250")],
 )
-def test_epsilon_sweep(filename, size, epsilon, capsys):
-    """Vary only tolerance on fixed CSV prefixes, from exact matching to a 10 km leash."""
-    with capsys.disabled():
-        _benchmark(DATA / filename, size, repeats=3, profile=True, epsilon=epsilon)
+def test_epsilon_sweep(filename, size, epsilon):
+    """Measure the same paths at different tolerances."""
+    _benchmark(DATA / filename, size, epsilon=epsilon)
 
 
 @pytest.mark.slow
@@ -204,10 +160,9 @@ def test_epsilon_sweep(filename, size, epsilon, capsys):
         ("dense", 1000),
     ],
 )
-def test_clustering_scale(workload, size, capsys):
-    """Standard size sweep, three independent timings plus one diagnostic run per size."""
-    with capsys.disabled():  # Show normal print output even without pytest -s.
-        _benchmark(_input(workload, size), size, repeats=3, profile=True, workload=workload)
+def test_clustering_scale(workload, size):
+    """Measure clustering as the number of paths increases."""
+    _benchmark(_input(workload, size), size, workload=workload)
 
 
 @pytest.mark.extra_test
@@ -220,10 +175,9 @@ def test_clustering_scale(workload, size, capsys):
         pytest.param("porto-jitter", 100_000_000, id="porto-100M"),
     ],
 )
-def test_large_clustering(workload, size, capsys):
+def test_large_clustering(workload, size):
     """One full, uninstrumented clustering pass on the selected number of subpaths."""
-    with capsys.disabled():
-        _benchmark(_input(workload, size), size, repeats=1, workload=workload)
+    _benchmark(_input(workload, size), size, repeats=1, workload=workload)
 
 
 @pytest.mark.parametrize(
@@ -235,7 +189,6 @@ def test_large_clustering(workload, size, capsys):
         for p in builder_fixtures()
     ],
 )
-def test_builder_fixture(fixture, capsys):
+def test_builder_fixture(fixture):
     """Exercise builder fixtures; local-only files require the extra_test marker."""
-    with capsys.disabled():
-        _benchmark(fixture, None, repeats=1)
+    _benchmark(fixture, None, repeats=1)

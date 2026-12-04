@@ -26,19 +26,7 @@ class TrajectoryRepository(Logging):
         end_time: time | None,
         limit: int | None,
     ) -> list[UniformedTrajectories]:
-        """Fetch trajectories that lie completely inside the date range and daily time window.
-
-        A trajectory is only returned if all its points are inside the period: it must
-        start on or after start_date and end on or before end_date, and on every day its first
-        and last point must be inside the time window. Trajectories that are partly
-        outside are left out entirely.
-
-        The time window applies to every day in the date range. If start_time is later
-        than end_time, the window crosses midnight (e.g. 23:50-02:00), and trips that
-        run from the evening into the next morning are included.
-
-        Missing dates or times mean no limit on that side.
-        """
+        """Retrieve complete trajectories within the selected local date and time range."""
         cursor = self.connection.cursor(row_factory=dict_row)
 
         try:
@@ -143,7 +131,7 @@ class TrajectoryRepository(Logging):
     def insert_uniformed_trajectories(
         self, dataset_id: int, trajectories: list[UniformedTrajectories]
     ) -> list[int]:
-        """Bulk-insert cleaned trajectory runs and return their new trajectory_ids, in the same order."""
+        """Insert cleaned trajectories and return their generated IDs in insertion order."""
         cursor = self.connection.cursor()
         try:
             values = []
@@ -227,18 +215,7 @@ class TrajectoryRepository(Logging):
         start_time: time | None = None,
         end_time: time | None = None,
     ) -> list[dict[str, Any]]:
-        """Fetch every part of a trip that leaves box A and then enters box B.
-
-        Each row holds the exit and entry points and times, and the trip's points strictly between
-        them as parallel arrays: longitudes, latitudes and point_timestamps (UTC).
-
-        The search window is one day wider on each side than the date range, because the dates
-        are local to each city. The service keeps only the ones that leave A inside the date range.
-        Missing date bounds are unbounded.
-
-        If start_time or end_time is given, only parts that leave A between them (in the city's
-        local time) are returned. If start_time is after end_time, the window wraps around midnight.
-        """
+        """Retrieve extracted subtrajectory rows as a list."""
         with self.stream_subtrajectories(box_a, box_b, start_date, end_date, start_time, end_time) as rows:
             return list(rows)
 
@@ -252,14 +229,13 @@ class TrajectoryRepository(Logging):
         start_time: time | None = None,
         end_time: time | None = None,
     ) -> Iterator[Iterator[dict[str, Any]]]:
-        """Stream the same ordered statement without buffering the full result client-side."""
+        """Stream extracted subtrajectory rows without buffering the full result."""
         self.log_heading()
         query, values = self._subtrajectory_statement(
             box_a, box_b, start_date, end_date, start_time, end_time
         )
-        # Binary transfer: the point arrays are much faster to load than their text form.
+        # Transfer GPS point arrays in PostgreSQL's binary format.
         with self.connection.cursor(row_factory=dict_row, binary=True) as cursor:
-            # psycopg types stream() as Iterator, but implements it as a generator.
             stream = cast(Generator[dict[str, Any], None, None], cursor.stream(query, values))
             with closing(stream):
                 yield stream

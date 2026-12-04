@@ -12,7 +12,8 @@ from starlette.middleware.base import RequestResponseEndpoint
 
 def _configure_logging() -> None:
     handlers: list[logging.Handler] = [logging.StreamHandler()]
-    if log_dir := os.getenv("APP_LOG_DIR"):
+    log_dir = os.getenv("APP_LOG_DIR")
+    if log_dir:
         path = Path(log_dir)
         path.mkdir(parents=True, exist_ok=True)
         handlers.append(
@@ -31,7 +32,7 @@ def _configure_logging() -> None:
 _configure_logging()
 
 app = FastAPI(title="Trajectory API", version="0.0.1")
-# It seems we run on different ports for frontend, so we need this for now.
+# Allow cross-origin requests from the local frontend.
 origins = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",

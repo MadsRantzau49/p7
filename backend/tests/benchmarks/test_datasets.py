@@ -1,5 +1,5 @@
 import csv
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 import pytest
 from helpers.similarity_steps.route_clustering.clustering import cluster_routes
@@ -7,32 +7,32 @@ from trajectory_builder import server
 from trajectory_builder.schema import HEADER
 
 from benchmarks import datasets
-from benchmarks.datasets import DATA, EPOCH, load_prefix, reference_band
+from benchmarks.datasets import DATA, EXPECTED_CLUSTERS, load_prefix, validate_members
 from benchmarks.prepare import generate_csv
-from benchmarks.worker import validate_members
 
 
 def test_short_paths_have_known_members_and_distinct_trip_counts():
     """Straight paths, detours with the same endpoints, and the reverse direction are separate."""
-    paths, _ = load_prefix(DATA / "tiny.csv", 6)
+    paths = load_prefix(DATA / "tiny.csv", 6)
     routes = cluster_routes(paths, epsilon=100)
     validate_members(paths, routes)
-    # Recover path IDs, not trip IDs: paths 1 and 2 are separate subpaths of trip 1.
-    groups = {
-        frozenset((m.exit_a_time - EPOCH) // timedelta(seconds=2) for m in r.members): r.count for r in routes
-    }
-    assert groups == {frozenset([1, 2, 3]): 2, frozenset([4, 5]): 2, frozenset([6]): 1}
+    # Paths 1 and 2 in the fixture are two traversals of the same trip.
+    members = [path.member for path in paths]
+    groups = []
+    for route in routes:
+        path_numbers = sorted(members.index(member) + 1 for member in route.members)
+        groups.append((path_numbers, route.count))
+    assert sorted(groups) == [([1, 2, 3], 2), ([4, 5], 2), ([6], 1)]
 
 
-@pytest.mark.parametrize("size", [100, 1000])
+@pytest.mark.parametrize("size", [100, 500, 1000])
 def test_real_porto_geometry_stays_in_reference_band(size):
     """Check observed ranges on real data without freezing the exact representative choices."""
-    paths, digest = load_prefix(DATA / "porto_sample.csv", size)
+    paths = load_prefix(DATA / "porto_sample.csv", size)
     routes = cluster_routes(paths, epsilon=100)
     validate_members(paths, routes)
-    band = reference_band(digest, 100)
-    assert band is not None, "Porto fixture changed; review the new geometry before updating its reference"
-    assert band[0] <= len(routes) <= band[1]
+    minimum, maximum = EXPECTED_CLUSTERS["porto_sample.csv", size, 100]
+    assert minimum <= len(routes) <= maximum
 
 
 @pytest.mark.parametrize(("workload", "expected"), [("spread", 4), ("dense", 8), ("porto-jitter", 3)])
@@ -42,12 +42,12 @@ def test_generated_workloads_are_nested_and_exercise_different_cases(tmp_path, w
     output = tmp_path / "long.csv"
     n = 8 if workload != "porto-jitter" else 50
     generate_csv(output, workload, n, 42, base)
-    paths, fingerprint = load_prefix(output, n)
+    paths = load_prefix(output, n)
     routes = cluster_routes(paths, 100)
     validate_members(paths, routes)
     assert len(routes) == expected
     generate_csv(output, workload, n + 5, 42, base)
-    assert load_prefix(output, n)[1] == fingerprint
+    assert load_prefix(output, n) == paths
 
 
 def test_map_export_can_be_clustered_directly(tmp_path, monkeypatch):
@@ -62,7 +62,7 @@ def test_map_export_can_be_clustered_directly(tmp_path, monkeypatch):
     )
     path = server.save_fixture(server.fixture_name_from_csv(text), text)
     assert path.name == "home_a.csv"
-    paths, _ = load_prefix(path)
+    paths = load_prefix(path)
     assert {p.trajectory_id for p in paths} == {-1, 0}
     assert paths[0].exit_a_time == datetime(2026, 1, 1, 10, tzinfo=UTC)
     a, b = paths[0].projected_points
@@ -81,7 +81,7 @@ def test_new_templates_stay_in_their_own_city(tmp_path):
         points = list(reader)
     assert len(points) == 15
     assert all(9.89 < float(p["longitude"]) < 9.93 and 57.02 < float(p["latitude"]) < 57.05 for p in points)
-    paths, _ = load_prefix(output)
+    paths = load_prefix(output)
     assert len(paths) == 3
 
 
@@ -104,7 +104,7 @@ def test_size_guards_refuse_incomplete_or_oversized_inputs():
 )
 def test_shared_workloads_are_ready_in_a_clean_checkout(name, expected):
     """CI clusters four paths from each shared workload without generating or downloading any CSVs."""
-    paths, _ = load_prefix(DATA / name, 4)
+    paths = load_prefix(DATA / name, 4)
     routes = cluster_routes(paths, 100)
     validate_members(paths, routes)
     if expected is not None:
@@ -128,7 +128,7 @@ def test_oversized_files_are_usable_locally_and_invisible_to_ci(tmp_path, monkey
     assert datasets.find_fixture(big.name) == big
     assert datasets.builder_fixtures() == [big, small]
     assert datasets.fixture_counts(big) == (1, 2)
-    assert len(load_prefix(big)[0]) == 1
+    assert len(load_prefix(big)) == 1
     # If someone has a second copy, the versioned source wins.
     (local / small.name).write_bytes(small.read_bytes())
     assert datasets.find_fixture(small.name) == small
