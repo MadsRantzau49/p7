@@ -1,5 +1,3 @@
-"""On the NF1 VM: PYTHONPATH=backend/src python backend/tests/benchmarks/route_quality.py"""
-
 from datetime import time
 from statistics import median
 
@@ -16,7 +14,6 @@ from models.bounding_box import BoundingBox
 from models.date_range import DateRange
 from services.subtrajectory_service import SubtrajectoryService
 
-# Narrow A and B from benchmark.py at 65d49d5. Expected (traversals, points) from NF1.
 EPSILONS = (50, 100, 200, 1000)
 CASES = {
     "Porto": (
@@ -59,7 +56,7 @@ def _anchors(clusters):
 
 
 def run():
-    """Sweep tolerance on the four full NF1 queries; compare order at the default tolerance."""
+    """Sweep tolerance on the four full NF1 queries."""
     with create_db_connection() as conn:
         conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         service = SubtrajectoryService(TrajectoryRepository(conn))
