@@ -75,10 +75,7 @@ def run():
                 entries = build_polylines(projected)
                 print(f"\n{city} {hour}:00–{hour + 4}:00, {n} traversals")
                 print("Coverage is the percentage of all traversals in the largest 1, 3 or 5 clusters.")
-                print(
-                    "ε(m) order      total clusters singletons % of clusters"
-                    "  top1%  top3%  top5% median"
-                )
+                print("ε(m) order      total clusters singletons % of clusters  top1%  top3%  top5% median")
                 for eps in EPSILONS:
                     clusters = _popular(entries, eps)
                     _print_result(eps, "popularity", clusters, n)
