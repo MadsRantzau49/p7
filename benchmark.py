@@ -181,7 +181,8 @@ def latency(out, port, date_scaling=False):
                         file.seek(offset)
                         block = file.read().decode()
                     row = dict(city=city, corridor=corridor, start=start, end=end, repeat=repeat,
-                               click_map_s=(ready - click) / 1000, traversals=members,
+                               click_map_s=(ready - click) / 1000, after_download_s=(ready - download) / 1000,
+                               traversals=members,
                                routes=len(routes), visible_paths=labels, json_bytes=len(response.body()),
                                browser=browser.version)
                     for key, pattern in {
