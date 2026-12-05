@@ -18,12 +18,22 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "backend/src"))
 WINDOWS = (("10:00", "14:00"), ("15:00", "19:00"))
 SIZES = (1024, 2048, 4096, 8192)
+
 # Frozen after counting departures by local date, before collecting timings.
+# Each city is searched with both its narrow (small) and wide (large) areas.
 DATE_CASES = {
-    "Porto": ("wide", [("2013-07-01", "2013-07-10", 1055), ("2013-07-01", "2013-07-19", 1961),
-                       ("2013-07-01", "2013-08-09", 3967)]),
-    "Beijing": ("narrow", [("2008-02-07", "2008-02-07", 1191), ("2008-02-06", "2008-02-07", 2492),
-                          ("2008-02-05", "2008-02-07", 4477)]),
+    "Porto": {
+        "wide": [("2013-07-01", "2013-07-10", 1055), ("2013-07-01", "2013-07-19", 1961),
+                 ("2013-07-01", "2013-08-09", 3967)],
+        "narrow": [("2013-07-01", "2013-07-10", 41), ("2013-07-01", "2013-07-19", 77),
+                   ("2013-07-01", "2013-08-09", 153)],
+    },
+    "Beijing": {
+        "narrow": [("2008-02-07", "2008-02-07", 1191), ("2008-02-06", "2008-02-07", 2492),
+                   ("2008-02-05", "2008-02-07", 4477)],
+        "wide": [("2008-02-07", "2008-02-07", 4116), ("2008-02-06", "2008-02-07", 8457),
+                 ("2008-02-05", "2008-02-07", 14979)],
+    },
 }
 # Each box is (west, south, east, north). NF1 compares both windows on the narrow corridor.
 CASES = {
@@ -101,16 +111,16 @@ ARM_CLICK = """() => {
 def search_pages(ctx, url, city, repeat, date_scaling):
     """Keep NF1's comparison pair together; start each date query on its own clean map."""
     if date_scaling:
-        corridor, ranges = DATE_CASES[city]
-        # Rotate size order across rounds to avoid always timing the largest query last.
-        for start, end, expected in ranges[repeat % 3:] + ranges[:repeat % 3]:
-            page = ctx.new_page()
-            page.goto(url)
-            select_areas(page, CASES[city][corridor])
-            page.get_by_label("From date", exact=True).fill(start)
-            page.get_by_label("To date", exact=True).fill(end)
-            yield page, start, end, expected, []
-            page.close()
+        for corridor, ranges in DATE_CASES[city].items():
+            # Rotate size order across rounds to avoid always timing the largest query last.
+            for start, end, expected in ranges[repeat % 3:] + ranges[:repeat % 3]:
+                page = ctx.new_page()
+                page.goto(url)
+                select_areas(page, CASES[city][corridor])
+                page.get_by_label("From date", exact=True).fill(start)
+                page.get_by_label("To date", exact=True).fill(end)
+                yield page, start, end, expected, [], corridor
+                page.close()
     else:
         page = ctx.new_page()
         page.goto(url)
@@ -121,7 +131,7 @@ def search_pages(ctx, url, city, repeat, date_scaling):
                 page.get_by_role("button", name="Compare", exact=True).click()
             page.get_by_label("From", exact=True).fill(start)
             page.get_by_label("To", exact=True).fill(end)
-            yield page, start, end, CASES[city]["expected"][i], combined
+            yield page, start, end, CASES[city]["expected"][i], combined, "narrow"
         page.close()
 
 
@@ -143,7 +153,7 @@ def latency(out, port, date_scaling=False):
         }})""")
         for repeat in range(6):
             for city in CASES:
-                for page, start, end, count, combined in search_pages(ctx, url, city, repeat, date_scaling):
+                for page, start, end, count, combined, corridor in search_pages(ctx, url, city, repeat, date_scaling):
                     offset = log.stat().st_size
                     page.evaluate(ARM_CLICK)
                     with page.expect_response(lambda r: "/api/subtrajectories/get?" in r.url) as reply:
@@ -170,8 +180,8 @@ def latency(out, port, date_scaling=False):
                     with log.open("rb") as file:
                         file.seek(offset)
                         block = file.read().decode()
-                    row = dict(city=city, start=start, end=end, repeat=repeat, click_map_s=(ready-click)/1000,
-                               after_download_s=(ready-download)/1000, traversals=members,
+                    row = dict(city=city, corridor=corridor, start=start, end=end, repeat=repeat,
+                               click_map_s=(ready - click) / 1000, traversals=members,
                                routes=len(routes), visible_paths=labels, json_bytes=len(response.body()),
                                browser=browser.version)
                     for key, pattern in {
@@ -262,18 +272,19 @@ def check_dataset(out):
 def date_summary(rows):
     """Summarise observed query volumes and median times without applying an NF2 threshold."""
     lines = ["End-to-end scaling (median of five, seconds)",
-             "City | Dates | Traversals | Points | Extraction | Clustering | After download | Click to map"]
-    for city, (_, ranges) in DATE_CASES.items():
-        for start, end, _ in ranges:
-            group = [r for r in rows if r["repeat"] and
-                     (r["city"], r["start"], r["end"]) == (city, start, end)]
-            if sorted(r["repeat"] for r in group) != list(range(1, 6)):
-                raise ValueError(f"Incomplete date-range measurements: {city} {start} to {end}")
-            volume, = {(r["traversals"], r["input_points"]) for r in group}
-            values = [median(r[k] for r in group) for k in ("extract_s", "cluster_s", "after_download_s",
-                                                            "click_map_s")]
-            lines.append(f"{city} | {start} to {end} | {volume[0]} | {volume[1]} | " +
-                         " | ".join(f"{v:.3f}" for v in values))
+             "City | Areas | Dates | Traversals | Points | Extraction | Clustering | After download | Click to map"]
+    for city, corridors in DATE_CASES.items():
+        for corridor, ranges in corridors.items():
+            for start, end, _ in ranges:
+                group = [r for r in rows if r["repeat"] and
+                         (r["city"], r["corridor"], r["start"], r["end"]) == (city, corridor, start, end)]
+                if sorted(r["repeat"] for r in group) != list(range(1, 6)):
+                    raise ValueError(f"Incomplete date-range measurements: {city} {corridor} {start} to {end}")
+                volume, = {(r["traversals"], r["input_points"]) for r in group}
+                values = [median(r[k] for r in group) for k in ("extract_s", "cluster_s", "after_download_s",
+                                                                "click_map_s")]
+                lines.append(f"{city} | {corridor} | {start} to {end} | {volume[0]} | {volume[1]} | " +
+                             " | ".join(f"{v:.3f}" for v in values))
     return lines
 
 
