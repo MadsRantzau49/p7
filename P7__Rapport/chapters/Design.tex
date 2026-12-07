@@ -46,11 +46,11 @@ The communication between the frontend and backend follows a \textit{client-serv
 
 The communication through the API follows the HTTP request and response model, where the frontend sends a request and the backend processes it before returning a response. JavaScript Object Notation (JSON) is used as the data exchange format, providing a standard representation of the data exchanged between the frontend and backend. The API follows a \textit{stateless} communication model, meaning that each request must contain all the information necessary for the backend to process it independently of previous requests. Furthermore, for supporting the comparison of multiple searches, the results of previous searches are saved on the frontend, removing the need for server-side search sessions. 
 
-To support the non-functional requirement \ref{req:NF1} the system will utilise \textit{Lazy loading}, meaning that the data transferred between the frontend and backend is reduced. This approach ensures that one initial searches the backend only returns the representative routes, their traversal counts, and the information needed to identify their associated subtrajectories. The individual subtrajectories will only be retrieved when the user chooses to explore a specific cluster, thereby reducing processing overhead. As the API follows a stateless communication model, the additional request must include the original search criteria and the information necessary to identify the subtrajectories associated with the selected route. Although this requires the backend to extract the requested subtrajaectories again, it avoids the need to retain previously large computed search results on the server or client side.
+To support \ref{req:NF1}, the system uses \textit{lazy loading}, meaning that the data is only loaded when it is needed. On an initial search, the backend returns only the representative of each cluster, its trajectory count and the identifiers of its subtrajectories. The individual subtrajectories are only retrieved when the user opens a specific cluster. This keeps the initial response small, so the overview is shown faster, and the map only has to draw one line per cluster. As the API is stateless, the additional request must include the original search criteria and the identifiers of the subtrajectories in the selected cluster. Although this requires the backend to extract the requested subtrajectories again, it avoids keeping every subtrajectory on the server or in the client.
 
-To provide the user with early feedback regarding system availability, the API will also expose a health endpoint. This endpoint allows the frontend to verify the connection to the backend and its connection to the database when the systems frontend is loaded. If either is unavailable, the pages functionality will be disabled, and the user will be informed of the current system status. This approach supports the usability heuristic \textit{Visibility of System Status} mentioned in \autoref{tab:heuristics}
+To provide the user with early feedback regarding system availability, the API also exposes a health endpoint. This endpoint allows the frontend to verify the connection to the backend and its connection to the database when the frontend is loaded. If either is unavailable, the page's functionality is disabled, and the user is informed of the current system status. This approach supports the usability heuristic \textit{Visibility of System Status} mentioned in \autoref{tab:heuristics}.
 
-\autoref{fig:initial-search-sequence} illustrates the communication  between the frontend and backend during the initial route search,  including how the request is processed through the three-layer  backend architecture. The full sequence diagram with \textit{Lazy loading} is shown in \autoref{fig:full-search-sequence}
+\autoref{fig:initial-search-sequence} illustrates the communication between the frontend and backend during the initial route search, including how the request is processed through the three-layer backend architecture. The full sequence diagram with lazy loading is shown in \autoref{fig:full-search-sequence}.
 \begin{figure}[H]
     \centering
     \includesvg[width=1\linewidth, inkscapelatex=false]{Figuresv2/initial-search-sequence-diagram.drawio.svg}
@@ -61,16 +61,15 @@ To provide the user with early feedback regarding system availability, the API w
 \end{figure}
 
 \clearpage
-\section{Data Representation}
+\section{Data representation}\label{sec:uniformed-representation}
 This section describes the common representation used for trajectories from different datasets. Each trajectory is converted to this representation before cleaning, so the same cleaning processes can be applied across datasets.
 
-\subsection{Uniform Representation of Datasets} \label{sec:uniformed-representation}
-Trajectory datasets have different structures. To be able process multiple datasets using the same cleaning methods, to support \hyperref[req:F1]{F1}, their data must be converted into a common representation model. This model consists of two classes: \texttt{UniformedTrajectoryPoint} and \texttt{UniformedTrajectories}.
+Trajectory datasets have different structures. To support \hyperref[req:F1]{F1} and process multiple datasets with the same cleaning methods, their data must be converted into a common representation model. This model consists of two classes: \texttt{UniformedTrajectoryPoint} and \texttt{UniformedTrajectories}.
 
-The \texttt{UniformedTrajectoryPoint} class represents the structure of a single GPS observation. The class contains longitude, latitude, and timestamp, which describe where the vehicle was located at a specific time. As mentioned in previous sections, a trajectory contains a list of such data in sequential order. Preserving the order of the trajectory points is important to determine the direction of travel, detect possible time gaps between observations, and extract subtrajectories between selected areas. The \texttt{UniformedTrajectoryPoint} class is shown in \autoref{lst:trajectoryPoint}.
+The \texttt{UniformedTrajectoryPoint} class represents the structure of a single GPS point. The class contains longitude, latitude, and timestamp, which describe where the vehicle was located at a specific time. Preserving the order of the points within a trajectory is important to determine the direction of travel, detect time gaps between consecutive points, and extract subtrajectories between selected areas. The \texttt{UniformedTrajectoryPoint} class is shown in \autoref{lst:trajectoryPoint}.
 \begin{lstlisting}[
     float=htb,
-    caption={Unified structure of a single GPS observation.},
+    caption={Uniform structure of a single GPS point.},
     label={lst:trajectoryPoint}
 ]
 DATA STRUCTURE UniformedTrajectoryPoint:
@@ -80,10 +79,10 @@ DATA STRUCTURE UniformedTrajectoryPoint:
 \end{lstlisting}
 
 \clearpage
-The \texttt{UniformedTrajectories} class combines this point sequence with trajectory metadata. The \texttt{vehicle\_id} identifies the vehicle in the source dataset, and \texttt{vehicle\_type} states whether it is a car, a taxi or unknown. The \texttt{trajectory\_date} is the time of the first GPS point in the trajectory, and \texttt{city} is the city in which the data was recorded. The \texttt{trajectory\_id} is assigned by the database when the trajectory is stored. The \texttt{UniformedTrajectories} class is shown in \autoref{lst:trajectory_gang}.
+The \texttt{UniformedTrajectories} class combines this point sequence with trajectory metadata. The \texttt{vehicle\_id} identifies the vehicle in the source dataset, and \texttt{vehicle\_type} states whether it is a car, a taxi or unknown. The \texttt{trajectory\_date} is the timestamp of the first GPS point in the trajectory, and \texttt{city} is the city in which the data was recorded. The \texttt{trajectory\_id} is assigned by the database when the trajectory is stored. The \texttt{UniformedTrajectories} class is shown in \autoref{lst:trajectory_gang}.
 
 \begin{lstlisting}[
-    caption={Unified trajectory representation produced by the dataset adapters.},
+    caption={Uniform trajectory representation produced by the dataset adapters.},
     label={lst:trajectory_gang}
 ]
 DATA STRUCTURE UniformedTrajectories:
