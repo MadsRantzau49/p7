@@ -308,7 +308,7 @@ Before calling \texttt{\_reachable\_end}, the function \texttt{\_frechet\_within
 
 \texttt{\_reachable\_end} is shown in \autoref{lst:reachable-end}. The function takes the two polylines and \(\varepsilon\), and returns whether the top-right corner of the diagram is reachable, together with the number of cells it visited. It uses three helper functions:
 \begin{itemize}
-    \item \texttt{\_free\_interval}: Computes the free interval of a cell edge by solving the quadratic inequality  described in \autoref{subsec:frechet_design}.
+    \item \texttt{\_free\_interval}: Computes the free interval of a cell edge, as illustrated in \autoref{fig:clustering_interval}.
     \item \texttt{\_clip\_from} Removes the part of an interval below a given position.
     \item \texttt{\_boundary} Finds the reachable part of the left and bottom walls of the diagram.
 \end{itemize}
