@@ -1,0 +1,31 @@
+Host: p7, 4 CPUs; Python 3.14.4
+NF1 city/start: median of five / maximum of all six clicks (s)
+Porto 10:00: 1.025 / 1.098
+Porto 15:00: 1.051 / 1.079
+Beijing 10:00: 8.139 / 8.330
+Beijing 15:00: 8.680 / 8.863
+NF1: PASS
+NF2 city/size: median clustering (s), ratio to previous size
+Porto 1024: 0.214, -
+Porto 2048: 0.373, 1.744x
+Porto 4096: 0.731, 1.960x
+Porto 8192: 1.424, 1.948x
+Beijing 1024: 0.207, -
+Beijing 2048: 0.383, 1.852x
+Beijing 4096: 0.760, 1.982x
+Beijing 8192: 1.623, 2.136x
+NF2: PASS
+End-to-end scaling (median of five, seconds)
+City | Areas | Dates | Traversals | Points | Extraction | Clustering | After download | Click to map
+Porto | wide | 2013-07-01 to 2013-07-10 | 1055 | 23896 | 0.355 | 0.128 | 0.086 | 0.582
+Porto | wide | 2013-07-01 to 2013-07-19 | 1961 | 44375 | 0.606 | 0.245 | 0.094 | 0.966
+Porto | wide | 2013-07-01 to 2013-08-09 | 3967 | 87684 | 1.111 | 0.535 | 0.098 | 1.779
+Porto | narrow | 2013-07-01 to 2013-07-10 | 41 | 1372 | 0.068 | 0.009 | 0.065 | 0.153
+Porto | narrow | 2013-07-01 to 2013-07-19 | 77 | 2538 | 0.091 | 0.014 | 0.059 | 0.171
+Porto | narrow | 2013-07-01 to 2013-08-09 | 153 | 5123 | 0.139 | 0.030 | 0.076 | 0.260
+Beijing | narrow | 2008-02-07 to 2008-02-07 | 1191 | 32456 | 2.496 | 0.299 | 0.072 | 2.893
+Beijing | narrow | 2008-02-06 to 2008-02-07 | 2492 | 64094 | 4.007 | 0.648 | 0.085 | 4.840
+Beijing | narrow | 2008-02-05 to 2008-02-07 | 4477 | 115933 | 5.774 | 1.313 | 0.102 | 7.263
+Beijing | wide | 2008-02-07 to 2008-02-07 | 4116 | 66836 | 4.420 | 0.752 | 0.100 | 5.321
+Beijing | wide | 2008-02-06 to 2008-02-07 | 8457 | 127683 | 7.231 | 1.695 | 0.119 | 9.159
+Beijing | wide | 2008-02-05 to 2008-02-07 | 14979 | 234198 | 10.452 | 3.399 | 0.131 | 14.230

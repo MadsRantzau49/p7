@@ -1,0 +1,9 @@
+city  N  requests  failed  median_s  p95_s  max_s  share<=10s
+Porto 1 5 0 0.92 0.93 0.93 100%
+Porto 2 10 0 1.01 1.04 1.04 100%
+Porto 4 20 0 1.40 1.44 1.44 100%
+Porto 8 24 0 1.83 3.04 3.05 100%
+Beijing 1 5 0 7.72 7.77 7.77 100%
+Beijing 2 10 0 8.94 9.02 9.02 100%
+Beijing 4 20 0 13.22 13.53 13.61 0%
+Beijing 8 24 9 16.94 17.51 17.51 0%

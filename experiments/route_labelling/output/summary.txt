@@ -1,0 +1,10 @@
+small: n=323, eps=50 m: clusters=121, singleton clusters=90
+small: n=323, eps=100 m: clusters=73, singleton clusters=56
+small: n=323, eps=200 m: clusters=63, singleton clusters=49
+small: n=323, eps=1000 m: clusters=31, singleton clusters=20
+small: interpolated piece at the A exit: median 102 m, p90 275 m. At the B entry: median 85 m, p90 242 m
+large: n=7725, eps=50 m: clusters=1043, singleton clusters=721
+large: n=7725, eps=100 m: clusters=697, singleton clusters=490
+large: n=7725, eps=200 m: clusters=498, singleton clusters=320
+large: n=7725, eps=1000 m: clusters=79, singleton clusters=25
+large: interpolated piece at the A exit: median 101 m, p90 275 m. At the B entry: median 119 m, p90 265 m

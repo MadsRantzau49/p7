@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Route labelling</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; display: flex; flex-direction: column; height: 100vh; }
+  header { padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-bottom: 1px solid #ccc; }
+  #map { flex: 1; }
+  .id { font-weight: 700; font-size: 18px; min-width: 150px; }
+  button { padding: 6px 10px; font-size: 14px; cursor: pointer; border: 1px solid #888; background: #fff; border-radius: 4px; }
+  button.chosen { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+  input { padding: 6px; font-size: 14px; width: 220px; }
+  .muted { color: #555; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <span class="id" id="title"></span>
+  <button id="prev">&larr; Prev</button>
+  <button id="next">Next &rarr;</button>
+  <button id="nextOpen">Next unlabelled</button>
+  <span id="bridges"></span>
+  <input id="note" placeholder="Note (optional)">
+  <button id="download">Download labels.csv</button>
+  <span class="muted" id="progress"></span>
+  <span class="muted">Keys: 1-7 choose, arrows move. Green box = A (start), red box = B (end). Hollow dots = computed crossings.</span>
+</header>
+<div id="map"></div>
+<script>
+const DATA = /*DATA*/null;
+const BRIDGES = ["Arrabida", "Infante", "Luis I", "Freixo", "No crossing", "Other", "Unclear"];
+const STORE = "route-labels-v1";
+let labels = {};
+try { labels = JSON.parse(localStorage.getItem(STORE) || "{}"); } catch (e) { labels = {}; }
+let index = 0;
+
+const map = L.map("map");
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19, attribution: "&copy; OpenStreetMap contributors"
+}).addTo(map);
+const layer = L.layerGroup().addTo(map);
+
+const bridgeBox = document.getElementById("bridges");
+BRIDGES.forEach((name, i) => {
+  const b = document.createElement("button");
+  b.textContent = `${i + 1} ${name}`;
+  b.onclick = () => choose(name);
+  b.dataset.name = name;
+  bridgeBox.appendChild(b);
+});
+
+function save() { try { localStorage.setItem(STORE, JSON.stringify(labels)); } catch (e) {} }
+
+function rect(box, color) {
+  const [w, s, e, n] = box;
+  return L.rectangle([[s, w], [n, e]], { color, weight: 2, fillOpacity: 0.08 });
+}
+
+function show() {
+  const t = DATA.traversals[index];
+  const area = DATA.areas[t.areas];
+  layer.clearLayers();
+  const a = rect(area.a, "#15803d").addTo(layer);
+  const b = rect(area.b, "#b91c1c").addTo(layer);
+  const line = L.polyline(t.points, { color: "#2563eb", weight: 4 }).addTo(layer);
+  t.points.forEach((p, i) => {
+    const end = i === 0 || i === t.points.length - 1;
+    L.circleMarker(p, end
+      ? { radius: 6, color: "#b91c1c", weight: 2, fillOpacity: 0 }
+      : { radius: 3, color: "#111", weight: 1, fillColor: "#111", fillOpacity: 1 }).addTo(layer);
+  });
+  map.fitBounds(L.featureGroup([a, b, line]).getBounds(), { padding: [20, 20] });
+  document.getElementById("title").textContent = `${t.id}  (${index + 1}/${DATA.traversals.length})`;
+  const current = labels[t.id] || {};
+  document.getElementById("note").value = current.note || "";
+  bridgeBox.querySelectorAll("button").forEach(btn =>
+    btn.classList.toggle("chosen", btn.dataset.name === current.bridge));
+  const done = DATA.traversals.filter(x => labels[x.id] && labels[x.id].bridge).length;
+  document.getElementById("progress").textContent = `${done}/${DATA.traversals.length} labelled`;
+}
+
+function choose(name) {
+  const t = DATA.traversals[index];
+  labels[t.id] = { bridge: name, note: document.getElementById("note").value };
+  save();
+  show();
+}
+
+function move(step) {
+  const t = DATA.traversals[index];
+  if (labels[t.id]) { labels[t.id].note = document.getElementById("note").value; save(); }
+  index = (index + step + DATA.traversals.length) % DATA.traversals.length;
+  show();
+}
+
+document.getElementById("prev").onclick = () => move(-1);
+document.getElementById("next").onclick = () => move(1);
+document.getElementById("nextOpen").onclick = () => {
+  const n = DATA.traversals.length;
+  for (let k = 1; k <= n; k++) {
+    const j = (index + k) % n;
+    if (!(labels[DATA.traversals[j].id] || {}).bridge) { index = j; show(); return; }
+  }
+};
+document.getElementById("note").addEventListener("change", () => {
+  const t = DATA.traversals[index];
+  labels[t.id] = Object.assign(labels[t.id] || {}, { note: document.getElementById("note").value });
+  save();
+});
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.key === "ArrowRight") move(1);
+  else if (e.key === "ArrowLeft") move(-1);
+  else if (e.key >= "1" && e.key <= String(BRIDGES.length)) choose(BRIDGES[Number(e.key) - 1]);
+});
+document.getElementById("download").onclick = () => {
+  const quote = s => `"${String(s || "").replace(/"/g, '""')}"`;
+  const rows = ["id,areas,bridge,note"].concat(DATA.traversals.map(t => {
+    const l = labels[t.id] || {};
+    return [t.id, t.areas, quote(l.bridge), quote(l.note)].join(",");
+  }));
+  const blob = new Blob([rows.join("\n") + "\n"], { type: "text/csv" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "labels.csv";
+  link.click();
+};
+show();
+</script>
+</body>
+</html>
