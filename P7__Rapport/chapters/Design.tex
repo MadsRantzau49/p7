@@ -286,7 +286,7 @@ We use the leader algorithm by Hartigan, introduced in \autoref{sec:sota_grid}~\
 \begin{figure}[H]
     \centering
     \includesvg[width=1\linewidth, inkscapelatex=false]{Figuresv2/creating clusters process.drawio.svg}
-    \caption{Assignment of the three example subtrajectories. $P$ creates the first cluster, $Q$ joins it, and $R$ creates a separate cluster because of its detour..}
+    \caption{Assignment of the three example subtrajectories. $P$ creates the first cluster, $Q$ joins it, and $R$ creates a separate cluster because of its detour.}
     \label{fig:clustering_assignment}
 \end{figure}
 
@@ -322,71 +322,42 @@ Here, $b-a$ describes the movement from the start to the end of the segment. Mul
 
 Progress describes the relative position along a segment, ranging from $0$ at its start to $1$ at its end. Since segments may have different lengths, two geographically close positions may correspond to different progress values. We therefore allow progress along each subtrajectory to vary independently, while preserving the original order of movement. In the figure, $P$ is halfway along a ten-metre segment, whereas $Q$ is one quarter along a twenty-metre segment. Both have moved five metres horizontally and are three metres apart. The values in the figure are chosen to explain progress, not selected by the algorithm. The algorithm must consider all possible progress combinations that keep the people within the tolerance. Choosing the closest point at every step could leave the people in a position from which they cannot continue without moving backwards.
 
-
 \subsubsection{Calculating the free intervals}
 The continuous Fr\'echet decision algorithm compares one segment from each subtrajectory at a time~\cite{alt1995frechet}. Rather than completing a comparison of $P$ against $Q$ and then reversing the comparison, it determines which segment can be completed while the other subtrajectory remains on its current segment. Both possible continuations are considered before advancing to subsequent segment pairs.
-
+ 
 \begin{figure}[H]
     \centering
     \includesvg[width=1\linewidth, inkscapelatex=false]{Figuresv2/segment-comparison.drawio.svg}
-    \caption{Two subtrajectories separated by three metres and the two free intervals calculated for their first segment pair. The circles have radius $\varepsilon=5$ metres, and the geographical positions are drawn to scale. Green sections represent the free internal on the current segment}
+    \caption{Two subtrajectories separated by three metres and the two free intervals calculated for their first segment pair. The circles have radius $\varepsilon=5$ metres, and the geographical positions are drawn to scale. Green sections represent the free interval on the current segment.}
     \label{fig:clustering_interval}
 \end{figure}
-
-
+ 
+ 
 Consider the subtrajectories in \autoref{fig:clustering_interval} (a). Subtrajectory $P$ contains four segments, each ten metres long, whereas $Q$ contains two segments of eight and 32 metres. Both cover the same horizontal distance, but their GPS points are recorded at different positions. We denote the $i$th segment of $P$ by $P_i=[p_{i-1},p_i]$ and the $j$th segment of $Q$ by $Q_j=[q_{j-1},q_j]$. The comparison begins with $P_1$ and $Q_1$. With a tolerance of five metres, two calculations are performed:
-
+ 
 \begin{enumerate}
     \item Fix $P$ at $p_1$ and determine which positions along $Q_1$ are within $\varepsilon$. As shown in \autoref{fig:clustering_interval} (b), a circle around $p_1$ intersects $Q_1$ between six and eight metres from the start of $Q$. This corresponds to the progress interval $[0.75,1]$ along $Q_1$. If this interval can be reached from the start, $P$ can continue to $P_2$ while $Q$ remains on $Q_1$.
     \item Fix $Q$ at $q_1$ and determine which positions along $P_1$ are within $\varepsilon$. In \autoref{fig:clustering_interval} (c), the intersection covers four to ten metres from the start of $P$, corresponding to the progress interval $[0.4,1]$ along $P_1$. If this interval is reachable, $Q$ can continue to $Q_2$ while $P$ remains on $P_1$.
 \end{enumerate}
-
+ 
 The part of a segment inside or on the circle is called a free interval. It describes all positions on that segment that are within the tolerance of the fixed point. The algorithm retains the interval rather than selecting one particular position, since different positions may allow different continuations later in the comparison. In this example both intervals can be reached, so both continuations are preserved.
-
-\subsubsection{Calculating the intervals mathematically}
-The circles in \autoref{fig:clustering_interval} illustrate the calculations but are not constructed by the algorithm. Instead, the interval boundaries are obtained directly from the coordinates. Consider the first calculation, where $p_1=(10,0)$ and $Q_1$ extends from $(0,3)$ to $(8,3)$. By linear interpolation, a position at progress $v$ along $Q_1$ is $(8v,3)$. The Euclidean distance from $p_1$ must satisfy
-\[
-    \sqrt{(8v-10)^2+3^2}\leq5.
-\]
-Squaring both sides and subtracting nine gives $(8v-10)^2\leq16$. Solving the inequality gives $0.75\leq v\leq1.75$. Since progress along the segment is restricted to the interval $[0,1]$, the resulting free interval is $[0.75,1]$, which corresponds to the green section in \autoref{fig:clustering_interval} (b).
-
-For segments pointing in any direction, let $p=(p_x,p_y)$ denote the fixed point, let $(x_0,y_0)$ be the start of the other segment, and let $(d_x,d_y)$ be the difference between its start and end coordinates. In progress $h\in[0,1]$, the distance between the fixed point and the interpolated position must satisfy
-\[
-    (x_0+hd_x-p_x)^2+(y_0+hd_y-p_y)^2\leq\varepsilon^2.
-\]
-Expanding the squares and collecting the terms containing $h$ gives the quadratic inequality $ah^2+bh+c\leq0$, where
-\begin{align*}
-    a &= d_x^2+d_y^2,\\
-    b &= 2\bigl((x_0-p_x)d_x+(y_0-p_y)d_y\bigr),\\
-    c &= (x_0-p_x)^2+(y_0-p_y)^2-\varepsilon^2.
-\end{align*}
-For a segment of positive length, the two positions at which the extended line intersects the circle are obtained using the quadratic formula:
-\[
-    h_1=\frac{-b-\sqrt{b^2-4ac}}{2a},\qquad
-    h_2=\frac{-b+\sqrt{b^2-4ac}}{2a}.
-\]
-When the discriminant $b^2-4ac$ is negative, the extended line does not intersect the circle and the free interval is empty. When it is zero, the extended line touches the circle at one point. Otherwise, the positions between the two roots are within the tolerance. Only the part lying on the actual segment is retained, giving the free interval
-\[
-    I=[\max(0,h_1),\min(1,h_2)].
-\]
-If the lower bound exceeds the upper bound, the interval is empty. A segment of zero length is treated separately as a fixed position, giving the entire interval $[0,1]$ if that position is within the tolerance and an empty interval otherwise. This point-to-segment construction follows Alt and Godau~\cite{alt1995frechet}.
-
+ 
 \subsubsection{Representing the comparisons as free-space cells}
 Alt and Godau represent each pair of segments as a cell in a free-space diagram~\cite{alt1995frechet}. The horizontal axis represents progress $u$ along $P_i$, and the vertical axis represents progress $v$ along $Q_j$. Both range from zero at the start of a segment to one at its end. For example, $(1,0.75)$ means that $P$ has completed its current segment while $Q$ is 75 percent along its current segment. These are progress values, not geographical coordinates.
-
+ 
 \begin{figure}[H]
     \centering
     \includesvg[width=0.75\linewidth, inkscapelatex=false]{Figuresv2/free-space-simplified.drawio.svg}
     \caption{Free-space cell for $P_1$ and $Q_1$ from \autoref{fig:clustering_interval}. The green area shows all combinations of progress within $\varepsilon$. The highlighted edges show the free intervals. Axes represent local progress, not coordinates in metres.}
     \label{fig:clustering_free_space}
 \end{figure}
-
-The green area in \autoref{fig:clustering_free_space} contains all combinations where the distance between the corresponding positions is at most $\varepsilon$. For example, $(0.5,0.5)$ represents the halfway positions of both segments, which are $\sqrt{10}$ metres apart and therefore within the five-metre tolerance. In contrast, $(1,0)$ represents the end of $P_1$ and the start of $Q_1$, which are more than five metres apart.
-
+ 
+The green area in \autoref{fig:clustering_free_space} contains all combinations where the distance between the corresponding positions is at most $\varepsilon$.
+ 
 The free intervals calculated in \autoref{fig:clustering_interval} correspond to the edges of the cell. The right edge fixes $P$ at the end of its segment ($u=1$), giving the interval $[0.75,1]$ along $Q_1$. The top edge fixes $Q$ at the end of its segment ($v=1$), giving the interval $[0.4,1]$ along $P_1$. The left and bottom edges similarly describe the positions where $P$ or $Q$ is at the start of its segment. The left and bottom edges are used to enter a cell, while the right and top edges are used to continue to the next segment pair.
-
-The diagram is only a way to visualise the calculations and is not constructed by our implementation. The reason we can use only the boundary intervals is that the free space of two straight segments is convex~\cite{alt1995frechet}. This means that if two pairs of positions are within the tolerance, a coordinated movement between them along the straight segments will also remain within the tolerance. For example, if both paths start within three metres of each other and finish a coordinated movement within five metres, moving proportionally between these positions will never exceed five metres. As long as neither path moves backwards in its recorded order, the intermediate positions do not need to be evaluated individually.
-
+ 
+The diagram is only a way to visualise the calculations and is not constructed by our implementation. The reason we can use only the boundary intervals is that the free space of two straight segments is convex~\cite{alt1995frechet}. This means that if two pairs of positions are within the tolerance, a coordinated movement between them along the straight segments will also remain within the tolerance. As long as neither path moves backwards in its recorded order, the intermediate positions do not need to be evaluated individually.
+ 
 \subsubsection{Distinguishing free and reachable intervals}
 A free interval tells us where the other subtrajectory can be when the current segment is completed. However, the interval does not tell us whether these positions can be reached from the beginning of both subtrajectories. We therefore calculate a reachable interval by taking previous progress into account.
 
@@ -399,95 +370,64 @@ More generally, when a cell is entered only from the left with a reachable inter
 If $\max(l,a)>b$, the interval is empty. The same calculation applies when entering only from the bottom and leaving through the top. Only the previous lower bound is needed for this restriction, since the other subtrajectory may move forward beyond the previous upper bound.
 
 When a cell is entered from the bottom, $Q$ is at the start of $Q_j$, so the entire free interval on the right edge is reachable. Similarly, entering from the left makes the entire free interval on the top edge reachable. If both entrances are reachable, both possibilities are considered. Progress values belonging to different segments must not be compared directly, and an empty interval only rules out that particular continuation.
-
-\begin{figure}[H]
-    \centering
-    \includesvg[width=1\linewidth, inkscapelatex=false]{Figuresv2/reachable-intervals-simplified.drawio.svg}
-    \caption{A variation of the example in which $P$ turns back after reaching 20 metres. The new free interval is first shortened and subsequently becomes unreachable. The intervals are shown as horizontal positions in metres.}
-    \label{fig:clustering_reachability}
-\end{figure}
-
-\autoref{fig:clustering_reachability} illustrates the same principle using geographical positions. In this example, $P$ travels through horizontal positions 0, 10, 20, 16, 10 and 40 metres, while $Q$ follows the original route. When $P$ reaches 20 metres, $Q$ can be between 16 and 24 metres, as shown in (a). When $P$ returns to 16 metres, the new free interval is 12--20 metres. Since $Q$ has already reached at least 16 metres, only 16--20 metres remain reachable, as shown in (b). When $P$ returns to ten metres, the free interval on $Q_2$ is 8--14 metres. This entire interval is behind the earliest reachable position of 16 metres, so the reachable interval is empty, as shown in (c). There is also no reachable exit through the top edge, since $Q$ cannot reach its endpoint while $P$ is on this segment. No alternative continuation can avoid this restriction, so the subtrajectories do not match.
-
+ 
 \subsubsection{Moving between segment pairs}
 The complete free-space diagram contains one cell for every combination of segments from $P$ and $Q$. Whenever $P$ can finish its current segment, the reachable interval on the right edge is passed to the cell on its right, which compares the next segment of $P$ with the same segment of $Q$. Whenever $Q$ can finish its current segment, the reachable interval on the top edge is passed to the cell above, which compares the same segment of $P$ with the next segment of $Q$. If both continuations are possible, both intervals are saved separately.
-
+ 
 \begin{figure}[H]
     \centering
     \includesvg[width=0.6\linewidth, inkscapelatex=false]{Figuresv2/free-space-propagation.drawio.svg}
     \caption{The segment comparisons for the original example in \autoref{fig:clustering_interval}. The green boundaries indicate reachable intervals passed between cells. The axes show distance along each subtrajectory in metres.}
     \label{fig:clustering_propagation}
 \end{figure}
-
+ 
 \autoref{fig:clustering_propagation} shows the complete diagram for the original example, where $P$ has four segments and $Q$ has two. This gives eight possible segment comparisons. The comparison starts in the bottom-left cell, where both subtrajectories are at their starting points. For clarity, the following intervals are expressed in metres from the beginning of each subtrajectory rather than as local progress values:
-
+ 
 \begin{enumerate}
-    \item Compare $P_1$ with $Q_1$. When $P$ reaches ten metres, $Q$ can be between six and eight metres. When $Q$ reaches eight metres, $P$ can be between four and ten metres. Both intervals are saved, allowing both neighbouring cells to be compared.
-    \item Compare $P_1$ with $Q_2$. When $P$ reaches ten metres, $Q$ can be between eight and 14 metres. Save this interval for the comparison of $P_2$ with $Q_2$. The end of $Q_2$ cannot yet be reached.
-    \item Compare $P_2$ with $Q_1$. $P$ cannot reach 20 metres while $Q$ remains on its first segment. However, $Q$ can finish its first segment while $P$ is between ten and 12 metres. Save this interval for the comparison of $P_2$ with $Q_2$.
-    \item Compare $P_2$ with $Q_2$. Both saved entrances are available. When $P$ reaches 20 metres, $Q$ can be between 16 and 24 metres. Continue to $P_3$ with the same segment of $Q$.
-    \item Compare $P_3$ with $Q_2$. When $P$ reaches 30 metres, $Q$ can be between 26 and 34 metres. Continue to $P_4$ with the same segment of $Q$.
-    \item Compare $P_4$ with $Q_2$. When either path reaches its final point at 40 metres, the other can be between 36 and 40 metres. In particular, both final points are reachable together, so the subtrajectories match.
+    \item $P_1$ with $Q_1$: when $P$ reaches 10 metres, $Q$ can be between 6 and 8 metres, and when $Q$ reaches 8 metres, $P$ can be between 4 and 10 metres. Both intervals are saved.
+    \item $P_1$ with $Q_2$: when $P$ reaches 10 metres, $Q$ can be between 8 and 14 metres. $Q$ cannot yet reach its end.
+    \item $P_2$ with $Q_1$: $P$ cannot finish its segment while $Q$ is on $Q_1$, but $Q$ can finish $Q_1$ while $P$ is between 10 and 12 metres.
+    \item $P_2$ with $Q_2$: entered from both the left and the bottom. When $P$ reaches 20 metres, $Q$ can be between 16 and 24 metres.
+    \item $P_3$ and $P_4$ with $Q_2$: the interval moves forward in the same way, to 26--34 metres and finally 36--40 metres. Since both final points are reachable together, the subtrajectories match.
 \end{enumerate}
-
+ 
 The comparisons of $P_3$ and $P_4$ with $Q_1$ are skipped because no reachable interval leads into either cell. The algorithm returns a match if the upper-right corner of the final cell is reachable, since this represents both subtrajectories reaching their final points. Otherwise, it returns no match.
-
-\subsubsection{Example of an unsuccessful comparison} \autoref{fig:clustering_detour} (a) shows two subtrajectories whose starting and ending points are within the tolerance of $\varepsilon=10$ metres. Subtrajectory $P$ consists of six segments along a straight path, whereas $Q$ consists of four segments and takes a detour before returning close to $P$. To illustrate the Fr\'echet decision algorithm, we compare the paths without applying the rejection checks described later in this subsection.
-
-
-\begin{figure}[H]
-    \centering
-    \includesvg[width=0.75\linewidth, inkscapelatex=false]{Figuresv2/detour-comparison (1).drawio.svg}
-    \caption{An unsuccessful comparison with $\varepsilon=10$ metres. (a) Subtrajectory $Q$ takes a detour outside the tolerance. (b) The numbers show the order in which the segment pairs are compared. Cells without a reachable entrance are skipped.}
-    \label{fig:clustering_detour}
-\end{figure}
-
-As shown in \autoref{fig:clustering_detour} (b), the first three comparisons allow $P$ to complete its segments while $Q$ remains on $Q_1$. When comparing $P_4$ with $Q_1$, both segments can be completed first, so both reachable intervals are saved. The algorithm can therefore continue with $P_4$ and $Q_2$, as well as $P_5$ and $Q_1$. It processes the remaining reachable segment pairs in the order shown in the figure.
-
-Although $P$ can complete its entire path, none of the comparisons with $Q_2$ allows $Q$ to reach $q_2$, which is 22 metres away from the straight path of $P$. Consequently, no reachable interval is passed to the comparisons involving $Q_3$. The comparisons with $Q_3$ and $Q_4$ are therefore skipped, even though $Q$ eventually returns within the tolerance. Since both subtrajectories must reach their final points, the decision returns no match. In our system, this particular pair would already be rejected by the bounding-box check, but the example illustrates how the decision algorithm avoids unreachable segment comparisons.
-
+ 
 \subsubsection{Cost of the decision}
 The reachability method is based on Alt and Godau~\cite{alt1995frechet}. The algorithm first calculates the reachable intervals on the outside left and bottom boundaries, where one path stays at its starting point while the other advances. Our implementation then calculates the exit intervals of a cell only if at least one of its entrances is reachable. We also retain only the reachable boundary intervals needed for subsequent comparisons rather than storing the entire diagram.
-
+ 
 For paths containing $n$ and $m$ points, there are $(n-1)(m-1)$ possible segment pairs. Each boundary interval is calculated in constant time, giving a worst-case comparison time of $O(nm)$. Skipping unreachable cells can reduce the actual number of calculations. The performance must be evaluated against \ref{req:NF1} and \ref{req:NF2}. The decision is exact for the interpolated paths in projected coordinates, subject to numerical precision and projection distortion.
-
+ 
 \subsubsection{Reducing the number of comparisons}\label{subsec:cluster_filters_design}
 The Fr\'echet decision is the most expensive part of the assignment. Before running it, we use three simple checks designed to remove anchors that cannot match the incoming subtrajectory. Unlike popularity ordering, these checks do not change the clustering result for the same processing order.
-
+ 
 \begin{figure}[H]
     \centering
     \includegraphics[width=\linewidth]{Figuresv2/testv3.drawio.png}
     \caption{The three checks used before a full comparison. (a) has a cell width of 10 meters and only anchors starting in the highlighted nine cells are considered. (b) A large difference between bounding boxes rules out a match. (c) The starts and ends must be within the tolerance. The start-point and endpoint examples are illustrative alternatives.}
     \label{fig:clustering_filters}
 \end{figure}
-
+ 
 \paragraph{Start-point grid}
-Without spatial indexing, each new subtrajectory would potentially need to be compared against every existing anchor, even when their starting points are far apart. To reduce the number of anchors examined, we designed a second spatial grid that only indexes the starting points of anchors.
-
-The grid initially contains no anchors and is updated whenever a new cluster is created. The cell width is set to $2\varepsilon$ to provide extra room for numerical rounding. When comparing a new subtrajectory, we only retrieve anchors from its starting cell and the eight surrounding cells, as illustrated in \autoref{fig:clustering_filters}(a). An anchor outside these nine cells cannot satisfy the distance threshold, as its starting point is too far away.
-
-The remaining candidates are examined in the order in which their clusters were created. Although these anchors start within the surrounding cells, they are not necessarily within $\varepsilon$ and therefore require further comparison.
-
-An additional grid could be constructed for the ending points of the anchors. However, since the start-point grid has already reduced the number of candidates, we chose to check the ending points directly. This avoids the additional memory usage and computational overhead of maintaining and searching another grid. If the start-point grid cannot be used, for example when $\varepsilon = 0$, the anchors are examined directly.
-
+To avoid comparing each new subtrajectory with every anchor, we designed a second spatial grid that indexes the starting points of the anchors and is updated whenever a new cluster is created. Its cell width is $2\varepsilon$, which leaves room for numerical rounding. A new subtrajectory is only compared with anchors starting in its own cell or the eight surrounding cells, as shown in \autoref{fig:clustering_filters}(a), since an anchor starting further away cannot be within $\varepsilon$. These candidates are not necessarily within $\varepsilon$, so they are examined further in the order in which their clusters were created, which gives the same result as examining all anchors. The ending points of the remaining candidates are checked directly rather than through a second grid, which avoids the memory and overhead of maintaining one. If the grid cannot be used, for example when $\varepsilon = 0$, all anchors are examined.
+ 
 \paragraph{Bounding boxes} A bounding box is the smallest rectangle aligned with the coordinate axes that contains a subtrajectory. We compare the left, right, upper and lower boundaries of the two rectangles. If any corresponding boundaries differ by more than $\varepsilon$, the paths cannot match. For example, in \autoref{fig:clustering_filters}(b), the detour reaches too far above $P$.
-
+ 
 \paragraph{Endpoint rejection} We also compare the two starting points and the two ending points. If either pair is further apart than $\varepsilon$, we reject the match, as illustrated in \autoref{fig:clustering_filters} area c. This is necessary because both paths must be followed completely from start to end.
-
+ 
 These checks are inexpensive compared with the full comparison and can only reject pairs that would fail it anyway. Their combination and use in the leader algorithm are design choices for our system. The remaining candidates still require a complete similarity check.
-
+ 
 \subsubsection{Properties of the assignment}
 We chose the leader algorithm for speed. It is not necessary to compare all members of a cluster with each other or update the representative every time a member joins. We also stop at the first acceptable anchor rather than checking whether a later anchor is closer. This may produce a different grouping than choosing the closest anchor or constructing a new representative from all members. Nevertheless, every accepted member must match its own anchor within $\varepsilon$, as required by \ref{req:F8} and \ref{req:F9}. Two members of the same cluster are not necessarily within $\varepsilon$ of each other.
-
+ 
 The two spatial grids serve different purposes. The global spatial grid determines the processing order to improve the selection of representatives, whereas the start-point grid reduces the number of anchors that need to be examined during cluster assignment. The former can influence the resulting clusters, while the latter is purely a performance optimisation that preserves the clustering result.
 
 \subsection{Building the output}\label{subsec:output_design}\label{subsec:cluster_output_design}
-Once all subtrajectories have been assigned, each cluster contains an anchor and a list of members. The anchor's polyline becomes the route displayed on the map. We retain the anchor instead of constructing an average path because it already represents a complete traversal and every member has been compared with it within the selected tolerance.
-
-The system counts the number of distinct original trajectory IDs in each cluster, as required by \ref{req:F11}. For example, if four subtrajectories in a cluster have original IDs 10, 20, 20 and 30, the displayed count is three. A repeated traversal by the same original trajectory does not increase this count. We retain the ID, exit time and entry time of every member so individual traversals can still be inspected.
+Once all subtrajectories have been assigned, each cluster contains an anchor and a list of members. The anchor's polyline becomes the route displayed on the map. 
+The system counts the number of distinct original trajectory IDs in each cluster, as required by \ref{req:F11}. A repeated traversal by the same original trajectory does not increase this count. We retain the ID, exit time and entry time of every member so individual traversals can still be inspected.
 
 \subsubsection{Converting the routes back to GPS coordinates}\label{subsec:inverse_projection_design}
-The representative routes are still represented by $(x,y)$ coordinates in metres. Before returning them to the frontend, we apply the inverse of the same Transverse Mercator projection used in \autoref{subsec:polyline_design}. This converts the representative positions back to longitude and latitude without changing cluster membership or counts. The frontend can then display the representative routes and their distinct trajectory counts on the interactive map, satisfying the representation required by \ref{req:F12} and \ref{req:F13}.
+The representative routes are still represented by $(x,y)$ coordinates in metres. Before returning them to the frontend, we apply the inverse of the same Transverse Mercator projection used in \autoref{subsec:polyline_design}. This converts the representative positions back to longitude and latitude. The frontend can then display the representative routes and their distinct trajectory counts on the interactive map, satisfying the representation required by \ref{req:F12} and \ref{req:F13}.
 \clearpage
 
 \section{User Interface} \label{sec:UI}
