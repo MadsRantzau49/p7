@@ -361,13 +361,15 @@ The diagram is only a way to visualise the calculations and is not constructed b
  
 \subsubsection{Distinguishing free and reachable intervals}
 A free interval tells us where the other subtrajectory can be when the current segment is completed. However, the interval does not tell us whether these positions can be reached from the beginning of both subtrajectories. We therefore calculate a reachable interval by taking previous progress into account.
- 
-Since neither subtrajectory may move backwards, a free interval can only be used from the earliest position already reached. When a cell is entered only from the left with a reachable interval $[l,r]$ on $Q_j$ and its right edge has a free interval $[a,b]$ on the same segment, the new reachable interval on the right edge is
+
+Suppose $P$ finishes a segment and the reachable interval on $Q_j$ is $[0.4,0.7]$. When comparing the next segment of $P$ with the same segment $Q_j$, we know that $Q$ must already have progressed to at least 40 percent. If the new free interval is $[0.2,0.6]$, we can only retain $[0.4,0.6]$. If it is instead $[0.8,0.95]$, we retain the entire interval, since $Q$ can move forward. If it is $[0.1,0.3]$, no positions are reachable, as $Q$ would have to move backwards.
+
+More generally, when a cell is entered only from the left with a reachable interval $[l,r]$ on $Q_j$ and its right edge has a free interval $[a,b]$ on the same segment, the new reachable interval is
 \[
     R=[\max(l,a),b].
 \]
 If $\max(l,a)>b$, the interval is empty. The same calculation applies when entering only from the bottom and leaving through the top. Only the previous lower bound is needed for this restriction, since the other subtrajectory may move forward beyond the previous upper bound.
- 
+
 When a cell is entered from the bottom, $Q$ is at the start of $Q_j$, so the entire free interval on the right edge is reachable. Similarly, entering from the left makes the entire free interval on the top edge reachable. If both entrances are reachable, both possibilities are considered. Progress values belonging to different segments must not be compared directly, and an empty interval only rules out that particular continuation.
  
 \subsubsection{Moving between segment pairs}
