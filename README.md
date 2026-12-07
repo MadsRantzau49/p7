@@ -1,54 +1,47 @@
-Project: Exploring Common and Alternative Routes in Historical GPS Data
+# Import data
 
-We will build a web application that helps users understand which paths vehicles take, how often each path is used, and how route choices change over time.
+For a new dataset:
 
-The application will handle large trajectory datasets efficiently by cleaning faulty GPS data, removing redundant points and grouping similar paths. A trajectory is a sequence of GPS positions and timestamps describing a journey.
+1. Write a script that converts each raw trajectory to `UniformedTrajectories`. See `read_porto_trajectories` in [import_data.py](backend/src/runners/import_data.py).
+2. Set the city's thresholds in [cleaning_config.py](backend/src/config/cleaning_config.py). In `import_data.py`, add the dataset to `DATASETS` and the command-line choices, and select its reader.
+3. Set the dataset path in the root `.env` (for example, `PORTO_DATASET_PATH` for a CSV or `BEIJING_DATASET_PATH` for a folder of `.txt` files).
 
-Example
+Run the importer script for the dataset you want. 
+```bash
+python -m pip install -r backend/requirements.txt
+python backend/src/runners/import_data.py porto
+python backend/src/runners/import_data.py beijing
+```
 
-Several taxis leave a highway, take different roads through Porto, and later rejoin the highway. Their complete journeys may start and end in different places, but we want to compare the sections between their shared highway exit and entrance.
+# Use UCloud
 
-The user selects these locations and a period. The map shows the alternative paths and how many times each was taken. Moving a time slider lets the user compare route choices at different times of day.
+After restarting the `p7` VM, run `df -h /work/P7` on the VM. Once it shows the UCloud drive, start the database:
 
-A taxi company could use this to review unusual journeys or investigate whether certain vehicles repeatedly choose different routes from others. The data shows differences, but cannot explain their cause by itself.
+```bash
+cd /work/P7/p7
+docker compose -f docker/database.compose.yml up -d
+```
 
-How the system works
+On your machine, use the SSH port from the UCloud job page. Leave this terminal open:
 
-Normalise the data
-Convert uploaded datasets into a common format containing journey identifiers, coordinates and timestamps. This allows the same algorithms to work with different datasets without being hardcoded for Porto or taxis.
-Let the user choose a dataset
-The user selects the collection to process or explore—for example, Porto or New York. Each dataset remains identifiable and separate.
-Detect and handle faulty data
-Check for invalid coordinates, inconsistent timestamps and implausible movement, such as a jump implying 2,000 km/h. Remove clearly faulty observations or flag uncertain sections for review. Avoid treating GPS errors as genuine alternative routes.
+```bash
+ssh -N -L 15432:localhost:5432 ucloud@ssh.cloud.sdu.dk -p <port>
+```
 
-Simplify and store the prepared trajectories
-Remove points that add little information about the path, and store the compact representation separately from the original data.
+In your local `.env`, set `DATABASE_HOST=localhost`, `DATABASE_PORT=15432`, `DATABASE_NAME=p7`, `DATABASE_USER=postgres` and `DATABASE_PASSWORD` to the database password from the VM.
 
-For example, several intermediate points on a straight section may be replaced by its endpoints. However, retain enough information to preserve turns, route differences and timing needed for queries.
+To run the app, use `docker compose -f docker/app.compose.yml up --build -d` and open http://localhost:5173.
 
-The goal is less storage and processing work without losing information important to route comparison. The achievable reduction and any loss of accuracy must be measured.
+# Run local CI
 
-Find relevant subtrajectories
-The user selects a geographical area and an entry and exit location. The system finds journey sections that pass through the entry and then the exit.
+```bash
+curl -s https://raw.githubusercontent.com/nektos/act/master/install.sh -o install-act.sh
+sudo bash install-act.sh -b /usr/local/bin
+```
+Choose medium size
 
-These sections are called subtrajectories: smaller parts of complete journeys.
+To run CI
 
-Group similar paths and preserve their counts
-Cluster subtrajectories that follow substantially the same path. Display one representative route per group, while retaining each traversal’s identity and timestamps.
-
-This avoids displaying hundreds of overlapping lines and allows counts to update correctly when the user changes filters. Meaningfully different routes must remain separate.
-
-Display and compare route choices over time
-The user selects a date range, such as all of May, and moves a time window between periods such as 02:00–03:00 and 15:00–16:00.
-
-The map updates to show which paths were used and how frequently. Different colours distinguish route alternatives. Users can select a group to inspect individual journeys.
-
-Main technical objective
-
-Develop and evaluate algorithms that make finding, grouping and displaying subtrajectories faster and less memory-intensive, while preserving meaningful route differences and accurate counts.
-
-We will compare the detailed and simplified data using query response time, storage size, transferred data, browser memory usage and agreement between query results.
-
-User story
-
-As a taxi company employee, I want to compare the paths vehicles took between shared locations during a selected period, so I can understand common route choices and investigate recurring differences without manually examining hundreds of journeys.
+```bash
+act --secret-file .env
+```

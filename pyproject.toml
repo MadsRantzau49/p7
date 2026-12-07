@@ -6,8 +6,8 @@ pythonpath = [
 ]
 testpaths = ["backend/tests"]
 markers = [
-    "slow: standard offline clustering benchmarks (up to 100,000 subpaths)",
-    "extra_test: opt-in million-scale clustering benchmarks (1M, 10M, 100M)",
+    "slow: standard clustering test with up to 100,000 subpaths",
+    "extra_test: million clustering test up from 1M to 100M",
 ]
 
 [tool.ruff]
