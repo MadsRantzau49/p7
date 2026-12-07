@@ -1,0 +1,6 @@
+\chapter{Future Work}
+\section{Map-matching}
+As discussed in \autoref{sec: disc_routes}, sparse sampling fragments the clusters, possibly as a result of the straight segments between distant points deviating from the road actually driven. Map-matching could address this, as it converts a sequence of GPS points into a sequence of road segments~\cite{zheng2015trajectory}, so that two vehicles on the same road would be compared on the same path regardless of where their points were recorded. Some map-matching algorithms combine the geometry and topology of the road network with probabilistic models to handle low-sampling-rate trajectories~\cite{zheng2015trajectory}.
+
+\section{User Interface}
+By the results of the usability test made in \autoref{tab:usability-results}, the web service needs to improve several issues with the most critical being the error messages. The error messages did not help the user recover from the error well enough, and this should be improved.

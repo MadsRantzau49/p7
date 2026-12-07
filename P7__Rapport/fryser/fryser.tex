@@ -1,0 +1,229 @@
+\section{Use case} \label{sec:usecases}
+The product is intended for taxi operators, the companies that manage taxi rides. An operator handles bookings, prices and customer complaints, while the driver of the taxi decides the route. Taxi operators in Denmark are required by law to log the GPS positions of their taxis during trips \cite{taxiloven2024}. Thus, the taxi operators have a large amount of GPS data available. The purpose of this product is to let operators see which route their drivers take between locations, how often a route is used and how this changes over time.
+
+\subsection{Historical GPS data and its usage}
+GPS data is used in a variety of contexts, from navigation on smartphones to tracking the location of vehicles, people and goods. A GPS records its position, usually in latitude and longitude, together with a timestamp. A sequence of chronological positions is known as a trajectory \cite{zheng2015trajectory}. This report focuses on vehicle trajectories, which, as described in Section~\ref{sec:usecases}, Danish taxi operators must record.
+
+%Since a trajectory records where and when a vehicle moved, trajectories from vehicles can be grouped and compared to each other, to analyse where vehicles moved.
+
+\subsection{Taxi operator scenario}
+As mentioned in the previous subsection, taxi operators are required to store the trajectory data of their vehicles. The operator can therefore look up where each taxi went and at what time, but only one trip at a time, it has no overview of how its taxis move across many trips. An overview would help the operator in several scenarios, such as when handling a complaint about a detour and when setting a fixed price for a trip.
+
+%As mentioned in the previous subsection, taxi operators are required to store the trajectory data of their vehicles. The operator therefore has the possibility of looking up where each taxi went and at what times. The following examples show situations where this alone does not give an operator the information it needs.
+
+%\paragraph{Detour complaints}. If a customer complains that the driver took a longer route than necessary, the operator can look up the vehicle trajectory data, but has no practical way to compare it with other trajectories between the same start and end location. Comparing a trajectory to other trajectories has been proposed as a way to detect detours \cite{ibat}.
+
+%\paragraph{Fixed-price trips}. A customer and an operator can agree on a fixed price before a trip \cite{taxiloven2024_22}. To be able to assess an appropriate price, it must know the route its taxi drivers usually take. This can be done by analysing the trajectory data stored from its vehicles, since it stores information not only about where its drivers have driven, but also when.
+
+%In both of the scenarios the operator needs an overview of multiple trips. Analysing the data could give insights about the common routes, their frequency and if routes changes over time.
+
+\subsection{Questions the product could answer} \label{subsec:questionsToAnswer} 
+%Hvordan løser programmet analyse problemer og svare på spørgsmål de ikke har svar på som er nævnt i forrige subsection. (!)
+
+%The previous subsection showed that the taxi operator stores the trajectories of the taxis, but can only look at them one trip at a time. This subsection explores questions that the operator cannot answer today, but which a product analysing many trajectories together could answer.
+
+Having considered the operator scenario, we can now explore ways in which a product analysing many trajectories together could benefit the operator.
+
+\textit{Routes between two locations}. Questions concerning what routes are taken between a start and end location:
+\begin{itemize}
+    \item Which different routes do the operator's taxis take between two locations?
+    \item How often is each of these routes taken?
+\end{itemize}
+
+\textit{A single trip compared to other trips}. If a customer complains that the driver took a longer route than necessary, the operator can look up the vehicle trajectory data, but has no practical way to compare it with other trajectories between the same start and end location. Comparing a trajectory to other trajectories has been proposed as a way to detect detours \cite{ibat}. This leads to the question:
+\begin{itemize}
+    \item Is the route of the trip a common route, or does it differ from the usual route taken between the locations?
+\end{itemize}
+
+\textit{Routes over time}. A customer and an operator can agree on a fixed price before a trip \cite{taxiloven2024_22}. To set an appropriate price, the operator needs to know which route its drivers usually take and whether this depends on the time of day. The same knowledge also lets the operator follow how its drivers' route choices change over time:
+\begin{itemize}
+    \item Does the most common route between two locations differ depending on the time of day?
+    \item Has the use of the routes between two locations changed over a longer period of time?
+\end{itemize}
+
+To answer these questions, the trajectories that pass through both locations must be grouped together. This allows the distinct routes among them to be identified and the number of times each route has been used to be counted.
+
+\subsection{Boundary of the domain} %// hvad vi ikkke undersøger OG hvad vi overlader til brugeren 
+%This subsection describes what lies outside the scope of the product that was proposed in the previous subsection and what is left to the operator.
+
+The proposed product will not give an answer to why drivers use a given route. Instead it will only describe the routes taken. It will not be able to do real-time tracking of vehicles, as it is meant for use on historical data only. Calculating fixed prices will be left for the operator, instead the product will inform the operator of the most common routes at a given time, making it possible for the operator to calculate a price.
+
+%\begin{itemize}
+%    \item Why certain routes are chosen by the drivers. The product will only describe the routes taken, it will not explain why they are chosen.
+%    \item Real-time tracking of vehicles. The product only works for historical trajectory data and does not process live data.
+%    \item Calculating prices. The product can tell the operator the most common routes at a given time, but it cannot calculate the price for the route.
+%\end{itemize}
+
+The purpose of the product is to help the operator make informed decisions, not to make them. Since the operator knows the context behind its taxis' trips, such as customer agreements, interpreting the results of the product and acting upon them is left to the operator.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\section{Problem Statement}
+\begin{table}[h]
+\begin{tabular}{|m{137mm}|}
+\textbf{How can an internet application be designed, implemented, and evaluated to help taxi operators identify and compare route alternatives and their frequencies between two selected geographical areas over time, while accounting for errors in historical GPS data and maintaining acceptable query response times as data volumes increase?}\end{tabular}
+\end{table}
+
+
+
+
+
+
+ \section{Functional Requirements}
+ \begin{enumerate}
+    % Disse skal tages fælles i gruppen, fordi hvis vi "går" væk for taxi use cases og at det stort set kan bruges til alt, burde upload også være en mulighed.
+    %\item The system shall support uploading of datasets and transforming them into a common trajectory representation containing a vehicle identifier, geographical coordinates, and timestamps. 
+    %\item The system shall apply configurable cleaning rules to handle invalid coordinates, timestamp faults, implausible movement, and redundant stationary observations.
+    \item[F1] \label{item: F1} The system shall detech coverage gaps and prevent subtrajectory extraction from treating these gaps as continous motion where needed.
+    \item[F2] \label{item: F2} The system shall allow its users to select city, start and end areas, aswell as date and time interval for anaylsis. 
+    \item[F3] \label{item: F3} The system shall extract the relevant subtrajectory from their departure from the start area to its entry into the end area
+    \item[F4] \label{item: F4} The system shall account for traversal direction and handle repeated visits to the selected areas.
+    \item[F5] \label{item: F5} The system shall support a configurable maximum duration for extracted subtrajectories.
+    \item[F6] \label{item: F6} The system shall group extracted subtrajectories according to a defined measure of spatial similarity. 
+    \item[F7] \label{item: F7} The system shall display representative routes for each group on an interactive map, together with its traversal count.
+    \item[F8] \label{item: F8} The system shall allow the user to compare route alternatives and their frequencies between selected time periods. 
+\end{enumerate}
+
+\section{Non-Functional Requirements}
+\begin{enumerate}
+    \item \label{item: NF1} The system shall display query results within five seconds for at least 95\% of queries under defined conditions. These condtions shall specify the amount of data, query workload and hardware specifications.
+    \item[NF2] \label{item: NF2} The system shall support at least 10 concurrent users submitting queries while satisfying the specified response-time requirement
+    \item[NF3] \label{item: NF3} The system shall remain traceability between each extracted subtrajectory and its source trajectory throughout cleaning, extraction and grouping.
+    \item[NF4] \label{item: NF4} The system shall produce identical group memberships and traversal counts when an analysis is repreated with the same input.
+    \item[NF5] \label{item: NF5} The system shall return all and only the valid subtrajectories in a reference dataset with known expected results.
+    \item[NF6] \label{item: NF6} The data cleaning, retrieval, extraction and grouping stages shall be indenpendtly testable, with automated tests executed through Contionus Integration (CI).
+    % Holy yap requirement, men er ez at måle og så har vi også lidt på vores frontend
+    \item[NF8] \label{item: NF7} The system interface shall remain responsive to user input while a query is being processed and display loading indicator within 200 milliseconds of query submission.
+    \item[NF9] \label{item: NF8} Users shall be able to select two areas, submit a query, and identify the most frequently observed route within three minutes without assistance.
+\end{enumerate}
+
+
+\section{Preprocessing}
+The pipeline is built on the basis that the downstream receieves a single format of data that is properly preprocessed. Preprocessing is therefore done as per requirements F1\autoref{req:F1}, F2\autoref{req:F2}, F3\autoref{req:F3}
+
+\subsection{Dataset normalisation}   % Porto/Beijing adapters -> unified model
+The datasets that could be inputs to the system can be vastly different in their structure. From columns to file layout. In order to properly format data for downstream analysis each possible dataset will have to have its custom script that transform it into a "UniformedTrajectories" object. The following format has been chosen: 
+%% usikker om det skal være den her format eller bare et 2*X table med row for hver attribute. 
+
+\begin{lstlisting}[float=htb, caption={Unified trajectory representation produced by the dataset adapters.}, label=lst:trajectory]
+DATA STRUCTURE TrajectoryPoint:
+    longitude:       Real
+    latitude:        Real
+    point_timestamp: DateTime
+
+DATA STRUCTURE Trajectory:
+    vehicle_id:      Integer
+    vehicle_type:    VehicleType
+    trajectory_date: DateTime
+    points:          List of TrajectoryPoint
+    trajectory_id:   Optional Integer
+    city:            Optional String
+    source_id:       Optional String
+\end{lstlisting}
+
+
+
+
+
+
+
+
+
+
+
+
+
+\subsection{Trajectory clustering} \label{sec:trajectory_clustering}
+Trajectory clustering is used to find representative paths and recurring movement patterns. Zheng reviews both whole-trajectory and subtrajectory clustering, in which portions of trajectories are grouped based on their similarity. Trajectories can vary in length, shape, sampling rate, and number of points, making direct comparison difficult \cite{zheng2015trajectory}. These differences make the choice of similarity measure a main consideration.
+
+Besse et al. compare several distance measures for clustering vehicle trajectories and proposed the symmetrized segment-path distance (SSPD), which uses point-to-segment distances. SSPD achieved clustering results close to the grid-based one-way distance (OWD), which was the best-performing measure in their evaluation. SSPD does not require additional distance parameters or mapping trajectories into another representation such as a spatial grid, avoiding the need to select a grid precisionn for each dataset, making it applicable to datasets from different geographical areas \cite{besse2016distance}.
+
+Beyond the similarity measure, the clustering methods also differ in the units they group. TRACLUS clusters line segments \cite{lee2007traclus}. Each trajectory is partitioned at characteristic points selected from its recorded points. An approximate procedure based on the minimum description length principle (MDL) compares the cost of representing a section by one segment, including its perpendicular and angular deviations, with the cost of retaining the original point sequence. The resulting segments are clustered using an adaptation of DBSCAN, with a distance that combines perpendicular, parallel and angular differences. A segment with sufficiently many neighbours is a core segment, and clusters grow outwards from core segments by adding their neighbours \cite{lee2007traclus}.
+Representing sections of a trajectory by a straight segment can discard intermediate geometric detail. Additionally, in their experiments, the final clustering parameters were refined through visual inspection \cite{lee2007traclus}.
+
+Agarwal et al. define subtrajectory clusters as pathlets that represent shared trajectory portions. Each trajectory is approximated by a concatenation of selected pathlets. Parts of a trajectory that are not assigned to any pathlet are treated as gaps. They provide an approximation algorithm because finding an optimal pathlet collection is NP-hard \cite{agarwal2018subtrajectory}. The approximation balances the number of pathlets, fraction of uncovered points in each trajectory, and the distance between pathlets and their assigned subtrajectories. These terms have user-defined weights, which also determine which route differences remain represented \cite{agarwal2018subtrajectory}.
+\\
+\\
+ROADSTER by Buchin et al. computes subtrajecoty clusters at varying widths and selects a representative path for each \cite{BUCHIN2025105845}. Each cluster is centred on a portion of an input trajectory, with its members remaining within a distance threshold of this centre using a variant of Fréchet distance. This threshold defines the cluster's width. For a given width and number of trajectories, ROADSTER seeks the longest shared route section. Longer sections may have fewer supporting trajectories, while larger widths permit greater spatial differences. Contained clusters are removed, and clusters whose membership persists across a sufficiently wide range of widths are retained. Their representatives are refined and connected to form a road network \cite{BUCHIN2025105845}.
+
+These works demonstrate different approaches to identifying shared trajectory portions and recurring movement patterns. They highlight the trade-offs between similarity measures, trajectory representations, and clustering parameters, particularly regarding the preservation of geometric detail, the distinction between route alternatives, and the sensitivity of clustering results to parameter selection.
+
+
+
+
+
+
+
+
+\subsection{Similarity and clustering}    % measure choice, algorithm, parameters
+The subtrajectory extraction described in \autoref{subsec:subtrajectory-extraction}
+returns every subtrajectory between the start area and the end area in the selected time period. In this step, each of these is treated as a trajectory, and \textit{subtrajectory} refers to a consecutive portion of it. The trajectories are grouped into \textit{pathlets}. A pathlet is a representative path for a subtrajectory that several trajectories share. For each pathlet, the number of trajectories that travelled it is also recorded. Subtrajectories are grouped rather than complete trajectories, since route alternatives can share part of their path. The approach follows Agarwal et al.~\cite{agarwal2018subtrajectory},
+but subtrajectories that no other trajectory shares are kept as pathlets with a count of one rather than left as gaps.
+
+\subsubsection{Similarity measure}
+The similarity measure used is the symmetrized segment-path distance (SSPD) proposed by Besse et al.~\cite{besse2016distance} and described in \autoref{sec:trajectory_clustering}. 
+SSPD is built on the distance between a point and a path, where a path is treated as a sequence of points connected by straight line segments. The point-to-path distance $d(p, B)$ is the Euclidean distance from a point $p$ to the closest point on any segment of path $B$, which is either the orthogonal projection of $p$ onto a segment or one of its endpoints.
+
+The segment-path distance (SPD) from a path $A$, consisting of the $n_A$ points $a_1, \dots, a_{n_A}$, to a path $B$ is the average of the point-to-path distances over all points of $A$, as given in \autoref{eq:sspd}.. A small value means that $A$ runs close to $B$ everywhere, whereas a large value means that at least part of $A$ deviates from $B$.
+
+SPD is not symmetric. If $A$ covers only part of the route of $B$, for example a short trip along one section of a longer one, every point of $A$ lies close to $B$, so $\mathrm{SPD}(A, B)$ is small. However, the points of $B$ that extend beyond $A$ are far from $A$, so $\mathrm{SPD}(B, A)$ is large. To capture differences in both directions, SSPD is defined as the average of the two as shown in \autoref{eq:sspd}.
+\begin{equation}
+  \mathrm{SPD}(A, B) = \frac{1}{n_A} \sum_{i=1}^{n_A} d(a_i, B),
+  \qquad
+  \mathrm{SSPD}(A, B) = \frac{\mathrm{SPD}(A, B) + \mathrm{SPD}(B, A)}{2}.
+  \label{eq:sspd}
+\end{equation}
+
+SSPD was chosen for three reasons. First, SSPD measures distances from points to segments rather than between points, so two trajectories following the same road obtain a small distance even when their sampling intervals differ. This matters because the sampling interval differs from 15 seconds in Porto to around 177 seconds in Beijing (\autoref{sec:dataused}).
+Second, SSPD requires no parameters. Besse et al.\ found that it produced clustering results close to the grid-based OWD, which performed best in their evaluation, but unlike OWD it does not require choosing a grid precision for each dataset~\cite{besse2016distance}.The same measure can therefore be applied to both datasets without tuning.
+Third, it averages over all points, so a single inaccurate point that remains after rule-based cleaning (\autoref{sec:cleaning_approaches}) has limited effect.
+\subsubsection{Algorithm}
+The algorithm takes the extracted trajectories and the threshold $\varepsilon$ as input. The threshold is set by the user and gives the maximum average deviation in meters for two paths to be considered the same. The algorithm consists of the following eight steps.
+\begin{enumerate}
+%Kilde
+\item \textbf{Projection:} GPS points are given as latitude and longitude in the WGS84 coordinate system, which describes positions on an ellipsoid rather than on a plane~\cite{Ranacher2016-rn}. Since SSPD uses Euclidean distances~\cite{besse2016distance}, all points are projected to a Cartesian coordinate system, so that distances, and thereby $\varepsilon$, can be measured in meters.
+
+ \item \textbf{Segment generation:} Each trajectory is divided into segments between consecutive points. This allows trajectories to be compared piece by piece, so sections they only partly share can be found.
+
+ \item \textbf{Spatial index:} Comparing every segment with every other segment would conflict with the performance and scalability concerns in \autoref{sec:qos}, and most of these comparisons are unnecessary, since the far apart segments cannot ever be similar. The segments are therefore placed in an R-tree~\cite{gutmann1984rtree}, with each bounding box expanded by $\varepsilon$, so that only nearby segments are compared. 
+
+\item \textbf{Matching segment pairs:} For each segment, the R-tree returns nearby segments from other trajectories, and SSPD decides which of them match. The R-tree only removes pairs that are too far apart to match, so it does not affect the result.
+
+\item \textbf{Candidate clusters:} Each segment forms a group with the segments it directly matches. Indirect matches are not included because the similarity is not transitive. If $R$ matches $S$ and $S$ matches $U$, $R$ and $U$ may still be far apart.
+
+\item \textbf{Extension:} Each group is extended one segment at a time along its trajectories, keeping only those whose sections still match. Every intermediate state is kept as a candidate, so both short sections shared by many trajectories and longer sections shared by fewer are considered.
+
+\item \textbf{Selection:} The previous steps produce many overlapping candidates, since segments on the same road end up in each other's groups, and every group is kept in both shorter and longer versions. Using all candidates would count the same section several times. Pathlets are therefore selected greedily, so that each section is represented only once. Let $A_i(E)$ be the sections of trajectory $T_i$ included in candidate $E$, and $U_i$ the sections of $T_i$ already represented by a selected pathlet. In each round, the candidate with the largest new coverage
+\begin{equation}
+  \mathrm{NewCoverage}(E) = \sum_{i=1}^{n} \mathrm{length}\bigl(A_i(E) \setminus U_i\bigr)
+  \label{eq:newcoverage}
+\end{equation}
+is selected, and its sections are added to $U_i$. This is repeated until no candidate adds new coverage. Since the new coverage is summed over all trajectories, it grows with both the length of a candidate and the number of trajectories sharing it, so neither long sections nor widely shared sections are preferred by default. Coverage is measured in meters rather than in points, so a candidate is not preferred only because its trajectories were sampled more densely. Sections not covered by any candidate become pathlets with a count of one.
+
+\item \textbf{Conversion back to GPS:} The selected pathlets are converted back to GPS coordinates so they can be drawn on the map with their counts.
+\end{enumerate}
+
+The result of the algorithm is a set of pathlets, each returned together with the number of trajectories that travelled it. SSPD ensures trajectories following the same route are grouped despite GPS noise and different sampling intervals (\hyperref[req:F8]{F8}), and the pathlets provide the data needed to display each route on the map (\hyperref[req:F9]{F9}). Since the algorithm is deterministic and depends only on the extracted trajectories and $\varepsilon$, its output can be checked against a reference dataset and tested independently of the other stages (\hyperref[req:NF3]{NF3}, \hyperref[req:NF5]{NF5}).
+
+
+
+The index stores one bounding box per trajectory. \autoref{sec:chal_retrieval} describes three options: one entry per trajectory, one entry per segment, and a few entries per trajectory in between. The MobilityDB version used has no index with several entries per row. The in-between option could be imitated with a separate table holding several boxes per trajectory, but this was not built for this project. Of the two remaining options, one entry per trajectory is chosen because the \texttt{trips} table and its index use about 2.5~GB, compared to about 24~GB for one entry per segment, and only the former fits into memory on the hardware described in \ref{req:NF1}. This allows queries to avoid reading from disk. The cost is a less precise filter, since a single bounding box may also cover areas the trajectory never visited, which gives false positives.
+
+
+Each dataset needs its own adapter that converts its data into this uniform structure. The Porto adapter turns each row of the CSV file into one trajectory and derives the timestamps of each point from the start time of the trip, as described in \autoref{sec:dataused}. The Beijing data is not divided into trips, so the Beijing adapter reads the file of each taxi and starts a new trajectory whenever the date changes or two consecutive points are more than 30 minutes apart. Once converted, the same preprocessing can operate on trajectories regardless of the dataset.
