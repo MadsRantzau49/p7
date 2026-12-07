@@ -8,10 +8,6 @@ from psycopg_pool import ConnectionPool
 
 load_dotenv()
 
-# https://www.psycopg.org/psycopg3/docs/advanced/pool.html
-# IMPORTANT
-# Use the connection in a with block: "with create_db_connection() as connection:".
-# Do not call connection.close(), that closes the connection and the pool loses it.
 database_pool: ConnectionPool[Connection] = ConnectionPool(
     kwargs={
         "host": os.getenv("DATABASE_HOST"),

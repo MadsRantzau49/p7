@@ -32,11 +32,7 @@ class PopularityGrid:
 
 
 def cluster_routes(subtrajectories: list[ProjectedSubtrajectory], epsilon: float) -> list[ProjectedRoute]:
-    """Group whole subtrajectories into routes within epsilon metres of each other.
-
-    Popular routes are considered first as potential representatives. The service runs the
-    same stages individually to log their timings.
-    """
+    """Group subtrajectories by their Fréchet distance to cluster representatives."""
     entries = build_polylines(subtrajectories)
     entries = order_by_popularity(entries, build_global_grid(entries, epsilon))
     return build_routes(assign_clusters(entries, epsilon))
@@ -129,8 +125,7 @@ def assign_clusters(
 ) -> list[Cluster]:
     """Place each ordered entry with the first representative it matches, or make it one."""
     clusters: list[Cluster] = []
-    # A matching start is at most epsilon away. Width 2*epsilon leaves room even for
-    # rounding in the matcher's distance calculation: a match cannot be two cells away.
+    # Index representatives by their starting position using cells of width 2 * epsilon.
     cell_size = 2 * epsilon
     index: dict[Cell, list[tuple[int, _Bounds]]] | None = {} if 0 < cell_size < math.inf else None
     for entry in entries:

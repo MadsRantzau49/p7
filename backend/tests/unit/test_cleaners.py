@@ -28,9 +28,6 @@ def _point(lat: float, lon: float, seconds: float = 0) -> UniformedTrajectoryPoi
     )
 
 
-# _haversine
-
-
 def test_haversine_one_degree_of_latitude_is_about_111_km():
     """One degree of latitude is roughly 111 km regardless of longitude"""
     distance = _haversine(_point(57.0, 10.0), _point(58.0, 10.0))
@@ -202,9 +199,9 @@ def test_accel_outliers_drops_a_sudden_acceleration():
     assert kept == points[:3]
 
 
-def test_accel_outliers_needs_at_least_two_points():
-    """Fewer than two points cannot define an acceleration, so nothing is dropped."""
-    points = [_point(57.0, 9.9, 0)]
+def test_accel_outliers_needs_at_least_three_points():
+    """Two points give only one speed, so neither point is dropped."""
+    points = [_point(57.0, 9.9, 0), _point(57.0, 9.901, 15)]
     assert drop_accel_outliers(points, max_accel=10.0) == (points, 0)
 
 

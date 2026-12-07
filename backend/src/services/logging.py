@@ -1,4 +1,5 @@
 import logging
+import math
 from collections.abc import Iterator
 from contextlib import AbstractContextManager, contextmanager
 from statistics import median
@@ -28,7 +29,8 @@ def describe_sizes(values: list[int] | list[float]) -> str:
     if not values:
         return "total=0 (no values)"
     ordered = sorted(values)
-    p95 = ordered[(95 * len(ordered) + 99) // 100 - 1]
+    rank = math.ceil(0.95 * len(ordered))
+    p95 = ordered[rank - 1]
     return (
         f"total={sum(ordered):,.12g}, min={ordered[0]:,.12g}, "
         f"median={median(ordered):,.12g}, p95={p95:,.12g}, max={ordered[-1]:,.12g}"

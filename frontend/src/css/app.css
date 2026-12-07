@@ -406,7 +406,6 @@ body {
   font-size: 12px;
 }
 
-/* The constraints a search was run with, listed under its "Search N" title. */
 .search-constraints {
   flex-basis: 100%;
   display: grid;
@@ -652,7 +651,6 @@ body {
   cursor: pointer;
 }
 
-/* Grey background map; routes and markers keep their colours. */
 .map .leaflet-tile-pane {
   filter: grayscale(100%);
 }

@@ -1,7 +1,6 @@
 """Read and write trajectory-builder fixtures: one timestamped WGS84 point per CSV row."""
 
 import csv
-import hashlib
 import os
 from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
@@ -10,7 +9,7 @@ from operator import itemgetter
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from models.similarity import ProjectedPoint, ProjectedSubtrajectory
+from models.similarity import ProjectedPoint, ProjectedRoute, ProjectedSubtrajectory
 from pyproj import Transformer
 from pyproj.enums import TransformDirection
 from trajectory_builder.schema import DATA_DIRECTORY, HEADER
@@ -145,14 +144,13 @@ def write_csv(path: Path, rows: Iterable[Row], *, origin: tuple[float, float] = 
 
 def load_prefix(
     path: Path, size: int | None = None, max_points: int | None = None
-) -> tuple[list[ProjectedSubtrajectory], str]:
+) -> list[ProjectedSubtrajectory]:
     """Load N complete route groups (or the entire file) and project before the clustering timer."""
     if size is not None and size < 1:
         raise ValueError("size must be positive")
     if max_points is not None and size is not None and 2 * size > max_points:
         raise ValueError(f"{size:,} subpaths exceed the point budget ({max_points:,})")
     transform = metric_frame(fixture_origin(path))
-    digest = hashlib.sha256()
     paths = []
     seen: set[str] = set()
     point_count = 0
@@ -175,7 +173,6 @@ def load_prefix(
                 moment = datetime.fromisoformat(row[3])
                 moment = moment.replace(tzinfo=UTC) if moment.tzinfo is None else moment.astimezone(UTC)
                 points.append((moment, lon, lat))
-                digest.update(("\x1f".join(row) + "\n").encode())
             if len(points) < 2:
                 raise ValueError(f"{key}: a subpath needs at least two GPS points")
             if db_id and not (db_id.isascii() and db_id.isdecimal()):
@@ -189,13 +186,41 @@ def load_prefix(
             paths.append(ProjectedSubtrajectory(trip_id, times[0], times[-1], projected))
     if size is not None and len(paths) != size:
         raise ValueError(f"{path.name}: requested {size:,} subpaths but found only {len(paths):,}")
-    return paths, digest.hexdigest()
+    return paths
 
 
-def reference_band(digest: str, epsilon: float) -> tuple[int, int] | None:
-    """Use an observed count range only for its exact input fingerprint and tolerance."""
-    with Path(__file__).with_name("reference_bands.csv").open(encoding="utf-8", newline="") as stream:
-        for row in csv.DictReader(stream):
-            if row["prefix_sha256"] == digest and float(row["epsilon_m"]) == epsilon:
-                return int(row["min_clusters"]), int(row["max_clusters"])
-    return None
+# (fixture, number of paths, epsilon in metres): inclusive range of cluster counts
+EXPECTED_CLUSTERS = {
+    ("tiny.csv", 5, 0): (5, 5),
+    ("tiny.csv", 5, 1): (5, 5),
+    ("tiny.csv", 5, 5.5): (2, 3),
+    ("tiny.csv", 5, 100): (2, 2),
+    ("tiny.csv", 5, 10_000): (1, 1),
+    ("porto_sample.csv", 100, 100): (34, 46),
+    ("porto_sample.csv", 250, 0): (250, 250),
+    ("porto_sample.csv", 250, 1): (245, 250),
+    ("porto_sample.csv", 250, 5.5): (245, 250),
+    ("porto_sample.csv", 250, 100): (57, 79),
+    ("porto_sample.csv", 250, 10_000): (1, 2),
+    ("porto_sample.csv", 500, 100): (90, 125),
+    ("porto_sample.csv", 1000, 100): (145, 205),
+    ("bench_porto.csv", 10_000, 100): (745, 1010),
+    ("bench_porto.csv", 36_466, 100): (1900, 2580),
+    ("bench_porto-jitter-1000.csv", 1000, 100): (110, 152),
+    ("bench_porto-jitter-10000.csv", 10_000, 100): (153, 207),
+    ("bench_porto-jitter-100000.csv", 100_000, 100): (156, 212),
+}
+
+
+def validate_members(paths: list[ProjectedSubtrajectory], routes: list[ProjectedRoute]) -> None:
+    """Every input traversal must appear once, even when several share a trajectory ID."""
+    remaining = {(p.trajectory_id, p.exit_a_time, p.entry_b_time) for p in paths}
+    assert len(remaining) == len(paths), "Duplicate traversal in input"
+    for route in routes:
+        assert route.members and len(route.points) >= 2
+        assert route.count == len({member.trajectory_id for member in route.members})
+        for member in route.members:
+            key = member.trajectory_id, member.exit_a_time, member.entry_b_time
+            assert key in remaining, "Duplicate or unknown cluster member"
+            remaining.remove(key)
+    assert not remaining, f"Missing {len(remaining)} traversals"

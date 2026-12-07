@@ -6,8 +6,12 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time
 from functools import cached_property
 from itertools import pairwise
+from typing import Annotated
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+Longitude = Annotated[float, Field(ge=-180, le=180, allow_inf_nan=False)]
+Latitude = Annotated[float, Field(ge=-90, le=90, allow_inf_nan=False)]
 
 
 @dataclass
@@ -28,12 +32,7 @@ class ProjectedPoint:
 
 @dataclass
 class ClusterMember:
-    """Identity of one extracted subtrajectory grouped into a cluster.
-
-    The exit and entry times make the reference unique, since one trajectory can produce
-    several subtrajectories from A to B. The frontend sends these back to fetch a cluster's
-    subtrajectories on demand.
-    """
+    """Identify a subtrajectory by its trajectory ID and crossing timestamps."""
 
     trajectory_id: int
     exit_a_time: datetime
@@ -42,11 +41,7 @@ class ClusterMember:
 
 @dataclass
 class ProjectedSubtrajectory:
-    """A source subtrajectory expressed as ordered projected points.
-
-    trajectory_id identifies the original trajectory, while exit_a_time and entry_b_time make
-    the subtrajectory itself unique. Several extracted subtrajectories can share a trajectory_id.
-    """
+    """A subtrajectory represented by projected coordinates in metres."""
 
     trajectory_id: int
     exit_a_time: datetime
@@ -61,11 +56,7 @@ class ProjectedSubtrajectory:
 
 @dataclass
 class ProjectedRoute:
-    """A clustered route with representative points in projected metres.
-
-    count is the number of distinct original trajectories grouped into the route, and members
-    lists every subtrajectory grouped into it.
-    """
+    """A representative route in metres with its distinct trajectory count and members."""
 
     points: list[ProjectedPoint]
     count: int
@@ -74,11 +65,7 @@ class ProjectedRoute:
 
 @dataclass
 class Route:
-    """A clustered route with representative points in GPS degrees.
-
-    count is the number of distinct original trajectories grouped into the route, and members
-    lists every subtrajectory grouped into it.
-    """
+    """A representative route in geographical coordinates with its distinct trajectory count and members."""
 
     points: list[GPSCoordinate]
     count: int
@@ -87,13 +74,7 @@ class Route:
 
 @dataclass
 class Polyline:
-    """Points of a route plus precomputed lengths.
-
-    Segment j runs from points[j] to points[j + 1].
-
-    segment_lengths[j]     length of segment j (n - 1 values for n points)
-    cumulative_lengths[j]  distance along the polyline at point j (n values, starting at 0)
-    """
+    """A sequence of projected points with precomputed segment and cumulative lengths."""
 
     points: list[ProjectedPoint]
     segment_lengths: array
@@ -140,11 +121,7 @@ class ClusteredSubtrajectory:
 
 @dataclass(frozen=True)
 class Cluster:
-    """A cluster being built from the subtrajectories matched into it.
-
-    The founder is both the fixed matching anchor and the displayed representative.
-    Members stores only identities, including that of the founder.
-    """
+    """A cluster containing a fixed anchor and the identities of its members."""
 
     representative: Polyline
     members: list[ClusterMember] = field(default_factory=list)
@@ -165,14 +142,14 @@ class ClusterSubtrajectoriesRequest(BaseModel):
     produced the routes.
     """
 
-    a_longitude: float
-    a_latitude: float
-    a_max_longitude: float
-    a_max_latitude: float
-    b_longitude: float
-    b_latitude: float
-    b_max_longitude: float
-    b_max_latitude: float
+    a_longitude: Longitude
+    a_latitude: Latitude
+    a_max_longitude: Longitude
+    a_max_latitude: Latitude
+    b_longitude: Longitude
+    b_latitude: Latitude
+    b_max_longitude: Longitude
+    b_max_latitude: Latitude
     members: list[ClusterMemberRequest]
     start_date: date | None = None
     end_date: date | None = None

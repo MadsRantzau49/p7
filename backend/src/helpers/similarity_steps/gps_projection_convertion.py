@@ -7,9 +7,7 @@ from pyproj.enums import TransformDirection
 
 
 def centre_longitude(points) -> float:
-    """Return the circular mean longitude of the points, in degrees.
-    Use unit-circle coordinates to handle longitudes across the antimeridian.
-    """
+    """Calculate the circular mean longitude in degrees."""
     x = sum(math.cos(math.radians(point.longitude)) for point in points)
     y = sum(math.sin(math.radians(point.longitude)) for point in points)
     return math.degrees(math.atan2(y, x))
@@ -36,7 +34,13 @@ def projection(
     centre_lat = sum(point.latitude for point in points) / len(points)
     centre_lon = centre_longitude(points)
 
-    transformer = Proj(proj="tmerc", lat_0=centre_lat, lon_0=centre_lon)
+    transformer = Proj(
+        proj="tmerc",
+        lat_0=centre_lat,
+        lon_0=centre_lon,
+        ellps="WGS84",
+        units="m",
+    )
 
     projected_subtrajectories = []
 

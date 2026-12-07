@@ -44,16 +44,15 @@ class CleanService:
 
                 self.db_actions.commit()
 
-        except Exception as error:
+        except Exception:
             self.db_actions.rollback()
-            print(f"{error}")
             raise
 
         return _aggregate_report(city, reports)
 
 
 def _clean_trajectory(trajectory: UniformedTrajectories) -> tuple[list[UniformedTrajectories], JourneyReport]:
-    """Clean one journey, split it on gaps, and return the surviving runs with a report."""
+    """Split the cleaned points at coverage gaps and return the retained trajectories with a report."""
     if trajectory.city is None:
         raise ValueError("Cannot clean a trajectory without a city")
 
@@ -71,16 +70,16 @@ def _clean_trajectory(trajectory: UniformedTrajectories) -> tuple[list[Uniformed
 
     segments, report.gaps_found = detect_gaps(points, config.gap_time, config.gap_distance)
     # drop new segments that are smaller
-    segments, _ = drop_short_trajectories(segments, config.min_points)
+    retained_trajectories, _ = drop_short_trajectories(segments, config.min_points)
 
     cleaned = []
-    for segment in segments:
+    for trajectory_points in retained_trajectories:
         cleaned.append(
             replace(
                 trajectory,
                 trajectory_id=None,
-                trajectory_date=segment[0].point_timestamp,
-                points=segment,
+                trajectory_date=trajectory_points[0].point_timestamp,
+                points=trajectory_points,
             )
         )
 
