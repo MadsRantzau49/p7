@@ -1,0 +1,60 @@
+\chapter{Introduction}\label{cha: Introduction}
+
+\section{Background and Motivation} \label{sec:background}
+Historical GPS data makes it possible to investigate how vehicles move, using their geographical positions and their associated timestamps. A sequence of such observations forms a trajectory representing a recorded journey. Comparing trajectories can reveal information such as frequent paths, alternative routes, and differences in route choices over time. 
+
+However, determining such patterns becomes difficult when a large number of trajectories are displayed together. Overlapping paths can make it unclear which routes were taken and how frequently each route was used. Furthermore, faulty GPS observations may introduce route differences that do not reflect the actual movement.
+
+Trajectories may also begin and end at different locations while still passing through the same area. Comparing complete trajectories could therefore include sections that are not relevant to the route comparison. For example, several vehicles may leave a highway at the same exit, follow different roads through a city, and later rejoin the highway at the same entrance. Although their complete journeys have different origins and destinations, the section between the shared exit and entrance can be compared to identify common or alternative routes.
+
+The motivation for this project is therefore to make these comparisons easier through an interactive web service. Clustering similar paths and displaying their frequencies would allow the user to explore these patterns without manually reviewing each journey. 
+
+\section{Project framing \& Scope}
+The purpose of this project is to develop a web service, enabling the users to explore common and alternative routes in historical GPS data. The application will support selection of two geographical areas and a time period of interest, retrieval of the relevant subtrajectories, and visual comparison of the paths taken between those areas. 
+
+A central part of the project is developing an algorithm that measures the similarity between subtrajectories. These measurements will provide a basis for grouping similar paths while keeping meaningfully different routes separate. This requires considering how differences in GPS data can affect the comparison, so that small variations do not necessarily cause paths following the same route to be treated as alternative routes.
+
+The scope of the project also includes preparing trajectory data for analysis. This involves converting datasets into a common format, handling faulty GPS observations through a rule-based algorithm, and investigating how redundant points can be removed while preserving information relevant for route comparison. The resulting clusters of subtrajectories will be displayed on an interactive map together with their traversal counts.
+
+The project focuses on clustering historical GPS observations to identify the aforementioned patterns in the data.
+
+\subsection{Vocabulary}
+
+\begin{description}[style=nextline, leftmargin=0pt]
+    \item[GPS point]
+    A geographical position (latitude and longitude) with an
+    associated timestamp.
+
+    \item[Trajectory]
+    A chronologically ordered sequence of GPS points
+    representing the recorded movement of a vehicle.
+
+    \item[Subtrajectory]
+    A consecutive portion of a trajectory.
+
+    \item[Segment]
+    The straight line connecting two consecutive points
+    in a trajectory.
+
+    \item[Route]
+    The geographical path followed between locations.
+
+    \item[Cluster]
+    A group of subtrajectories considered to follow the
+    same route.
+
+    \item[Spatial distance threshold ($\varepsilon$)]
+    The maximum permitted spatial deviation in metres when
+    comparing routes.
+
+    \item[Sampling interval]
+    The time between consecutive GPS Points.
+
+    \item[Coverage gap]
+    An unusually long period between consecutive GPS
+    points during which movement is unknown.
+\end{description}
+    
+
+\section{Use of Artificial Intelligence}
+Generative AI tools were used during the project to assist with spelling, grammar and phrasing in the report. They were also used to support debugging during software development and to assist with CSS styling, and frontend design. AI-generated suggestions were reviewed and adapted before being incorporated.

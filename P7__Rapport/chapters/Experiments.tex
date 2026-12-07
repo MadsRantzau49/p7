@@ -1,0 +1,370 @@
+\chapter{Experiments}\label{cha:Experiments}
+This chapter evaluates the implemented system against the non-functional requirements from \autoref{sec:nfr}. The evaluation examines the outcome of the data cleaning process, the response time and scalability of the system, and the usability of the user interface. The experimental setup and evaluation methods are introduced followed by the results of each individual experiment.
+
+\section{Setup}
+This section describes the conditions and methods used to conduct the experiments, including the hardware and software environment, datasets, the performance measurements, and lastly the heuristic usability evaluation.
+
+\subsection{Environment}\label{subsec:benchmark-environment}
+The experiments ran on the UCloud \texttt{p7} VM with four virtual CPUs (AMD EPYC-Turin) and 10.9\,GiB of RAM. The database (PostgreSQL 18.4, PostGIS 3.6.4 and MobilityDB 1.3.0), a single process, the production frontend and a headless Chromium (version 159) browser all ran on the same VM. The measurements therefore include map rendering but exclude network latency between the user and UCloud. The candidate counts and database times were measured directly in the database on the same VM, using the query of the system, and therefore exclude the backend and the browser.
+
+\subsection{Datasets}
+The experiments used the full preprocessed datasets from \autoref{tab:cleaning-audit-trajectories}, containing 2,012,328 trajectories for Porto and 349,252 for Beijing.
+
+\subsection{Sampling and timing}\label{subsec:benchmark-samples}
+Two pairs of start and end areas were used in each city (\autoref{tab:search-areas}), one pair with small areas and one with large areas.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{llrr}
+\toprule
+City & Areas & Start area & End area \\
+\midrule
+Porto   & Small & 2.9 $\times$ 1.9\,km & 2.8 $\times$ 0.8\,km \\
+Porto   & Large & 8.2 $\times$ 3.0\,km & 7.6 $\times$ 2.4\,km \\
+Beijing & Small & 1.5 $\times$ 1.4\,km & 1.6 $\times$ 1.9\,km \\
+Beijing & Large & 8.7 $\times$ 3.8\,km & 8.8 $\times$ 3.2\,km \\
+\bottomrule
+\end{tabular}
+\caption{Size of the start and end areas used in the experiments.}
+\label{tab:search-areas}
+\end{table}
+
+For \ref{req:NF1}, the searches represent \ref{task:T5}: the small areas are searched twice in each city, first selecting departures from 10:00 to 14:00 local time and then from 15:00 to 19:00. Equal-length windows change the time of day without also changing the duration studied, and both searches cover all recorded dates. Since both results are needed for a comparison, the 10\,s requirement applies to each of the four searches.
+
+The four searches were executed with a distance tolerance of 100\,m across all recorded dates. Each city started with a fresh page and a loaded basemap. The morning search was performed first, followed by the afternoon search using the Compare function. Response time was measured from clicking Find routes until the map tiles, routes and counts were displayed, with one additional animation frame for rendering. The time of each stage was recorded in the same measurement, with extraction and clustering read from the backend log and the time after the download from the browser. The returned traversal counts and displayed route counts were verified. Each query was measured six times without clearing the database cache, and each measurement was evaluated against the 10\,s requirement. 
+
+For \ref{req:NF2}, subtrajectories were extracted once between each city's large areas. To ensure similar distributions of short and long subtrajectories, they were sorted by point count and divided into 16 approximately equal groups. Equal numbers were sampled from each group to produce inputs of 1,024, 2,048, 4,096 and 8,192 subtrajectories, where each larger sample included the previous one and preserved the original extraction order. Each input size was run once as a warm-up, followed by five timed runs in varying order. The measurements covered the entire clustering process at a distance tolerance of 100\,m, excluding database extraction, which was measured separately in the end-to-end experiment.
+
+\subsection{Usability method}\label{subsec:usability-method} % participants, tasks, alt omkring setup
+\ref{req:NF7} is verified through a heuristic evaluation, chosen in \autoref{subsec:ui-evaluation}. In a heuristic evaluation, evaluators examine the interface and assess whether it complies with Nielsen's ten heuristics from \autoref{subsec:usability-principles}. Heuristic evaluation can be performed by people with little or no usability expertise, although such evaluators each find fewer problems than usability specialists. Since a single evaluator misses most problems, Nielsen recommends about five evaluators~\cite{nielsen1993usability}. The evaluation follows the procedure described by Nielsen~\cite{nielsen1994howto}.
+
+The evaluation will be performed by four Software students at Aalborg University from outside the group act as evaluators. Before the evaluation, each evaluator reads the ten heuristics. The evaluation is made independently, to ensure that the evaluators are not influenced by each other.
+
+Each evaluator performs the tasks below. For each problem they find,
+they write down where it occurs and which heuristic it breaks. Each task lists the user tasks from \autoref{subsec:user-tasks1} that it covers.
+\begin{enumerate}
+  \item Find the routes between two areas in Porto from 10:00 to 14:00
+        (T1--T3).
+  \item See how these routes differ in another time period (T5).
+  \item Identify the two most used routes in each of the two searches (T4).
+  \item Start a new search with areas and times of your choice, without comparing it to the previous one (T1--T3).
+  \item Identify the subtrajectories that build the route.
+\end{enumerate}
+
+After the evaluation all the problems will be written into one long list. The list is then handed back to the evaluators, where each problem in the list is given a severity rating in accordance with the scale in \autoref{tab:he-severity}. Problems that get a mean of 3 or above are fixed, lower-rated problems will also be fixed if it is easy to do so.
+
+\begin{table}[H]
+    \centering
+    \caption{Severity rating scale~\cite{nielsen1993usability}.}
+    \label{tab:he-severity}
+    \begin{tabularx}{\textwidth}{l >{\raggedright\arraybackslash}X}
+        \toprule
+        \textbf{Rating} & \textbf{Meaning} \\
+        \midrule
+        0 & I don't agree that this is a usability problem at all \\
+        1 & Cosmetic problem only. Need not be fixed unless extra time is available \\
+        2 & Minor usability problem. Fixing this should be given low priority \\
+        3 & Major usability problem. Important to fix, so should be given high priority \\
+        4 & Usability catastrophe. Imperative to fix before the product can be released \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Since severity ratings from a single person are unreliable, the mean of all ratings is used~\cite{nielsen1993usability}. \hyperref[req:NF7]{NF7} holds if no problem has a mean rating of 3 or above.
+
+\section{Cleaning audit} %NF4 TAL 
+
+\ref{req:NF4} requires that the cleaning stage reports, for each dataset, the number of GPS points removed by each cleaning rule. \autoref{tab:cleaning-audit-points} shows the results for the full datasets.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lrrrr}
+        \toprule
+        & \multicolumn{2}{c}{\textbf{Porto}} & \multicolumn{2}{c}{\textbf{Beijing}} \\
+        \textbf{Rule} & \textbf{Points} & \textbf{\%} & \textbf{Points} & \textbf{\%} \\
+        \midrule
+        Points in              & 83,409,386 & 100.00 & 17,662,984 & 100.00 \\
+        \midrule
+        Out of bounds          &    915,975 &   1.10 &    171,380 &   0.97 \\
+        Bad timestamps         &          0 &   0.00 &  1,328,502 &   7.52 \\
+        Identical coordinates  &     31,104 &   0.04 &  1,658,746 &   9.39 \\
+        Speed outliers         &    137,640 &   0.17 &     68,650 &   0.39 \\
+        Acceleration outliers  &          0 &   0.00 &      2,096 &   0.01 \\
+        Short trajectories     &    304,797 &   0.37 &     80,070 &   0.45 \\
+        \midrule
+        Total removed          &  1,389,516 &   1.67 &  3,309,444 &  18.74 \\
+        Points stored          & 82,019,870 &  98.33 & 14,353,540 &  81.26 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Points removed by each cleaning rule, as a percentage of the points in each dataset.}
+    \label{tab:cleaning-audit-points}
+\end{table}
+
+Since Porto is densely and Beijing sparsely sampled (\autoref{tab:datasets}), the results show how the same rules behave under two different sampling cases. For both datasets, the points removed by the rules and the points stored add up to the points in the dataset, so every point that is not stored is attributed to exactly one rule.
+
+\subsubsection{Point rules} 
+Which rules remove points depends on how the data is recorded more than on the rules themselves. The timestamp rule removes no points when timestamps are derived at a fixed interval, as in Porto, but 7.52\% when they are recorded per point, as in Beijing. The identical-coordinates rule removes the most where vehicles keep logging while stationary (9.39\% in Beijing). The acceleration rule can only remove a point less than 5\,s after the last retained point, since the speed rule limits any change in speed to 50\,m/s, and 50\,m/s over 5\,s equals the limit of 10\,m/s$^2$. With the fixed 15\,s interval in Porto it therefore removes nothing, and with the irregular sampling in Beijing only 0.01\%.
+
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lrr}
+        \toprule
+        & \textbf{Porto} & \textbf{Beijing} \\
+        \midrule
+        Trajectories in                         & 1,710,670 & 178,788 \\
+        Left without points before gap detection &     6,363 &   2,641 \\
+        Gaps found                              &   612,818 & 253,175 \\
+        Single-point trajectories discarded     &   304,797 &  80,070 \\
+        Trajectories stored                     & 2,012,328 & 349,252 \\
+        Trajectories in with no stored points   & 37,395 (2.19\%) & 22,010 (12.31\%) \\
+        \bottomrule
+    \end{tabular}
+    \caption{Trajectories before and after cleaning.}
+    \label{tab:cleaning-audit-trajectories}
+\end{table}
+
+
+\paragraph{Trajectories} Gap detection splits trajectories formed from a continuous log more than trajectories that are already individual trips (\autoref{tab:datasets}), with 1.95 stored trajectories per input trajectory against 1.18, even though the log uses larger gap limits. The stored trajectories equal the input trajectories, minus those left without points before gap detection, plus the gaps found, minus the discarded single-point trajectories. Since the minimum is two points, every discarded trajectory contains a single point, so the discarded trajectories equal the points removed as short trajectories in \autoref{tab:cleaning-audit-points}. Between 2.19\% and 12.31\% of the input trajectories leave no stored trajectory at all.
+
+\section{Performance \& Scalability}\label{sec:performance} %NF1, NF2
+
+\subsection{Query response time}
+\hyperref[req:NF1]{NF1} requires the system to display the results of each predefined query within 10\,s using the full preprocessed datasets. As shown in \autoref{tab:ucloud-latency}, all 24 measurements were below 10\,s, with a maximum response time of 1.10\,s for Porto and 8.86\,s for Beijing, so \ref{req:NF1} was met.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{llrrrrrr}
+    \toprule
+    City & Local hours & Traversals & Candidates & Examined (\%) & Database (s) & Median (s) & Max (s)\\
+    \midrule
+    Porto   & 10:00--14:00 &   323 &  6,372 &  0.32 & 0.83 & 1.025 & 1.098\\
+    Porto   & 15:00--19:00 &   330 &  6,372 &  0.32 & 0.83 & 1.051 & 1.079\\
+    Beijing & 10:00--14:00 & 2,179 & 59,440 & 17.02 & 7.18 & 8.139 & 8.330\\
+    Beijing & 15:00--19:00 & 2,742 & 59,440 & 17.02 & 6.96 & 8.680 & 8.863\\
+    \bottomrule
+  \end{tabular}
+  \caption{Response times for the four predefined queries. Median and Max are the times from click to map, where the median is calculated from the five repetitions and the maximum includes the first measurement. Candidates are the trajectories returned by the index, and Examined is their share of the stored trajectories. Database is the execution time of the query, measured separately in the database as the median of five runs after one warm-up run.}
+  \label{tab:ucloud-latency}
+\end{table}
+
+\ref{req:F5} requires the system to retrieve candidate trajectories without having to examine every trajectory stored in the database. In \autoref{tab:ucloud-latency} it can be seen that Porto examines 0.32\,\% of all trajectories and for Beijing it was 17.02\,\%. \ref{req:F5} was therefore met. The index lookup took between 10 and 13\,\% of the database time, and the remaining time was spent extracting the subtrajectories from the candidates.
+
+The difference in response time between the cities corresponds to the number of candidates, which was about nine times higher for Beijing. Relative to the number of traversals, the difference was smaller, with about 20 candidates per traversal in Porto and between 22 and 27 in Beijing.
+
+Further measurements of the Beijing afternoon query showed a median retrieval and extraction time of 7.53\,s, compared to 0.83\,s for clustering and 0.25\,s from the completed download to the displayed results. The response contained 2,663 representative routes with a total size of approximately 4.72\,MB, although not all routes were displayed due to the visibility filter. Retrieval and extraction were therefore the main bottleneck for this query.
+
+\subsection{Clustering scalability}
+\hyperref[req:NF2]{NF2} requires the median clustering time to increase by less than a factor of four when doubling the number of input subtrajectories. The large areas gave 36,466 subtrajectories in Porto and 36,727 in Beijing. Across all sample sizes, the median number of points per subtrajectory remained 15 for Porto and 8 for Beijing.
+
+\begin{table}[htbp]
+  \centering
+  \begin{tabular}{rrrrr}
+    \toprule
+    & \multicolumn{2}{c}{Porto} & \multicolumn{2}{c}{Beijing}\\
+    Input traversals & Median (s) & Ratio & Median (s) & Ratio\\
+    \midrule
+    1,024 & 0.214 & -   & 0.207 & -\\
+    2,048 & 0.373 & 1.744 & 0.383 & 1.852\\
+    4,096 & 0.731 & 1.960 & 0.760 & 1.982\\
+    8,192 & 1.424 & 1.948 & 1.623 & 2.136\\
+    \bottomrule
+  \end{tabular}
+  \caption{Median clustering times over five repetitions and the growth ratio relative to the preceding input size, calculated before rounding.}
+  \label{tab:ucloud-doubling}
+\end{table}
+
+As shown in \autoref{tab:ucloud-doubling}, doubling the number of subtrajectories approximately doubled the clustering time in both cities. The largest increase was a factor of 2.14 for Beijing when increasing the input from 4,096 to 8,192 subtrajectories. All measured ratios were below four, meaning that NF2 was met for the tested input sizes.
+
+\subsection{Response time with increasing date ranges}\label{subsec:exp-date-ranges}
+To investigate how the overall response time changes as more traversals are returned, three date ranges were selected for each city and searched with both pairs of areas, each returning approximately twice as many traversals as the previous one. The selected areas and distance tolerance of 100\,m remained unchanged, with no restriction on the time of day. Response times were measured using the same method as for NF1, varying the order of the queries between repetitions.
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{lllrrrrrr}
+    \toprule
+    City & Areas & Dates (inclusive) & Traversals & Candidates & Points & Extract (s) & Cluster (s) & Click to map (s)\\
+    \midrule
+    Porto   & Small & 1--10 Jul 2013    &     41 &    200 &   1,372 &  0.068 & 0.009 &  0.153\\
+            &       & 1--19 Jul 2013    &     77 &    386 &   2,538 &  0.091 & 0.014 &  0.171\\
+            &       & 1 Jul--9 Aug 2013 &    153 &    712 &   5,123 &  0.139 & 0.030 &  0.260\\
+    Porto   & Large & 1--10 Jul 2013    &  1,055 &  2,178 &  23,896 &  0.355 & 0.128 &  0.582\\
+            &       & 1--19 Jul 2013    &  1,961 &  3,941 &  44,375 &  0.606 & 0.245 &  0.966\\
+            &       & 1 Jul--9 Aug 2013 &  3,967 &  7,653 &  87,684 &  1.111 & 0.535 &  1.779\\
+    Beijing & Small & 7 Feb 2008        &  1,191 & 16,215 &  32,456 &  2.496 & 0.299 &  2.893\\
+            &       & 6--7 Feb 2008     &  2,492 & 26,231 &  64,094 &  4.007 & 0.648 &  4.840\\
+            &       & 5--7 Feb 2008     &  4,477 & 38,254 & 115,933 &  5.774 & 1.313 &  7.263\\
+    Beijing & Large & 7 Feb 2008        &  4,116 & 17,693 &  66,836 &  4.420 & 0.752 &  5.321\\
+            &       & 6--7 Feb 2008     &  8,457 & 29,265 & 127,683 &  7.231 & 1.695 &  9.159\\
+            &       & 5--7 Feb 2008     & 14,979 & 43,278 & 234,198 & 10.452 & 3.399 & 14.230\\
+    \bottomrule
+  \end{tabular}
+  \caption{Median response times over five repetitions for increasing date ranges with both pairs of areas. Extraction includes database retrieval and construction of subtrajectories, while the point count includes the boundary points. Candidates are the trajectories returned by the index, counted separately in the database with the same query.}
+  \label{tab:ucloud-date-scaling}
+\end{table}
+
+As shown in \autoref{tab:ucloud-date-scaling}, each longer date range increased the number of traversals by a factor of between 1.8 and 2.1, and the overall response time by at most a factor of 1.84. In every series, retrieval and extraction accounted for the largest share of response time. For Beijing with the small areas, retrieval and extraction increased from 2.50\,s to 5.77\,s, while clustering increased from 0.30\,s to 1.31\,s. The largest search, Beijing with the large areas from 5 to 7 February, returned 14,979 traversals and took 14.23\,s, of which 10.45\,s was spent on extraction and 3.40\,s on clustering. With a similar number of traversals, extraction time followed the number of candidates. Porto with the large areas from 1 July to 9 August and Beijing with the small areas from 5 to 7 February returned a similar number of traversals, but Beijing had 5.0 times as many candidates and 5.2 times the extraction time.
+
+Unlike the clustering experiment, increasing the date range also changes the amount of data that must be retrieved from the database. The results therefore show how the overall system performs when the user extends the date range, rather than measuring the scalability of an individual component.
+
+\section{How many traversals follow a common route}\label{sec:route-quality}
+
+To investigate how the choice of $\varepsilon$ affects the identified routes, the four queries from the evaluation of \hyperref[req:NF1]{NF1} were repeated on the same VM. For each query, the input traversals remained unchanged while $\varepsilon$ was varied between 50, 100 and 200\,m. An additional tolerance of 1,000\,m was included to investigate the effect of allowing substantially larger deviations from the representative.
+
+\autoref{tab:route-quality} presents the resulting number of clusters, the proportion of singleton clusters and the coverage of the largest clusters. A singleton is a cluster containing only one traversal, while coverage describes the proportion of all input traversals represented by a given number of clusters. Together, these measures indicate whether the traversals are concentrated around a few common routes or distributed across many individual routes.
+
+\begin{table}[htbp]
+  \centering\small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lrrrrrrr}
+    \toprule
+    & & & \multicolumn{2}{c}{Singleton clusters} & \multicolumn{3}{c}{Traversal coverage (\%)}\\
+    \cmidrule(lr){4-5}\cmidrule(lr){6-8}
+    Query ($n$) & $\varepsilon$ (m) & Total clusters & Count & \% of clusters & Top 1 & Top 3 & Top 5\\
+    \midrule
+    Porto 10--14 (323) & 50 & 121 & 90 & 74.38 & 12.07 & 30.96 & 43.03\\
+     & 100 & 73 & 56 & 76.71 & 32.82 & 69.66 & 73.99\\
+     & 200 & 63 & 49 & 77.78 & 35.91 & 73.68 & 78.33\\
+     & 1,000 & 31 & 20 & 64.52 & 67.80 & 83.90 & 89.78\\
+    \addlinespace
+    Porto 15--19 (330) & 50 & 127 & 90 & 70.87 & 11.21 & 26.06 & 33.33\\
+     & 100 & 76 & 59 & 77.63 & 36.97 & 65.45 & 71.21\\
+     & 200 & 63 & 48 & 76.19 & 39.39 & 70.61 & 76.06\\
+     & 1,000 & 35 & 24 & 68.57 & 64.24 & 80.61 & 86.97\\
+    \addlinespace
+    Beijing 10--14 (2,179) & 50 & 2,163 & 2,149 & 99.35 & 0.14 & 0.37 & 0.55\\
+     & 100 & 2,133 & 2,096 & 98.27 & 0.18 & 0.50 & 0.78\\
+     & 200 & 1,985 & 1,876 & 94.51 & 0.41 & 1.10 & 1.70\\
+     & 1,000 & 1,227 & 1,123 & 91.52 & 4.41 & 12.48 & 17.62\\
+    \addlinespace
+    Beijing 15--19 (2,742) & 50 & 2,728 & 2,715 & 99.52 & 0.11 & 0.26 & 0.40\\
+     & 100 & 2,663 & 2,602 & 97.71 & 0.18 & 0.47 & 0.73\\
+     & 200 & 2,453 & 2,304 & 93.93 & 0.40 & 1.06 & 1.64\\
+     & 1,000 & 1,468 & 1,311 & 89.31 & 5.11 & 13.57 & 19.15\\
+    \bottomrule
+  \end{tabular}
+  \caption{Clusters by tolerance and local departure time. Top 1, Top 3 and Top 5 give the percentage of all $n$ traversals in the largest one, three and five clusters combined, respectively. The median cluster size was one in every row.}
+  \label{tab:route-quality}
+\end{table}
+
+The results show that increasing $\varepsilon$ reduces the number of clusters and allows more traversals to be represented by fewer routes. However, the extent of this reduction differs considerably between the two datasets.
+
+For Porto, increasing $\varepsilon$ from 50 to 100\,m substantially increases the coverage of the five largest clusters, from 43.0\% to 74.0\% in the first time window and from 33.3\% to 71.2\% in the second. Increasing the tolerance further to 200\,m provides an improvement of less than five percentage points in both cases. Although most clusters are singletons, the majority of traversals are therefore concentrated within a small number of routes.
+
+For Beijing, the traversals are distributed across considerably more clusters. Even at 200\,m, the five largest clusters represent less than 2\% of the input traversals. While increasing $\varepsilon$ to 1,000\,m improves coverage in both datasets, such a large tolerance may allow traversals following different roads to be grouped together. Higher coverage is therefore not necessarily an indication of better clustering.
+
+The results suggest that a tolerance of 100\,m provides a reasonable balance between coverage and spatial similarity for the evaluated Porto queries. However, the same behaviour is not observed for Beijing. Since the datasets differ in the number of traversals, geographical characteristics and GPS sampling, the evaluation cannot determine which of these factors causes the difference.
+
+The influence of processing order was also investigated by processing the traversals in database order rather than popularity order. At 100\,m, the coverage of the five largest clusters changed from 74.0\% to 74.9\% for Porto and from 0.78\% to 0.87\% for Beijing in the first time window. However, 234 of the 323 Porto traversals and 53 of the 2,179 Beijing traversals were assigned to a different representative. This indicates that processing order has limited influence on the overall coverage in the evaluated queries but can influence which recorded traversals are used to represent the routes on the map.
+
+\subsection{Effect of the sampling interval}\label{sec:sampling-effect}
+To examine how much of the difference between the datasets is caused by the sparser sampling of Beijing, the two Porto queries were repeated with Porto downsampled to match Beijing. Since the sampling of Beijing varies, the interval was matched to each departure window rather than to the dataset as a whole. For each window, the median time between consecutive recorded points was measured in the Beijing traversals of the same query, leaving out the interpolated crossings of the two areas. This gave 163\,s for 10-14 and 122\,s for 15-19. Since Porto records a point every 15\,s, every 11th recorded point was kept for 10-14 and every 8th for 15-19, giving intervals of 165\,s and 120\,s.
+
+Which points are kept depends on the first point chosen, so each possible offset was clustered separately, 11 for the first window and 8 for the second, and \autoref{tab:route-quality-downsampled} reports the mean. The input traversals, the tolerances and the processing order were otherwise the same as in \autoref{tab:route-quality}.
+
+\begin{table}[htbp]
+  \centering\small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lrrrrrrr}
+    \toprule
+    & & & \multicolumn{2}{c}{Singleton clusters} & \multicolumn{3}{c}{Traversal coverage (\%)}\\
+    \cmidrule(lr){4-5}\cmidrule(lr){6-8}
+    Query ($n$) & $\varepsilon$ (m) & Total clusters & Count & \% of clusters & Top 1 & Top 3 & Top 5\\
+    \midrule
+    Porto 10--14 (323) & 50 & 246.7 & 201.1 & 81.48 & 2.14 & 5.35 & 7.99\\
+     & 100 & 161.0 & 114.6 & 71.16 & 6.36 & 13.96 & 19.81\\
+     & 200 & 103.5 & 75.1 & 72.54 & 14.02 & 30.79 & 42.11\\
+     & 1,000 & 30.4 & 17.5 & 57.76 & 66.87 & 83.42 & 88.21\\
+    \addlinespace
+    Porto 15--19 (330) & 50 & 301.5 & 278.6 & 92.39 & 1.02 & 2.84 & 4.39\\
+     & 100 & 212.4 & 157.9 & 74.27 & 2.42 & 6.63 & 10.34\\
+     & 200 & 125.6 & 87.8 & 69.87 & 7.92 & 20.23 & 29.32\\
+     & 1,000 & 35.5 & 23.2 & 65.51 & 64.24 & 80.34 & 86.70\\
+    \bottomrule
+  \end{tabular}
+  \caption{Clusters by tolerance for Porto downsampled to the median sampling interval of the Beijing traversals in the same departure window. All values are means over the possible offsets of the first kept point.}
+  \label{tab:route-quality-downsampled}
+\end{table}
+
+Downsampling clearly fragments the Porto traversals. At 100\,m, the coverage of the five largest clusters falls from 74.0\% to 19.8\% in the first time window and from 71.2\% to 10.3\% in the second, and the number of clusters more than doubles. The number of clusters also depends on which points are kept, ranging from 151 to 178 and from 199 to 237 between offsets at 100\,m. At 1,000\,m, the downsampled traversals reach almost the same coverage as the original ones, 88.2\% and 86.7\% against 89.8\% and 87.0\%. 
+
+However, the downsampled Porto queries remain far less fragmented than the Beijing queries. At 100\,m, they place 10--20\% of their traversals in the five largest clusters, against less than 1\% for Beijing, and at 1,000\,m the five largest Beijing clusters still cover less than 20\% of the traversals. Downsampling therefore explains part, but not all, of the difference between the datasets. The remaining difference may be caused by the number of traversals, the geographical characteristics of the selected areas, or Beijing traversals that span several trips.
+
+\section{Usability} \label{sec:usability-results}%NF7  (+F12/F4/F13) % alt omkring results
+Following the evaluation procedure described in \autoref{subsec:usability-method}, four evaluators independently evaluated the implemented user interface against Nielsen's ten usability heuristics described in \autoref{tab:heuristics}. The evaluation identified several usability problems, primarily covering the selection criteria, error handling, and the exploration of search results.
+
+\subsection{Identified usability issues}
+Some evaluators experienced difficulties when specifying a search, particularly regarding the temporal and geographical coverage of the available datasets. As the evaluators weren't familiar with the datasets, it was not immediately apparent which date ranges and geographical areas contained data. In one instance, an evaluator selected areas outside the city, resulting in no routes being found.
+
+Furthermore, some evaluators expected a different interaction mechanism for geographical area selection, attempting to move or resize the bounding boxes by dragging them. One evaluator suggested matching the colours of the area selection controls with their corresponding bounding boxes on the map. Observations were also made regarding the interaction with the date and time selection controls. These findings relate to the search functionality specified in \ref{req:F4}.
+
+Another recurring issue concerned error handling and system feedback to the user. Several evaluators found that the error messages were too generic and provided insufficient information about the cause of unsuccessful searches, particularly when selecting areas outside the geographical coverage of the dataset. One evaluator also found that the placement of error messages made them difficult to notice on laptop sized monitors. These findings relate to Nielsen's heuristics covering visibility of system status and helping users recognise, diagnose, and recover from errors.
+
+Instances of unexpected system behaviour were also observed during the evaluation. One evaluator encountered an issue when changing only the start area of an existing search. The same evaluator also observed that a message indicating that no routes were found was displayed while routes were visible on the map. Another evaluator expressed uncertainty regarding the meaning of the term \textit{grouping distance}.
+
+One evaluator expressed uncertainty regarding the behaviour of the search comparison functionality and the available actions when using it. Additionally, another evaluator did not immediately notice the functionality for clearing the map. The visibility of the optional time selection and search comparison controls was also raised as an issue by one evaluator. These observations relate to Nielsen's heuristics covering recognition rather than recall, error prevention, and help and documentation. Regarding the exploration of search results, one evaluator experienced difficulties identifying which individual subtrajectory was highlighted on the map when exploring a route. This finding concerns the interaction with the visualisation functionality specified in \ref{req:F12}. No specific issues were reported concerning the representation of clusters as individual routes, as specified in \ref{req:F13}.
+
+At the end of the evaluation individual suggestions were made by the evaluators. This included changes for supporting overlapping geographical areas and limiting the number of individual subtrajectories displayed simultaneously. These observations were noted as suggestions rather than confirmed usability problems, as they concern additional functionality and potential performance limitations.
+
+\subsection{Severity assessment}
+After the individual evaluation the identified usability issues were combined into a single list, with duplicate observations merged, following the procedure described in \autoref{subsec:usability-method}. Each evaluator independently assigned a severity rating to each identified issue.
+
+\autoref{tab:usability-results} presents the individual severity ratings assigned by the four evaluators and the calculated mean severity rating for each issue.
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabularx}{\textwidth}{Xccccc}
+        \hline
+        \textbf{Identified usability issue} &
+        \textbf{E1} &
+        \textbf{E2} &
+        \textbf{E3} &
+        \textbf{E4} &
+        \textbf{Mean} \\
+        \hline
+        Unexplained grouping distance terminology
+        & 2 & 1 & 2 & 2 & 1.75 \\
+
+        Insufficiently descriptive error messages
+        & 3 & 3 & 3 & 4 & \textbf{3.25} \\
+
+        Insufficient visibility of error messages
+        & 2 & 2 & 1 & 3 & 2.00 \\
+
+        Unintuitive geographical area selection
+        & 2 & 1 & 1 & 2 & 1.50 \\
+
+        Lack of colour association between area selection controls
+        and bounding boxes
+        & 1 & 1 & 1 & 1 & 1.00 \\
+
+        Unintuitive date and time selection controls
+        & 0 & 2 & 1 & 2 & 1.25 \\
+
+        Insufficient visibility of optional time selection
+        & 0 & 1 & 1 & 0 & 0.50 \\
+
+        Unclear behaviour of search comparison functionality
+        & 1 & 2 & 2 & 2 & 1.75 \\
+
+        Insufficient guidance on search comparison
+        & 1 & 3 & 2 & 2 & 2.00 \\
+
+        Insufficient visibility of the clear map functionality
+        & 0 & 1 & 0 & 2 & 0.75 \\
+
+        Difficulty identifying highlighted subtrajectories
+        on the map
+        & 2 & 2 & 2 & 2 & 2.00 \\
+        \hline
+    \end{tabularx}
+    \caption{Identified usability issues and their individual and mean severity ratings across the four evaluators.}
+    \label{tab:usability-results}
+\end{table}
+
+Of the eleven assessed usability issues presented, ten received a mean severity of 2.00 or below. Insufficiently descriptive error messages received the highest mean severity rating of 3.25 and was the only issue exceeding the severity limit specified in \ref{req:NF7}.

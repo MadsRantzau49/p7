@@ -1,0 +1,213 @@
+\chapter{Appendix}
+
+\section{Sequence Diagram of the Route Exploration Process}
+
+\begin{figure}[H]
+    \centering
+    \includesvg[width=0.8\linewidth, inkscapelatex=false]{Figuresv2/sequence diagram-with lazy loading.drawio.svg}
+    \caption{Sequence diagram illustrating the communication 
+    between the frontend and backend during the initial route search and the Additional retrieval of individual subtrajectories through lazy loading.}
+    \label{fig:full-search-sequence}
+\end{figure}
+
+\section{Tests required} \label{sec:testRequired}
+\begin{longtable}{|p{0.09\linewidth}|p{0.57\linewidth}|p{0.12\linewidth}|p{0.1\linewidth}|}
+\caption{Tests for each stage of the pipeline.}
+\label{tab:tests}\\
+\hline
+\textbf{Label} & \textbf{Test} & \textbf{Type} & \textbf{Req.} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Label} & \textbf{Test} & \textbf{Type} & \textbf{Req.} \\
+\hline
+\endhead
+\multicolumn{4}{|c|}{\textbf{Cleaning}} \\
+\hline
+UT-1\phantomsection\label{test:UT-1} & A point outside the city bounds is removed.
+     & Unit & F2 \\
+\hline
+UT-2\phantomsection\label{test:UT-2} & A point whose timestamp is earlier than that of its predecessor is removed.
+     & Unit & F2 \\
+\hline
+UT-3\phantomsection\label{test:UT-3} & A run of identical coordinates is reduced to a single point.
+     & Unit & F2 \\
+\hline
+UT-4\phantomsection\label{test:UT-4} & A point implying an implausible speed is removed.
+     & Unit & F2 \\
+\hline
+UT-5\phantomsection\label{test:UT-5} & A point implying an implausible acceleration is removed.
+     & Unit & F2 \\
+\hline
+UT-6\phantomsection\label{test:UT-6} & A coverage gap splits a trajectory into two trajectories, without removing any points.
+     & Unit & F3 \\
+\hline
+UT-7\phantomsection\label{test:UT-7} & A trajectory with fewer than the minimum number of points is discarded.
+     & Unit & F6 \\
+\hline
+UT-8\phantomsection\label{test:UT-8} & The number of input points minus the number of points removed by each rule
+       equals the number of points stored.
+     & Unit & NF4 \\
+     \hline
+\multicolumn{4}{|c|}{\textbf{Retrieval and extraction}} \\
+\hline
+IT-1\phantomsection\label{test:IT-1} & A trajectory going from $A$ to $B$ gives exactly one subtrajectory, which contains only the GPS points recorded between the exit from $A$ and the entry into $B$.
+     & Integration & F7 \\
+\hline
+IT-2\phantomsection\label{test:IT-2} & A trajectory going only from $B$ to $A$ gives no subtrajectory.
+     & Integration & F7 \\
+\hline
+IT-3\phantomsection\label{test:IT-3} & A trajectory that crosses $A$ without a recorded point inside it, and
+       then reaches $B$, is still found, because the segment between two
+       points crosses the area.
+     & Integration & F6 \\
+\hline
+IT-4\phantomsection\label{test:IT-4} & A trajectory that starts in $A$ and never enters $B$ is not returned,
+       even though its bounding box overlaps $B$
+       (\autoref{subsec:retrieval}).
+     & Integration & F6 \\
+\hline
+IT-5\phantomsection\label{test:IT-5} & For trajectories that visit $A$ several times before $B$, or enter
+       $B$ several times, only the last exit from $A$ and the first entry
+       into $B$ are used.
+     & Integration & F7 \\
+\hline
+IT-6\phantomsection\label{test:IT-6} & A trajectory going from $A$ to $B$ twice gives two subtrajectories.
+     & Integration & F7 \\
+\hline
+IT-7\phantomsection\label{test:IT-7} & A trajectory leaving $A$ just after local midnight on the first day
+       of the date range, which is still the previous day in UTC, is returned
+       by the query's search window, so that it reaches the local date filter.
+     & Integration & F4 \\
+\hline
+UT-9\phantomsection\label{test:UT-9} & A query with overlapping areas is rejected before the query is sent
+       to the database.
+     & Unit & F4 \\
+\hline
+UT-10\phantomsection\label{test:UT-10} & Of the subtrajectories leaving $A$ just before and just after local
+       midnight at both ends of the date range, only those within the
+       selected local dates are kept, since timestamps are stored in UTC
+       (\autoref{subsec:retrieval}).
+     & Unit & F4 \\
+\hline
+UT-11\phantomsection\label{test:UT-11} & A subtrajectory is built from the exit point from $A$, the points returned by the query, and the entry point into $B$, in that order, with all timestamps converted to the local time of the city.
+     & Unit & F7 \\
+\hline
+\multicolumn{4}{|c|}{\textbf{Grouping}} \\
+\hline
+UT-12\phantomsection\label{test:UT-12} & Two identical subtrajectories form one group with a count of two.
+     & Unit & F8, F11 \\
+\hline
+UT-13\phantomsection\label{test:UT-13} & Two parallel subtrajectories are grouped when their offset is below
+       $\varepsilon$ and kept apart when it is above. The same pair is run
+       with two values of $\varepsilon$.
+     & Unit & F8 \\
+\hline
+UT-14\phantomsection\label{test:UT-14} & Two subtrajectories that are close along most of their length but
+       more than $\varepsilon$ apart in one place are not grouped over that
+       place, since the maximum separation is used rather than an average.
+     & Unit & F9 \\
+\hline
+UT-15\phantomsection\label{test:UT-15} & Subtrajectories that share their first and last sections but take different roads in
+       between form separate clusters, since the middle is more than $\varepsilon$ apart.
+     & Unit & F8 \\
+\hline
+UT-16\phantomsection\label{test:UT-16} & A subtrajectory that is not similar to any other still appears as a
+       group with a count of one.
+     & Unit & F10 \\
+\hline
+UT-17\phantomsection\label{test:UT-17} & Two subtrajectories that belong to the same trajectory count once, so a cluster's count
+       is the number of distinct trajectories grouped into it.
+     & Unit & F11 \\
+\hline
+UT-18\phantomsection\label{test:UT-18} & A full grouping run on 1,000 real subtrajectories from the Porto
+       dataset, repeated with the same ordered input and parameters, both
+       within one process and in a new process, gives identical output each time.
+     & Unit & NF6 \\
+\hline
+UT-19  \phantomsection\label{test:UT-19} & Among the members of one cluster, the representative is the one whose grid cells are most
+       shared with the others, with ties broken by the lowest trajectory id.
+       & Unit & F13 \\
+\hline
+UT-20  \phantomsection\label{test:UT-20} & Opening a cluster returns exactly the subtrajectories of its members and no others.       
+        & Unit & F13 \\
+\hline
+\end{longtable}
+
+
+\section{Raw dataset to database flow} \label{sec:rawdatasettodb}
+\begin{figure}[H]
+    \centering
+    \includesvg[width=0.5\linewidth, inkscapelatex=false]{figures/Preprocessing-save-flow-appendix.drawio.svg}
+    \caption{Flow of preprocessing and storage of trajectories in the PostgreSQL database}
+    \label{fig:preprocessingworkflow}
+\end{figure}
+
+\section{Subtrajectory query}\label{app:subtrajectory-query}
+  \autoref{lst:subtrajectory-query} shows the complete SQL query that retrieves and extracts the subtrajectories, as described in
+  \autoref{subsec:subtrajectory-query}. The values in braces, such as \texttt{\{area\_a\}}, are filled in by the backend before the query is sent to the
+  database.
+
+  \begin{lstlisting}[
+      style=sqlstyle,
+      caption={SQL query for retrieving subtrajectories between two geographical areas. trajectory\_repository.py - "\_subtrajectory\_statement", l. 299-338},
+      label={lst:subtrajectory-query}
+  ]
+WITH pieces AS (
+    SELECT
+        trips.trajectory_id,
+        trips.trip,
+        uniformed.points,
+        cities.time_zone,
+        unnest(sequences(minusGeometry(
+            trips.trip,
+            ST_Union({area_a}, {area_b})
+        ))) AS piece
+    FROM trips
+    JOIN uniformed_trajectories AS uniformed
+        USING (trajectory_id)
+    JOIN cities
+        ON cities.name = uniformed.city
+    WHERE trips.trip && stbox({area_a}, {search_window})
+    AND trips.trip && stbox({area_b}, {search_window})
+)
+SELECT
+    trajectory_id,
+    time_zone,
+    startTimestamp(piece) AS exit_a_time,
+    endTimestamp(piece) AS entry_b_time,
+    ST_X(startValue(piece)) AS exit_a_longitude,
+    ST_Y(startValue(piece)) AS exit_a_latitude,
+    ST_X(endValue(piece)) AS entry_b_longitude,
+    ST_Y(endValue(piece)) AS entry_b_latitude,
+    inner_points.longitudes,
+    inner_points.latitudes,
+    inner_points.point_timestamps
+FROM pieces
+CROSS JOIN LATERAL (
+    SELECT
+        COALESCE(array_agg(
+            (point ->> 'longitude')::float8
+            ORDER BY position), '{}') AS longitudes,
+        COALESCE(array_agg(
+            (point ->> 'latitude')::float8
+            ORDER BY position), '{}') AS latitudes,
+        COALESCE(array_agg(
+            (point ->> 'point_timestamp')::timestamptz
+            ORDER BY position), '{}') AS point_timestamps
+    FROM jsonb_array_elements(pieces.points)
+        WITH ORDINALITY AS elements(point, position)
+    WHERE (point ->> 'point_timestamp')::timestamptz
+            > startTimestamp(piece)
+    AND (point ->> 'point_timestamp')::timestamptz
+            < endTimestamp(piece)
+) AS inner_points
+WHERE startTimestamp(piece) > startTimestamp(trip)
+AND endTimestamp(piece) < endTimestamp(trip)
+AND ST_Distance(startValue(piece), {area_a})
+    < ST_Distance(startValue(piece), {area_b})
+AND ST_Distance(endValue(piece), {area_b})
+    < ST_Distance(endValue(piece), {area_a})
+{time_filter}
+ORDER BY trajectory_id, exit_a_time
+\end{lstlisting}
