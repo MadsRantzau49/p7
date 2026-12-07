@@ -1,7 +1,6 @@
+import subprocess
 from pathlib import Path
 from shutil import which
-import subprocess
-
 
 if __name__ == "__main__":
     if not which("docker"):
@@ -13,6 +12,6 @@ if __name__ == "__main__":
         image = subprocess.check_output(["docker", "build", "-q", "."], cwd=root, text=True).strip()
         pdf = subprocess.check_output(["docker", "run", "--rm", image])
     except subprocess.CalledProcessError as error:
-        raise SystemExit(error.returncode)
+        raise SystemExit(error.returncode) from error
     (root / "rapport.pdf").write_bytes(pdf)
     print("Created rapport.pdf")
