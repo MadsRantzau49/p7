@@ -130,6 +130,18 @@
 % Adjust spacing: Left indent, Space before header, Space after header
 \titlespacing*{\chapter}{0pt}{-30pt}{40pt}
 
+% Unnumbered chapters (Contents, Preface, Bibliography): same look, no number
+\titleformat{name=\chapter,numberless}[block]
+  {\normalfont}
+  {}
+  {0pt}
+  {%
+    \parbox[b]{\linewidth}{\raggedright\huge\bfseries #1}%
+    \\[0.5ex]%
+    {\color{aaublue}\titlerule[2pt]}%
+  }
+\titlespacing*{name=\chapter,numberless}{0pt}{-30pt}{40pt}
+
 % Keep your existing section formats (using \titleformat* requires titlesec without 'explicit', 
 % but since we used 'explicit', we must use the standard \titleformat syntax for sections now)
 \titleformat{\section}{\normalfont\Large\bfseries}{\thesection}{1em}{#1}

@@ -1,12 +1,12 @@
 \chapter{Design} \label{cha:Design}
-This chapter represents the design decisions made for the system, based on the findings from \autoref{cha: Problem Analysis}. It covers the system's architecture, data representation, preprocessing, database design, subtrajectory retrieval, clustering, user interface and deployment, and ends by showing how these decisions together address the quality attributes from \autoref{sec:qos}.
+This chapter presents the design decisions made for the system, based on the findings from \autoref{cha: Problem Analysis}. It covers the system's architecture, data representation, preprocessing, database design, subtrajectory retrieval, clustering, user interface and deployment, and ends by showing how these decisions together address the quality attributes from \autoref{sec:qos}.
 
-\section{System Architecture} \label{sec:architecture}
-The system consists of a web frontend, a multi-layered backend, and a PostgreSQL database with MobilityDB. The frontend allows users to define a start area and an end area, with optional date and time ranges to restrict searches. When requested, the backend retrieves trajectories that intersect both areas and extracts the subtrajectories between them. Similar subtrajectories are then grouped into \textit{clusters}, and each cluster is visualised by a representative route. These results are returned to the frontend and visualised on an interactive map. 
+\section{System architecture} \label{sec:architecture}
+The system consists of a web frontend, a multi-layered backend, and a PostgreSQL database with MobilityDB. The frontend allows users to define a start area and an end area, with optional date and time ranges to restrict searches. When requested, the backend retrieves trajectories that intersect both areas and extracts the subtrajectories between them. Similar subtrajectories are then grouped into clusters, and each cluster has a representative. The clusters are returned to the frontend and drawn on an interactive map using their representatives. 
 
 Before trajectories can be searched, the datasets undergo preprocessing, during which they are converted into a common trajectory schema, cleaned, and stored in the database. 
 
-\autoref{fig:route-search-workflow} shows the searching workflow, from the selection of search parameters to the visualisation of clusters on the interactive map. Each cluster is displayed with the number of subtrajectories it represents.
+\autoref{fig:route-search-workflow} shows the searching workflow, from the selection of search parameters to the visualisation of clusters on the interactive map. Each cluster is displayed with the number of distinct trajectories it contains.
 
 \begin{figure}[H]
     \centering
@@ -16,15 +16,15 @@ Before trajectories can be searched, the datasets undergo preprocessing, during 
 \end{figure}
 
 \subsection{Structural design decisions}
-The backend will follow a three-layer architecture consisting of a \texttt{Router Layer}, a \texttt{Business Logic Layer (BLL)}, and a \texttt{Data Access Layer (DAL)}. This structure supports the design principle \textit{Separation of Concerns (SoC)} by separating HTTP request handling, trajectory processing, and database operations into distinct layers \cite{microsoft2023webarchitecture}.
+The backend follows a three-layer architecture consisting of a Router Layer, a Business Logic Layer (BLL), and a Data Access Layer (DAL). This structure supports the design principle \textit{Separation of Concerns (SoC)} by separating HTTP request handling, trajectory processing, and database operations into distinct layers~\cite{microsoft2023webarchitecture}.
 
 
-\paragraph{Router Layer}
+\subsubsection{Router Layer}
 The Router Layer exposes the backend's HTTP endpoints to the frontend. It validates request parameters, passes the validated input to the appropriate function in the \texttt{BLL}, and returns the result to the client as an HTTP response.
 
-\paragraph{Business Logic Layer} The Business Logic Layer (BLL) will implement the system's core application logic, including trajectory cleaning, subtrajectory processing and clustering. It will receive validated input from the Router Layer and coordinates the operations required to process it. Furthermore, the BLL will be responsible for checking the systems operational status, including the availability of the database. The BLL communicates with the DAL whenever data needs to be retrieved from or stored in the database.
+\subsubsection{Business Logic Layer} The Business Logic Layer (BLL) implements the system's core application logic, including trajectory cleaning, subtrajectory processing and clustering. It receives validated input from the Router Layer and coordinates the operations required to process it. Furthermore, the BLL is responsible for checking the system's operational status, including the availability of the database. The BLL communicates with the DAL whenever data needs to be retrieved from or stored in the database.
 
-\paragraph{Data Access Layer}
+\subsubsection{Data Access Layer}
 The Data Access Layer provides the BLL with operations for reading data from and writing data to the database. This layer is responsible for executing database queries and converting the results into a structure the BLL can use. This ensures that database-specific details, such as SQL statements, are kept within the responsible layer.
 
 \autoref{fig:Three-Layer-model} illustrates how the three-layer
@@ -34,17 +34,17 @@ database.
 \begin{figure}[H]
     \centering
     \includesvg[width=0.5\linewidth, inkscapelatex=false]{figures/System-three-layer-artitecture.drawio.svg}
-    \caption{Diagram showing the three-layer structure and how it interacts with the frontend and PostgreSQL database}
+    \caption{Diagram showing the three-layer structure and how it interacts with the frontend and PostgreSQL database.}
     \label{fig:Three-Layer-model}
 \end{figure}
 
-In order to uphold \ref{req:NF5}, the system will utilise dependency injection, as there exists a need for reduced coupling to make classes independently testable as necessary. Furthermore, when classes depend on object injections, this allows for substitution of mock objects during automated testing \cite{martin1996dip}.
+To support \ref{req:NF5}, the system uses dependency injection, since classes must be loosely coupled to be testable in isolation. Injected dependencies can also be replaced by mock objects during automated testing~\cite{martin1996dip}.
 
-\subsection{Communication \& Web Architecture}
+\subsection{Communication and web architecture}
 \label{subsec:communication-web-architecture}
-The communication between the frontend and backend will follow a \textit{client-server architecture}, where the frontend runs within the user's web browser acting as the client, and the backend acts as the server. The frontend and backend will communicate through an Application Programming Interface (API). As shown in \autoref{fig:Three-Layer-model}, the backend will expose three HTTP endpoints through the API, each provides access to a specific operation within the system. 
+The communication between the frontend and backend follows a \textit{client-server architecture}, where the frontend runs within the user's web browser acting as the client, and the backend acts as the server. The frontend and backend communicate through an Application Programming Interface (API). The backend exposes three HTTP endpoints through the API: one for searching, one for retrieving the subtrajectories of a single cluster, and one for checking the system's health. 
 
-The communication through the API will follow the HTTP request and response model, where the frontend initiates a request and the back then processes set request before returning any response. JavaScript Object Notation (JSON) will be used as the data exchange format, providing a standard representation of the data exchanged between the frontend and backend. The API will follow a \textit{stateless} communication model, meaning that each request must contain all the information necessary for the backend to process it indenpendently of previous requests. Furthermore, for supporting the comparison of multiple searches, the results of previous searches will be saved on the frontend, removing the need for a server-side search sessions. 
+The communication through the API follows the HTTP request and response model, where the frontend sends a request and the backend processes it before returning a response. JavaScript Object Notation (JSON) is used as the data exchange format, providing a standard representation of the data exchanged between the frontend and backend. The API follows a \textit{stateless} communication model, meaning that each request must contain all the information necessary for the backend to process it independently of previous requests. Furthermore, for supporting the comparison of multiple searches, the results of previous searches are saved on the frontend, removing the need for server-side search sessions. 
 
 To support the non-functional requirement \ref{req:NF1} the system will utilise \textit{Lazy loading}, meaning that the data transferred between the frontend and backend is reduced. This approach ensures that one initial searches the backend only returns the representative routes, their traversal counts, and the information needed to identify their associated subtrajectories. The individual subtrajectories will only be retrieved when the user chooses to explore a specific cluster, thereby reducing processing overhead. As the API follows a stateless communication model, the additional request must include the original search criteria and the information necessary to identify the subtrajectories associated with the selected route. Although this requires the backend to extract the requested subtrajaectories again, it avoids the need to retain previously large computed search results on the server or client side.
 

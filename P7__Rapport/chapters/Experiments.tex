@@ -102,7 +102,7 @@ Since severity ratings from a single person are unreliable, the mean of all rati
 
 Since Porto is densely and Beijing sparsely sampled (\autoref{tab:datasets}), the results show how the same rules behave under two different sampling cases. For both datasets, the points removed by the rules and the points stored add up to the points in the dataset, so every point that is not stored is attributed to exactly one rule.
 
-\subsubsection{Point rules} 
+\subsection{Point rules} 
 Which rules remove points depends on how the data is recorded more than on the rules themselves. The timestamp rule removes no points when timestamps are derived at a fixed interval, as in Porto, but 7.52\% when they are recorded per point, as in Beijing. The identical-coordinates rule removes the most where vehicles keep logging while stationary (9.39\% in Beijing). The acceleration rule can only remove a point less than 5\,s after the last retained point, since the speed rule limits any change in speed to 50\,m/s, and 50\,m/s over 5\,s equals the limit of 10\,m/s$^2$. With the fixed 15\,s interval in Porto it therefore removes nothing, and with the irregular sampling in Beijing only 0.01\%.
 
 
@@ -125,7 +125,7 @@ Which rules remove points depends on how the data is recorded more than on the r
 \end{table}
 
 
-\paragraph{Trajectories} Gap detection splits trajectories formed from a continuous log more than trajectories that are already individual trips (\autoref{tab:datasets}), with 1.95 stored trajectories per input trajectory against 1.18, even though the log uses larger gap limits. The stored trajectories equal the input trajectories, minus those left without points before gap detection, plus the gaps found, minus the discarded single-point trajectories. Since the minimum is two points, every discarded trajectory contains a single point, so the discarded trajectories equal the points removed as short trajectories in \autoref{tab:cleaning-audit-points}. Between 2.19\% and 12.31\% of the input trajectories leave no stored trajectory at all.
+\subsection{Trajectories} Gap detection splits trajectories formed from a continuous log more than trajectories that are already individual trips (\autoref{tab:datasets}), with 1.95 stored trajectories per input trajectory against 1.18, even though the log uses larger gap limits. The stored trajectories equal the input trajectories, minus those left without points before gap detection, plus the gaps found, minus the discarded single-point trajectories. Since the minimum is two points, every discarded trajectory contains a single point, so the discarded trajectories equal the points removed as short trajectories in \autoref{tab:cleaning-audit-points}. Between 2.19\% and 12.31\% of the input trajectories leave no stored trajectory at all.
 
 \section{Performance \& Scalability}\label{sec:performance} %NF1, NF2
 
