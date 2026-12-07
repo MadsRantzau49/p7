@@ -8,6 +8,7 @@ from helpers.cleaners import (
     drop_bad_timestamps,
     drop_identical_coords,
     drop_out_of_bounds,
+    drop_short_trajectories,
     drop_speed_outliers,
 )
 from models.uniformed_trajectories import UniformedTrajectoryPoint
@@ -242,3 +243,44 @@ def test_detect_gaps_splits_on_multiple_gaps():
 def test_detect_gaps_empty_input():
     """An empty point list gives no segments and 0 boundaries"""
     assert detect_gaps([], gap_time=300.0, gap_distance=1000.0) == ([], 0)
+
+
+# drop_short_trajectories
+
+
+def test_drop_short_trajectories_drops_a_single_point_segment():
+    """A segment with fewer points than min_points is dropped and its points counted."""
+    long = [_point(57.0, 9.900, 0), _point(57.0, 9.901, 15), _point(57.0, 9.902, 30)]
+    short = [_point(57.0, 9.903, 600)]
+    kept, removed = drop_short_trajectories([long, short], min_points=2)
+    assert kept == [long]
+    assert removed == 1
+
+
+def test_drop_short_trajectories_keeps_segments_with_two_or_more_points():
+    """Segments with exactly min_points or more points are all kept."""
+    two = [_point(57.0, 9.900, 0), _point(57.0, 9.901, 15)]
+    three = [_point(57.0, 9.902, 600), _point(57.0, 9.903, 615), _point(57.0, 9.904, 630)]
+    kept, removed = drop_short_trajectories([two, three], min_points=2)
+    assert kept == [two, three]
+    assert removed == 0
+
+
+def test_drop_short_trajectories_keeps_order_and_counts_every_dropped_point():
+    """Only the short segments go, the rest keep their order, and all dropped points are counted."""
+    first = [_point(57.0, 9.900, 0), _point(57.0, 9.901, 15)]
+    lone = [_point(57.0, 9.902, 600)]
+    middle = [_point(57.0, 9.903, 1200), _point(57.0, 9.904, 1215)]
+    pair = [_point(57.0, 9.905, 1800), _point(57.0, 9.906, 1815)]
+    kept, removed = drop_short_trajectories([first, lone, middle, pair], min_points=3)
+    assert kept == []
+    assert removed == 7
+
+    kept, removed = drop_short_trajectories([first, lone, middle], min_points=2)
+    assert kept == [first, middle]
+    assert removed == 1
+
+
+def test_drop_short_trajectories_handles_empty_input():
+    """No segments in gives no segments out and nothing removed."""
+    assert drop_short_trajectories([], min_points=2) == ([], 0)
