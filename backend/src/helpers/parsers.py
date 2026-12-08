@@ -21,7 +21,7 @@ def parse_beijing_trajectories(file_path: str) -> Iterator[BeijingTrajectory]:
     """
     dataset_folder = Path(file_path)
 
-    for trajectory_file in dataset_folder.iterdir():
+    for trajectory_file in sorted(dataset_folder.iterdir()):
         trajectory_points = []
         previous_time = None
         taxi_id = None
