@@ -341,3 +341,12 @@
     captionpos=b,
     keepspaces=true
 }
+
+% Supervisor: every chapter/section reference reads "Section x.x.x"
+\addto\extrasenglish{%
+  \def\chapterautorefname{Section}%
+  \def\sectionautorefname{Section}%
+  \def\subsectionautorefname{Section}%
+  \def\subsubsectionautorefname{Section}%
+}
+
