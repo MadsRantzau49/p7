@@ -71,7 +71,7 @@ export function searchConstraints(search: SearchResult): Constraint[] {
 }
 
 export function meetsMinimum(route: Route, minTrajectories: number): boolean {
-  return route.members.length >= minTrajectories
+  return route.count >= minTrajectories
 }
 
 export function filterRoutes(routes: Route[], minSubtrajectories: number): Route[] {

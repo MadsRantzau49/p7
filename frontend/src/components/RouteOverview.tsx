@@ -166,7 +166,7 @@ export default function RouteOverview({
                   ))}
                 </span>
                 <span className="search-summary">
-                  {filterRoutes(search.routes, minSubtrajectories).length} routes · {totalTrajectories(filterRoutes(search.routes, minSubtrajectories))} subtrajectories
+                  {filterRoutes(search.routes, minSubtrajectories).length} routes · {totalTrajectories(filterRoutes(search.routes, minSubtrajectories))} trajectories
                 </span>
               </button>
 
@@ -181,7 +181,7 @@ export default function RouteOverview({
   )
 }
 
-// The routes of one search, each with its share of the search's subtrajectories.
+// The routes of one search, each with its share of the search's trajectories.
 function SearchRoutes({
   search,
   position,
@@ -203,8 +203,8 @@ function SearchRoutes({
     return <p className="help-text search-empty">No routes found for these settings.</p>
   }
 
-  // The total is summed from the returned routes, so it only covers subtrajectories that
-  // ended up in a route the backend sent back.
+  // The total covers the distinct trajectories in the routes shown, so each route's share
+  // is the share of those trajectories that took it.
   const total = totalTrajectories(filterRoutes(routes, minSubtrajectories))
   const rows = routes
     .map((route, index) => ({ route, index }))
