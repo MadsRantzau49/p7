@@ -61,15 +61,62 @@ class TrajectoryBuilderHandler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def do_GET(self):
-        """Expose the shared CSV columns alongside the map UI."""
-        if urlsplit(self.path).path == "/fixture-columns":
+        """Expose the shared CSV columns and representative sources alongside the map UI."""
+        request_url = urlsplit(self.path)
+        if request_url.path == "/fixture-columns":
             self._send_json(HTTPStatus.OK, {"columns": HEADER})
+        elif request_url.path == "/representative-sources":
+            self._send_representative_sources()
         else:
             super().do_GET()
 
+    def _send_representative_sources(self):
+        try:
+            from trajectory_builder.representatives import SOURCES
+        except ImportError as error:
+            self._send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": _missing_backend(error)})
+            return
+        self._send_json(HTTPStatus.OK, {"sources": SOURCES})
+
+    def _representative_request(self, path: str):
+        try:
+            # Needs the backend packages; the plain builder does not.
+            from trajectory_builder.representatives import load_routes, measure_pair
+        except ImportError as error:
+            self._send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": _missing_backend(error)})
+            return
+
+        try:
+            body = json.loads(self._read_text_body())
+            if path == "/representative-routes":
+                data = load_routes(
+                    source=body.get("source", "database"),
+                    area_a=body.get("a") or [],
+                    area_b=body.get("b") or [],
+                    epsilon=float(body.get("epsilon", 100)),
+                    start_time=body.get("start_time"),
+                    end_time=body.get("end_time"),
+                    data_directory=DATA_DIRECTORY,
+                )
+            else:
+                data = measure_pair(body["pick"], body["representative"], body["centre"])
+        except (KeyError, TypeError, ValueError) as error:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(error)})
+            return
+        except Exception as error:  # noqa: BLE001 - e.g. the database tunnel is closed
+            message = f"{type(error).__name__}: {error}"
+            if type(error).__name__ == "PoolTimeout":
+                message = f"Could not reach the database. Is the SSH tunnel open? ({message})"
+            self._send_json(HTTPStatus.BAD_GATEWAY, {"error": message})
+            return
+        self._send_json(HTTPStatus.OK, data)
+
     def do_POST(self):
-        """Save a fixture sent by the builder UI."""
+        """Save a fixture sent by the builder UI, or answer the representative check page."""
         request_url = urlsplit(self.path)
+        if request_url.path in ("/representative-routes", "/representative-distance"):
+            self._representative_request(request_url.path)
+            return
         if request_url.path != "/fixtures":
             self.send_error(HTTPStatus.NOT_FOUND)
             return
@@ -99,6 +146,13 @@ class TrajectoryBuilderHandler(SimpleHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+
+def _missing_backend(error: ImportError) -> str:
+    return (
+        f"The representative page needs the backend packages ({error}). Run the server with the "
+        "project venv and PYTHONPATH=backend/src;backend/tests."
+    )
 
 
 def run_server() -> None:

@@ -42,6 +42,24 @@ docker compose -f docker/app.compose.yml up --build -d
 docker compose -f docker/trajectory-builder.compose.yml up --build -d
 ```
 
+Open http://localhost:5174. The **Representative check** page
+(http://localhost:5174/representatives.html) has three tabs:
+
+1. **Build**: draw areas A and B and add searches; each adds a random sample of its clusters
+   within a size range (default 3–10, at most 8 per search) to a test set.
+2. **Review**: for each cluster, pick the subtrajectory you find most representative, then reveal
+   the clustering's representative and the distance between them. Download your answers as a file.
+3. **Compare**: load two reviewers' answer files for the same test set to see where they disagree.
+
+A teammate reviews the same clusters by opening your file in the Review tab; no database needed.
+The database source needs the SSH tunnel from above; the fixture sources are only for testing.
+
+Without Docker, from the repo root:
+
+```bash
+PYTHONPATH="backend/src;backend/tests" PORT=5174 python -m trajectory_builder.server
+```
+
 ## Stop everything
 
 ```bash

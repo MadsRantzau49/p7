@@ -1,8 +1,16 @@
-FROM python:3.12-alpine
+FROM python:3.12-slim
 
 WORKDIR /app
 
-COPY backend/tests/trajectory_builder ./trajectory_builder
+# The representative check page clusters with the backend's own code.
+COPY backend/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY backend/src ./src
+COPY backend/tests/benchmarks ./tests/benchmarks
+COPY backend/tests/trajectory_builder ./tests/trajectory_builder
+
+ENV PYTHONPATH=/app/src:/app/tests
 
 EXPOSE 80
 

@@ -5,8 +5,13 @@ services:
     build:
       context: ..
       dockerfile: docker/trajectory-builder/Dockerfile
+    env_file:
+      - path: ../.env
+        required: false
     environment:
       TRAJECTORY_DATA_DIR: /data
+      # The representative check page reaches the database through the host's SSH tunnel.
+      DATABASE_HOST: host.docker.internal
     ports:
       - "127.0.0.1:5174:80"
     volumes:

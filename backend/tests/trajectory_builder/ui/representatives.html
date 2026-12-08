@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Representative check</title>
+
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+
+  <body class="representative-page">
+    <main class="tool">
+      <section class="controls">
+        <h1>Representative check</h1>
+        <a class="page-link" href="index.html">← Trajectory builder</a>
+
+        <nav class="tabs" aria-label="Steps">
+          <button type="button" data-tab="build" class="active">1. Build</button>
+          <button type="button" data-tab="review">2. Review</button>
+          <button type="button" data-tab="compare">3. Compare</button>
+        </nav>
+
+        <!-- Build: add searches; each adds a sample of its clusters to the test set. -->
+        <div id="build-tab" class="tab-panel">
+          <p>
+            Add the searches of the test. Each search adds a random sample of
+            its clusters within the size range to the test set. Decide the
+            searches before looking at any results.
+          </p>
+
+          <h2>Areas</h2>
+          <label for="place">Go to</label>
+          <select id="place">
+            <option value="41.15,-8.61,13">Porto</option>
+            <option value="39.915,116.42,13">Beijing</option>
+            <option value="57.035,9.908,13">Aalborg</option>
+          </select>
+          <div class="buttons">
+            <button id="area-a-button" type="button">Draw A</button>
+            <button id="area-b-button" type="button">Draw B</button>
+          </div>
+          <small class="hint" id="area-text">
+            Click two opposite corners on the map for each area.
+          </small>
+
+          <h2>Search</h2>
+          <label for="search-label">Name</label>
+          <input id="search-label" type="text" maxlength="60" placeholder="e.g. Porto centre to airport" />
+
+          <label for="source">Data</label>
+          <select id="source"></select>
+
+          <div class="field-row">
+            <div>
+              <label for="epsilon">ε (m)</label>
+              <input id="epsilon" type="number" min="1" step="1" value="100" />
+            </div>
+            <div>
+              <label for="start-time">Leaves A from</label>
+              <input id="start-time" type="time" />
+            </div>
+            <div>
+              <label for="end-time">Leaves A until</label>
+              <input id="end-time" type="time" />
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div>
+              <label for="min-size">Min size</label>
+              <input id="min-size" type="number" min="2" step="1" value="3" />
+            </div>
+            <div>
+              <label for="max-size">Max size</label>
+              <input id="max-size" type="number" min="2" step="1" value="10" />
+            </div>
+            <div>
+              <label for="cap">Clusters per search</label>
+              <input id="cap" type="number" min="1" step="1" value="8" />
+            </div>
+          </div>
+          <small class="hint">
+            Size is the number of subtrajectories in a cluster.
+          </small>
+
+          <div class="buttons">
+            <button id="add-search-button" class="primary" type="button" disabled>
+              Add search to the test set
+            </button>
+          </div>
+          <small id="build-status" class="status"></small>
+
+          <h2>Test set</h2>
+          <ol id="search-list" class="search-list"></ol>
+          <small class="hint" id="set-text"></small>
+          <div class="buttons">
+            <button id="new-set-button" type="button">New test set</button>
+            <button id="download-set-button" type="button" disabled>Download file</button>
+          </div>
+        </div>
+
+        <!-- Review: pick the most representative subtrajectory, then reveal the algorithm's. -->
+        <div id="review-tab" class="tab-panel" hidden>
+          <div class="field-row">
+            <div>
+              <label for="annotator">Your name</label>
+              <input id="annotator" type="text" maxlength="40" placeholder="Required" />
+            </div>
+            <div>
+              <label for="threshold">Equivalent within (m)</label>
+              <input id="threshold" type="number" min="0" step="1" value="10" />
+            </div>
+          </div>
+          <small class="hint">
+            A different pick counts as <em>equivalent</em> when its average
+            distance to the representative is within this limit. Fix it before
+            you start.
+          </small>
+
+          <label for="open-set">Review a test set from a file</label>
+          <input id="open-set" type="file" accept=".json,application/json" />
+
+          <div class="review-nav">
+            <button id="previous-button" type="button">←</button>
+            <span id="cluster-text"></span>
+            <button id="next-button" type="button">→</button>
+          </div>
+          <div class="buttons single">
+            <button id="next-open-button" type="button">Next cluster not reviewed</button>
+          </div>
+
+          <div id="cluster-view" hidden>
+            <small class="hint" id="pick-text"></small>
+            <ol id="member-list" class="member-list"></ol>
+            <div class="buttons">
+              <button id="reveal-button" class="primary" type="button" disabled>
+                Show the algorithm's representative
+              </button>
+            </div>
+            <div id="verdict" class="verdict" hidden></div>
+            <div id="reason-box" hidden>
+              <label for="reason">Why do they differ? (optional)</label>
+              <input id="reason" type="text" maxlength="200" placeholder="e.g. other street between X and Y, GPS jump" />
+            </div>
+          </div>
+
+          <h2>Results</h2>
+          <table class="result-table" id="summary-table"></table>
+          <div class="buttons">
+            <button id="download-session-button" type="button" disabled>Download answers</button>
+            <button id="export-csv-button" type="button" disabled>Export CSV</button>
+          </div>
+          <small class="hint">
+            Answers are kept in this browser until you start a new test set.
+            Download them to keep them and to compare.
+          </small>
+        </div>
+
+        <!-- Compare: two people's answers for the same test set. -->
+        <div id="compare-tab" class="tab-panel" hidden>
+          <p>
+            Load two answer files for the same test set to see where the two
+            reviewers disagree.
+          </p>
+          <label for="compare-first">First reviewer</label>
+          <input id="compare-first" type="file" accept=".json,application/json" />
+          <label for="compare-second">Second reviewer</label>
+          <input id="compare-second" type="file" accept=".json,application/json" />
+          <small id="compare-status" class="status"></small>
+
+          <div id="compare-results" hidden>
+            <table class="result-table" id="agreement-table"></table>
+            <label class="checkbox">
+              <input id="disagreements-only" type="checkbox" checked />
+              Only show disagreements
+            </label>
+            <table class="result-table pairs" id="pair-table"></table>
+            <small class="hint">Click a row to show the cluster on the map.</small>
+            <div class="buttons single">
+              <button id="export-compare-button" type="button">Export CSV</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="map-panel">
+        <div id="map"></div>
+        <div class="legend" id="legend"></div>
+      </section>
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="representatives.js?v=4"></script>
+  </body>
+</html>

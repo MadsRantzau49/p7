@@ -4,6 +4,7 @@
 venv
 backend/tests/*
 !backend/tests/trajectory_builder
+!backend/tests/benchmarks
 **/__pycache__
 .pytest_cache
 .ruff_cache
