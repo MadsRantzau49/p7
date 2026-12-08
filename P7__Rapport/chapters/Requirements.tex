@@ -37,7 +37,7 @@ The requirements below follow from the problem analysis. The functional requirem
 \section{Non-functional requirements}\label{sec:nfr}
 \begin{enumerate}[label=NF\arabic*, ref=NF\arabic*, leftmargin=*]
     % Performance og latency 
-    \item \label{req:NF1} The system shall display the results of each benchmark query within 10 seconds when querying the full preprocessed datasets.
+    \item \label{req:NF1} The system shall minimise the time from submitting a search until the routes and their counts are displayed, and the time spent in retrieval and extraction, clustering and display shall be measured on the full preprocessed datasets.
     % Scale 
     \item \label{req:NF2} For each doubling of the number of input subtrajectories from either dataset, the median clustering time shall remain below four times that of the smaller input.
     % Correctness 

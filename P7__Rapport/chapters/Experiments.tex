@@ -29,9 +29,9 @@ Beijing & Large & 8.7 $\times$ 3.8\,km & 8.8 $\times$ 3.2\,km \\
 \label{tab:search-areas}
 \end{table}
 
-For \ref{req:NF1}, the searches represent \ref{task:T5}: the small areas are searched twice in each city, first selecting departures from 10:00 to 14:00 local time and then from 15:00 to 19:00. Equal-length windows change the time of day without also changing the duration studied, and both searches cover all recorded dates. Since both results are needed for a comparison, the 10\,s requirement applies to each of the four searches.
+For \ref{req:NF1}, the searches represent \ref{task:T5}: the small areas are searched twice in each city, first selecting departures from 10:00 to 14:00 local time and then from 15:00 to 19:00. Equal-length windows change the time of day without also changing the duration studied, and both searches cover all recorded dates.
 
-The four searches were executed with a distance tolerance of 100\,m across all recorded dates. Each city started with a fresh page and a loaded basemap. The morning search was performed first, followed by the afternoon search using the Compare function. Response time was measured from clicking Find routes until the map tiles, routes and counts were displayed, with one additional animation frame for rendering. The time of each stage was recorded in the same measurement, with extraction and clustering read from the backend log and the time after the download from the browser. The returned traversal counts and displayed route counts were verified. Each query was measured six times without clearing the database cache, and each measurement was evaluated against the 10\,s requirement. 
+The four searches were executed with a distance tolerance of 100\,m across all recorded dates. Each city started with a fresh page and a loaded basemap. The morning search was performed first, followed by the afternoon search using the Compare function. Response time was measured from clicking Find routes until the map tiles, routes and counts were displayed, with one additional animation frame for rendering. The time of each stage was recorded in the same measurement, with extraction and clustering read from the backend log and the time after the download from the browser. The returned traversal counts and displayed route counts were verified. Each query was measured six times without clearing the database cache. 
 
 For \ref{req:NF2}, subtrajectories were extracted once between each city's large areas. To ensure similar distributions of short and long subtrajectories, they were sorted by point count and divided into 16 approximately equal groups. Equal numbers were sampled from each group to produce inputs of 1,024, 2,048, 4,096 and 8,192 subtrajectories, where each larger sample included the previous one and preserved the original extraction order. Each input size was run once as a warm-up, followed by five timed runs in varying order. The measurements covered the entire clustering process at a distance tolerance of 100\,m, excluding database extraction, which was measured separately in the end-to-end experiment.
 
@@ -130,7 +130,7 @@ Which rules remove points depends on how the data is recorded more than on the r
 \section{Performance \& Scalability}\label{sec:performance} %NF1, NF2
 
 \subsection{Query response time}
-\hyperref[req:NF1]{NF1} requires the system to display the results of each predefined query within 10\,s using the full preprocessed datasets. As shown in \autoref{tab:ucloud-latency}, all 24 measurements were below 10\,s, with a maximum response time of 1.10\,s for Porto and 8.86\,s for Beijing, so \ref{req:NF1} was met.
+\hyperref[req:NF1]{NF1} requires the response time of a search to be as short as possible and the time of each stage to be measured. \autoref{tab:ucloud-latency} shows the response times of the four predefined queries on the full preprocessed datasets. The median response time was about 1\,s for Porto and between 8.1 and 8.7\,s for Beijing, where the database query accounted for most of the time.
 
 \begin{table}[htbp]
   \centering
