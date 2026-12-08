@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react'
 import type { ClusterSubtrajectory } from '../types'
 import { routeColor, searchColor } from '../colors'
-import { filterRoutes, meetsMinimum, routeKey, sameRoute, searchConstraints, totalSubtrajectories, type RouteRef, type SearchResult } from '../searches'
+import { filterRoutes, meetsMinimum, routeKey, sameRoute, searchConstraints, totalTrajectories, type RouteRef, type SearchResult } from '../searches'
 
 type Props = {
   searches: SearchResult[]
@@ -86,7 +86,7 @@ export default function RouteOverview({
       </button>
       <div className="min-filter">
         <span className="min-filter-label">
-          Minimum subtrajectories in each route
+          Minimum trajectories in each route
           <input
             type="number"
             className="min-filter-number"
@@ -96,7 +96,7 @@ export default function RouteOverview({
             value={minDraft ?? minSubtrajectories}
             onChange={(event) => handleMinTyped(event.target.value)}
             onBlur={() => setMinDraft(null)}
-            aria-label="Minimum subtrajectories per route"
+            aria-label="Minimum trajectories per route"
           />
         </span>
         <input
@@ -110,7 +110,7 @@ export default function RouteOverview({
             setMinDraft(null)
             setMinSubtrajectories(Number(event.target.value))
           }}
-          aria-label="Minimum subtrajectories per route"
+          aria-label="Minimum trajectories per route"
         />
       </div>
     </>
@@ -126,10 +126,10 @@ export default function RouteOverview({
         <h3>
           Routes shown: {filterRoutes(search.routes, minSubtrajectories).length} of {search.routes.length}
           <span className="overview-total">
-            {' '}· {totalSubtrajectories(filterRoutes(search.routes, minSubtrajectories))} subtrajectories
+            {' '}· {totalTrajectories(filterRoutes(search.routes, minSubtrajectories))} trajectories
           </span>
         </h3>
-        <p className="overview-meta">Grouping distance: {search.query.epsilon} m</p>
+        <p className="overview-meta">Distance tolerance: {search.query.epsilon} m</p>
         <SearchRoutes search={search} position={0} searchCount={1} {...routeProps} />
       </div>
     )
@@ -166,7 +166,7 @@ export default function RouteOverview({
                   ))}
                 </span>
                 <span className="search-summary">
-                  {filterRoutes(search.routes, minSubtrajectories).length} routes · {totalSubtrajectories(filterRoutes(search.routes, minSubtrajectories))} subtrajectories
+                  {filterRoutes(search.routes, minSubtrajectories).length} routes · {totalTrajectories(filterRoutes(search.routes, minSubtrajectories))} subtrajectories
                 </span>
               </button>
 
@@ -205,17 +205,17 @@ function SearchRoutes({
 
   // The total is summed from the returned routes, so it only covers subtrajectories that
   // ended up in a route the backend sent back.
-  const total = totalSubtrajectories(filterRoutes(routes, minSubtrajectories))
+  const total = totalTrajectories(filterRoutes(routes, minSubtrajectories))
   const rows = routes
     .map((route, index) => ({ route, index }))
     .filter(({ route, index }) =>
       meetsMinimum(route, minSubtrajectories) || sameRoute(selectedRoute, { searchId: search.id, index }))
-    .sort((a, b) => b.route.members.length - a.route.members.length)
+    .sort((a, b) => b.route.count - a.route.count)
 
   if (rows.length === 0) {
     return (
       <p className="help-text search-empty">
-        No clusters with at least {minSubtrajectories} subtrajectories.
+        No clusters with at least {minSubtrajectories} trajectories.
       </p>
     )
   }
@@ -225,7 +225,7 @@ function SearchRoutes({
       {rows.map(({ route, index }) => {
         const ref: RouteRef = { searchId: search.id, index }
         const isSelected = sameRoute(selectedRoute, ref)
-        const share = total === 0 ? 0 : (route.members.length / total) * 100
+        const share = total === 0 ? 0 : (route.count / total) * 100
         return (
           <Fragment key={index}>
             <li
@@ -248,10 +248,10 @@ function SearchRoutes({
                 style={{ backgroundColor: routeColor(position, index, searchCount) }}
               />
               <span className="route-name">Route {index + 1}</span>
-              <span className="route-count">{route.count} subtrajectories</span>
+              <span className="route-count">{route.count} trajectories</span>
               <span
                 className="route-share"
-                title={`${route.members.length} of ${total} subtrajectories`}
+                title={`${route.count} of ${total} trajectories`}
               >
                 {share.toFixed(1)}%
               </span>
