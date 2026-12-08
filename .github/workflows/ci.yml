@@ -71,7 +71,7 @@ jobs:
       - name: Create database schema
         env:
           PGPASSWORD: postgres
-        run: psql -h localhost -U postgres -d p7 -f database/schema.sql
+        run: psql -h localhost -U postgres -d p7 -f database/schema.sql -f database/indexes.sql
 
       - name: Test with coverage
         run: |
