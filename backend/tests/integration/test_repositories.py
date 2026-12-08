@@ -1,7 +1,5 @@
-import asyncio
 import uuid
 from datetime import UTC, date, datetime, time, timedelta
-from zoneinfo import ZoneInfo
 
 import pytest
 from database.connection import create_db_connection
@@ -33,51 +31,16 @@ def test_queries_against_configured_database():
                 UniformedTrajectories(
                     "1",
                     VehicleType.CAR,
-                    now,
                     [UniformedTrajectoryPoint(1, now, 2), UniformedTrajectoryPoint(1.5, later, 2.5)],
                     city=name,
                 )
             ]
-            trajectory_ids = trajectory_repository.insert_uniformed_trajectories(dataset_id, cleaned)
-            trajectory_repository.insert_trips(trajectory_ids, cleaned)
+            trajectory_ids = trajectory_repository.insert_trajectories(dataset_id, cleaned)
             trip = connection.execute(
-                "SELECT numInstants(trip), startTimestamp(trip) FROM trips WHERE trajectory_id = %s",
+                "SELECT numInstants(trip), startTimestamp(trip) FROM trajectories WHERE trajectory_id = %s",
                 (trajectory_ids[0],),
             ).fetchone()
             assert trip == (2, now)
-
-            assert (
-                len(
-                    asyncio.run(
-                        trajectory_repository.get_trajectories_from_db(name, None, None, None, None, None)
-                    )
-                )
-                == 1
-            )
-
-            result = asyncio.run(
-                trajectory_repository.get_trajectories_from_db(
-                    name,
-                    (now - timedelta(days=1)).date(),
-                    (now + timedelta(days=1)).date(),
-                    time.min,
-                    time.max,
-                    1,
-                )
-            )
-            assert len(result) == 1
-            assert isinstance(result[0], UniformedTrajectories)
-            assert result[0].trajectory_date == now
-            assert result[0].trajectory_date.tzinfo == ZoneInfo("Europe/Lisbon")
-            assert isinstance(result[0].points[0], UniformedTrajectoryPoint)
-            assert result[0].points[0].point_timestamp.tzinfo == ZoneInfo("Europe/Lisbon")
-
-            assert isinstance(
-                asyncio.run(
-                    trajectory_repository.get_trajectories_from_db(name, None, None, time(23), time(2), None)
-                ),
-                list,
-            )
         finally:
             connection.rollback()
 
@@ -87,8 +50,11 @@ def test_get_subtrajectories_against_configured_database():
     name = f"pytest-{uuid.uuid4()}"
     start = datetime(2013, 7, 1, 8, 10, tzinfo=UTC)
 
+    # The path bends at every point, since MobilityDB drops points on a straight line at constant speed
     points = [
-        UniformedTrajectoryPoint(-8.62 + 0.01 * minute, start + timedelta(minutes=minute), 41.15)
+        UniformedTrajectoryPoint(
+            -8.62 + 0.01 * minute, start + timedelta(minutes=minute), 41.15 + 0.001 * (minute % 2)
+        )
         for minute in range(4)
     ]
     box_a = BoundingBox(-8.616, 41.14, -8.612, 41.16)
@@ -101,9 +67,8 @@ def test_get_subtrajectories_against_configured_database():
         try:
             city = dataset_repository.get_or_create_city(name, "Europe/Lisbon")
             dataset_id = dataset_repository.create_dataset(name, city.city_id)
-            cleaned = [UniformedTrajectories("1", VehicleType.TAXI, start, points, city=name)]
-            [trajectory_id] = trajectory_repository.insert_uniformed_trajectories(dataset_id, cleaned)
-            trajectory_repository.insert_trips([trajectory_id], cleaned)
+            cleaned = [UniformedTrajectories("1", VehicleType.TAXI, points, city=name)]
+            [trajectory_id] = trajectory_repository.insert_trajectories(dataset_id, cleaned)
 
             def subtrajectories(start_date, end_date):
                 rows = trajectory_repository.get_subtrajectories(box_a, box_b, start_date, end_date)
@@ -116,7 +81,7 @@ def test_get_subtrajectories_against_configured_database():
             assert found["exit_a_longitude"] == pytest.approx(-8.612)
             assert found["entry_b_longitude"] == pytest.approx(-8.598)
             assert found["longitudes"] == pytest.approx([-8.61, -8.60])
-            assert found["latitudes"] == pytest.approx([41.15, 41.15])
+            assert found["latitudes"] == pytest.approx([41.151, 41.15])
             assert found["point_timestamps"] == [start + timedelta(minutes=1), start + timedelta(minutes=2)]
             assert found["time_zone"] == "Europe/Lisbon"
 

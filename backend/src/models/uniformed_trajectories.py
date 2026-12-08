@@ -20,7 +20,6 @@ class UniformedTrajectoryPoint:
 class UniformedTrajectories:
     vehicle_id: str
     vehicle_type: VehicleType
-    trajectory_date: datetime
     points: list[UniformedTrajectoryPoint]
 
     trajectory_id: int | None = None
