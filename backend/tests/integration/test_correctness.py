@@ -88,13 +88,10 @@ def seeded() -> Iterator[tuple[Connection, dict[str, int]]]:
 
             labels = list(REFERENCE)
             cleaned = [
-                UniformedTrajectories(
-                    label, VehicleType.TAXI, REFERENCE[label][0].point_timestamp, REFERENCE[label], city=name
-                )
+                UniformedTrajectories(label, VehicleType.TAXI, REFERENCE[label], city=name)
                 for label in labels
             ]
-            trajectory_ids = trajectory_repository.insert_uniformed_trajectories(dataset_id, cleaned)
-            trajectory_repository.insert_trips(trajectory_ids, cleaned)
+            trajectory_ids = trajectory_repository.insert_trajectories(dataset_id, cleaned)
             yield connection, dict(zip(labels, trajectory_ids, strict=True))
         finally:
             connection.rollback()
@@ -156,7 +153,8 @@ def test_it4_bounding_box_overlaps_b(seeded: tuple[Connection, dict[str, int]]):
     """IT-4 only tests the exact check if its trip passes the bounding box filter for B."""
     connection, trajectory_ids = seeded
     row = connection.execute(
-        "SELECT trip && ST_MakeEnvelope(%s, %s, %s, %s, 4326)::stbox FROM trips WHERE trajectory_id = %s",
+        "SELECT trip && ST_MakeEnvelope(%s, %s, %s, %s, 4326)::stbox"
+        " FROM trajectories WHERE trajectory_id = %s",
         (
             BOX_B.min_longitude,
             BOX_B.min_latitude,

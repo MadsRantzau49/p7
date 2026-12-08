@@ -37,10 +37,7 @@ class CleanService:
                     cleaned_batch.extend(cleaned)
                     reports.append(report)
 
-                trajectory_ids = self.trajectory_repository.insert_uniformed_trajectories(
-                    dataset_id, cleaned_batch
-                )
-                self.trajectory_repository.insert_trips(trajectory_ids, cleaned_batch)
+                self.trajectory_repository.insert_trajectories(dataset_id, cleaned_batch)
 
                 self.db_actions.commit()
 
@@ -78,7 +75,6 @@ def _clean_trajectory(trajectory: UniformedTrajectories) -> tuple[list[Uniformed
             replace(
                 trajectory,
                 trajectory_id=None,
-                trajectory_date=trajectory_points[0].point_timestamp,
                 points=trajectory_points,
             )
         )
