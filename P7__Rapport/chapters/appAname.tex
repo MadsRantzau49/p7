@@ -148,28 +148,27 @@ UT-20  \phantomsection\label{test:UT-20} & Opening a cluster returns exactly the
   \autoref{subsec:subtrajectory-query}. The values in braces, such as \texttt{\{area\_a\}}, are filled in by the backend before the query is sent to the
   database.
 
-  \begin{lstlisting}[
+    \begin{lstlisting}[
       style=sqlstyle,
-      caption={SQL query for retrieving subtrajectories between two geographical areas. trajectory\_repository.py - "\_subtrajectory\_statement", l. 299-338},
+      caption={SQL query for retrieving subtrajectories between two geographical areas. trajectory\_repository.py - "\_subtrajectory\_statement", l. 123--162},
       label={lst:subtrajectory-query}
   ]
 WITH pieces AS (
     SELECT
-        trips.trajectory_id,
-        trips.trip,
-        uniformed.points,
+        trajectories.trajectory_id,
+        trajectories.trip,
         cities.time_zone,
         unnest(sequences(minusGeometry(
-            trips.trip,
+            trajectories.trip,
             ST_Union({area_a}, {area_b})
         ))) AS piece
-    FROM trips
-    JOIN uniformed_trajectories AS uniformed
-        USING (trajectory_id)
-    JOIN cities
-        ON cities.name = uniformed.city
-    WHERE trips.trip && stbox({area_a}, {search_window})
-    AND trips.trip && stbox({area_b}, {search_window})
+    FROM trajectories
+    JOIN datasets USING (dataset_id)
+    JOIN cities USING (city_id)
+    WHERE trajectories.trip
+        && stbox({area_a}, {search_window})
+    AND trajectories.trip
+        && stbox({area_b}, {search_window})
 )
 SELECT
     trajectory_id,
@@ -187,20 +186,20 @@ FROM pieces
 CROSS JOIN LATERAL (
     SELECT
         COALESCE(array_agg(
-            (point ->> 'longitude')::float8
-            ORDER BY position), '{}') AS longitudes,
+            ST_X(getValue(instant))
+            ORDER BY getTimestamp(instant)),
+            '{}') AS longitudes,
         COALESCE(array_agg(
-            (point ->> 'latitude')::float8
-            ORDER BY position), '{}') AS latitudes,
+            ST_Y(getValue(instant))
+            ORDER BY getTimestamp(instant)),
+            '{}') AS latitudes,
         COALESCE(array_agg(
-            (point ->> 'point_timestamp')::timestamptz
-            ORDER BY position), '{}') AS point_timestamps
-    FROM jsonb_array_elements(pieces.points)
-        WITH ORDINALITY AS elements(point, position)
-    WHERE (point ->> 'point_timestamp')::timestamptz
-            > startTimestamp(piece)
-    AND (point ->> 'point_timestamp')::timestamptz
-            < endTimestamp(piece)
+            getTimestamp(instant)
+            ORDER BY getTimestamp(instant)),
+            '{}') AS point_timestamps
+    FROM unnest(instants(piece)) AS instant
+    WHERE getTimestamp(instant) > startTimestamp(piece)
+    AND getTimestamp(instant) < endTimestamp(piece)
 ) AS inner_points
 WHERE startTimestamp(piece) > startTimestamp(trip)
 AND endTimestamp(piece) < endTimestamp(trip)
