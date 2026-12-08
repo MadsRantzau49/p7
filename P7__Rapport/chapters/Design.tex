@@ -79,7 +79,7 @@ DATA STRUCTURE UniformedTrajectoryPoint:
 \end{lstlisting}
 
 \clearpage
-The \texttt{UniformedTrajectories} class combines this point sequence with trajectory metadata. The \texttt{vehicle\_id} identifies the vehicle in the source dataset, and \texttt{vehicle\_type} states whether it is a car, a taxi or unknown. The \texttt{trajectory\_date} is the timestamp of the first GPS point in the trajectory, and \texttt{city} is the city in which the data was recorded. The \texttt{trajectory\_id} is assigned by the database when the trajectory is stored. The \texttt{vehicle\_id} and \texttt{vehicle\_type} are kept from the source dataset but are not used by the search or the clustering. The \texttt{UniformedTrajectories} class is shown in \autoref{lst:trajectory_gang}.
+The \texttt{UniformedTrajectories} class combines this point sequence with trajectory metadata. The \texttt{vehicle\_id} identifies the vehicle in the source dataset, and \texttt{vehicle\_type} states whether it is a car, a taxi or unknown. The \texttt{city} is the city in which the data was recorded. The \texttt{trajectory\_id} is assigned by the database when the trajectory is stored. The \texttt{vehicle\_id} and \texttt{vehicle\_type} are kept from the source dataset but are not used by the search or the clustering. The \texttt{UniformedTrajectories} class is shown in \autoref{lst:trajectory_gang}.
 
 \begin{lstlisting}[
     caption={Uniform trajectory representation produced by the dataset adapters.},
@@ -88,7 +88,6 @@ The \texttt{UniformedTrajectories} class combines this point sequence with traje
 DATA STRUCTURE UniformedTrajectories:
     vehicle_id:      String
     vehicle_type:    VehicleType
-    trajectory_date: DateTime
     points:          List of UniformedTrajectoryPoint
     trajectory_id:   Integer
     city:            String

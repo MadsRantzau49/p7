@@ -18,51 +18,33 @@ The scope of the project also includes preparing trajectory data for analysis. T
 
 \section{Vocabulary}
 
-\begin{description}[style=nextline, leftmargin=0pt, labelsep=0pt]
-    \item[GPS point]
-    A geographical position (latitude and longitude) with an
-    associated timestamp.
+\begin{longtable}{@{}p{0.28\textwidth}p{0.68\textwidth}@{}}
+\toprule
+\textbf{Term} & \textbf{Meaning} \\
+\midrule
+\endhead
+Bounding box & The smallest rectangle aligned with the coordinate axes that contains a trajectory. In the index, it also covers the time span of the trajectory. \\ % new
+Candidate & A trajectory returned by the index because its bounding box overlaps both the start area and the end area within the searched dates. \\ % new
+Cluster & A group of subtrajectories that the system considers to follow the same route. Each cluster is shown on the map as one route, drawn using its representative. \\
+Continuous Fréchet distance & The smallest possible maximum distance between two paths when both are followed from start to end without moving backwards. It decides whether a subtrajectory matches a representative. \\ % new
+Coverage gap & An unusually long period between consecutive GPS points during which movement is unknown. \\
+Date range & The days covered by a search, in the local time of the city. \\ % new
+Distance tolerance ($\varepsilon$) & The maximum distance in metres by which a subtrajectory may deviate from a cluster's representative and still join that cluster. \\
+False positive & A candidate that never travels from the start area to the end area. False positives are removed when the subtrajectories are extracted. \\ % new
+GPS point & A geographical position (latitude and longitude) with an associated timestamp. \\
+Representative & The subtrajectory that represents a cluster and is drawn on the map. It is the first subtrajectory assigned to the cluster and does not change when other subtrajectories join. \\
+Route & The path a vehicle follows through the road network between two areas. \\
+Sampling interval & The time between consecutive GPS points. \\
+Segment & The straight line connecting two consecutive points in a trajectory. \\
+Start area and end area & The two rectangular areas, $A$ and $B$, selected by the user. A search finds the movement from the start area to the end area. \\ % new
+Subtrajectory & A consecutive portion of a trajectory. \\
+Time window & The time of day at which a vehicle must leave the start area, for example 07:00 to 09:00, applied to every day in the date range. \\ % new
+Trajectory & A chronologically ordered sequence of GPS points representing the recorded movement of a vehicle. \\
+Trajectory count & The number of distinct trajectories in a cluster, shown for each route. A trajectory that passes several times is counted once. \\ % new
+Traversal & The subtrajectory between the moment a trajectory leaves the start area and the moment it next enters the end area. One trajectory can contain several traversals. \\
+\bottomrule
+\end{longtable}
 
-    \item[Trajectory]
-    A chronologically ordered sequence of GPS points
-    representing the recorded movement of a vehicle.
-
-    \item[Subtrajectory]
-    A consecutive portion of a trajectory.
-
-    \item[Traversal]
-    The subtrajectory between the moment a trajectory leaves the start
-    area and the moment it next enters the end area. One trajectory can
-    contain several traversals.
-
-    \item[Segment]
-    The straight line connecting two consecutive points
-    in a trajectory.
-
-    \item[Route]
-    The path a vehicle follows through the road network between two areas.
-
-    \item[Cluster]
-    A group of subtrajectories that the system considers to follow the
-    same route. Each cluster is shown on the map as one route, drawn
-    using its representative.
-
-    \item[Representative]
-    The subtrajectory that represents a cluster and is drawn on the map.
-    It is the first subtrajectory assigned to the cluster and does not
-    change when other subtrajectories join.
-
-    \item[Distance tolerance ($\varepsilon$)]
-    The maximum distance in metres by which a subtrajectory may deviate
-    from a cluster's representative and still join that cluster.
-
-    \item[Sampling interval]
-    The time between consecutive GPS points.
-
-    \item[Coverage gap]
-    An unusually long period between consecutive GPS
-    points during which movement is unknown.
-\end{description}
     
 
 \section{Use of artificial intelligence}
