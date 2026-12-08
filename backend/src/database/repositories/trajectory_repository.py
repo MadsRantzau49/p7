@@ -1,15 +1,13 @@
 from collections.abc import Generator, Iterator
 from contextlib import closing, contextmanager
-from datetime import date, datetime, time, timedelta
+from datetime import date, time
 from typing import Any, cast
-from zoneinfo import ZoneInfo
 
 from helpers.time_helper import to_utc_iso
 from models.bounding_box import BoundingBox
-from models.uniformed_trajectories import UniformedTrajectories, UniformedTrajectoryPoint, VehicleType
+from models.uniformed_trajectories import UniformedTrajectories
 from psycopg import Connection, sql
 from psycopg.rows import dict_row
-from psycopg.types.json import Jsonb
 from services.logging import Logging
 
 
@@ -17,152 +15,27 @@ class TrajectoryRepository(Logging):
     def __init__(self, connection: Connection):
         self.connection = connection
 
-    async def get_trajectories_from_db(
-        self,
-        city: str,
-        start_date: date | None,
-        end_date: date | None,
-        start_time: time | None,
-        end_time: time | None,
-        limit: int | None,
-    ) -> list[UniformedTrajectories]:
-        """Retrieve complete trajectories within the selected local date and time range."""
-        cursor = self.connection.cursor(row_factory=dict_row)
-
-        try:
-            conditions = [sql.SQL("t.city = %(city)s")]
-            values: dict[str, str | date | time | int | None] = {"city": city, "limit": limit}
-
-            if start_date is not None:
-                conditions.append(
-                    sql.SQL("t.trajectory_date >= (%(start_date)s::timestamp AT TIME ZONE z.time_zone)")
-                )
-                values["start_date"] = start_date
-
-            if end_date is not None:
-                conditions.append(
-                    sql.SQL("t.trajectory_date < (%(day_after_end)s::timestamp AT TIME ZONE z.time_zone)")
-                )
-                conditions.append(sql.SQL("l.local_end < %(day_after_end)s"))
-                values["day_after_end"] = end_date + timedelta(days=1)
-
-            if start_time is not None and end_time is not None and start_time > end_time:
-                # Overnight window, e.g. 23:50-02:00
-                conditions.append(
-                    sql.SQL(
-                        "((l.local_end::date = l.local_start::date"
-                        " AND (l.local_start::time >= %(start_time)s OR l.local_end::time <= %(end_time)s))"
-                        " OR (l.local_end::date = l.local_start::date + 1"
-                        " AND l.local_start::time >= %(start_time)s AND l.local_end::time <= %(end_time)s))"
-                    )
-                )
-                values["start_time"] = start_time
-                values["end_time"] = end_time
-
-            else:
-                # Normal window, e.g. 14:45-15:00
-                if start_time is not None or end_time is not None:
-                    conditions.append(sql.SQL("l.local_end::date = l.local_start::date"))
-
-                if start_time is not None:
-                    conditions.append(sql.SQL("l.local_start::time >= %(start_time)s"))
-                    values["start_time"] = start_time
-
-                if end_time is not None:
-                    conditions.append(sql.SQL("l.local_end::time <= %(end_time)s"))
-                    values["end_time"] = end_time
-
-            query = sql.SQL("""
-                            WITH z AS (SELECT time_zone
-                                       FROM cities
-                                       WHERE name = %(city)s)
-                            SELECT t.trajectory_id,
-                                   t.vehicle_id,
-                                   t.vehicle_type,
-                                   t.trajectory_date,
-                                   t.city,
-                                   t.points,
-                                   z.time_zone
-                            FROM uniformed_trajectories AS t
-                                     CROSS JOIN z
-                                     CROSS JOIN LATERAL (
-                                SELECT t.trajectory_date AT TIME ZONE z.time_zone AS local_start,
-                                    (t.points -> -1 ->> 'point_timestamp') ::timestamptz
-                                    AT TIME ZONE z.time_zone AS local_end
-                                ) AS l
-                            WHERE {conditions}
-                            ORDER BY t.trajectory_date, t.trajectory_id
-                            LIMIT %(limit)s
-                            """).format(conditions=sql.SQL(" AND ").join(conditions))
-
-            cursor.execute(query, values)
-            rows = cursor.fetchall()
-
-            if not rows:
-                return []
-
-            zone = ZoneInfo(rows[0]["time_zone"])
-
-            return [
-                UniformedTrajectories(
-                    trajectory_id=trajectory["trajectory_id"],
-                    vehicle_id=trajectory["vehicle_id"],
-                    vehicle_type=VehicleType(trajectory["vehicle_type"]),
-                    trajectory_date=trajectory["trajectory_date"].astimezone(zone),
-                    city=trajectory["city"],
-                    points=[
-                        UniformedTrajectoryPoint(
-                            longitude=point["longitude"],
-                            latitude=point["latitude"],
-                            point_timestamp=datetime.fromisoformat(point["point_timestamp"]).astimezone(zone),
-                        )
-                        for point in trajectory["points"]
-                    ],
-                )
-                for trajectory in rows
-            ]
-
-        except Exception as error:
-            print(f"Failed to get trajectories from database: {error}")
-            raise
-        finally:
-            cursor.close()
-
-    def insert_uniformed_trajectories(
-        self, dataset_id: int, trajectories: list[UniformedTrajectories]
-    ) -> list[int]:
-        """Insert cleaned trajectories and return their generated IDs in insertion order."""
+    def insert_trajectories(self, dataset_id: int, trajectories: list[UniformedTrajectories]) -> list[int]:
+        """Insert cleaned trajectories as MobilityDB trips and return their IDs in insertion order."""
         cursor = self.connection.cursor()
+
         try:
             values = []
             for trajectory in trajectories:
-                points = []
+                instants = []
 
                 for point in trajectory.points:
-                    points.append(
-                        {
-                            "longitude": point.longitude,
-                            "latitude": point.latitude,
-                            "point_timestamp": to_utc_iso(point.point_timestamp),
-                        }
+                    instants.append(
+                        f"POINT({point.longitude} {point.latitude})@{to_utc_iso(point.point_timestamp)}"
                     )
 
-                values.append(
-                    (
-                        dataset_id,
-                        trajectory.vehicle_id,
-                        trajectory.vehicle_type.value,
-                        trajectory.trajectory_date,
-                        trajectory.city,
-                        Jsonb(points),
-                    )
-                )
+                trip = "SRID=4326;[" + ", ".join(instants) + "]"
+                values.append((dataset_id, trajectory.vehicle_id, trajectory.vehicle_type.value, trip))
 
             cursor.executemany(
                 (
-                    "INSERT INTO uniformed_trajectories "
-                    "(dataset_id, vehicle_id, vehicle_type, trajectory_date, city, points) "
-                    "VALUES (%s, %s, %s, %s, %s, %s) "
+                    "INSERT INTO trajectories (dataset_id, vehicle_id, vehicle_type, trip) "
+                    "VALUES (%s, %s, %s, %s) "
                     "RETURNING trajectory_id"
                 ),
                 values,
@@ -176,32 +49,7 @@ class TrajectoryRepository(Logging):
 
             return trajectory_ids
         except Exception as error:
-            print(f"Failed to insert cleaned uniformed trajectories: {error}")
-            raise
-        finally:
-            cursor.close()
-
-    def insert_trips(self, trajectory_ids: list[int], trajectories: list[UniformedTrajectories]) -> None:
-        """Insert each cleaned trajectory into trips as a MobilityDB trip under its trajectory_id."""
-        cursor = self.connection.cursor()
-
-        try:
-            values = []
-            for trajectory_id, trajectory in zip(trajectory_ids, trajectories, strict=True):
-                instants = []
-
-                for point in trajectory.points:
-                    instants.append(
-                        f"POINT({point.longitude} {point.latitude})@{to_utc_iso(point.point_timestamp)}"
-                    )
-
-                trip = "SRID=4326;[" + ", ".join(instants) + "]"
-                values.append((trajectory_id, trip))
-
-            cursor.executemany("INSERT INTO trips (trajectory_id, trip) VALUES (%s, %s)", values)
-
-        except Exception as error:
-            print(f"Failed to insert trips: {error}")
+            print(f"Failed to insert trajectories: {error}")
             raise
         finally:
             cursor.close()
@@ -273,16 +121,16 @@ class TrajectoryRepository(Logging):
 
         query = sql.SQL("""
             WITH pieces AS (
-                SELECT trips.trajectory_id,
-                       trips.trip,
-                       uniformed.points,
+                SELECT trajectories.trajectory_id,
+                       trajectories.trip,
                        cities.time_zone,
-                       unnest(sequences(minusGeometry(trips.trip, ST_Union({area_a}, {area_b})))) AS piece
-                FROM trips
-                         JOIN uniformed_trajectories AS uniformed USING (trajectory_id)
-                         JOIN cities ON cities.name = uniformed.city
-                WHERE trips.trip && stbox({area_a}, {search_window})
-                  AND trips.trip && stbox({area_b}, {search_window}))
+                       unnest(sequences(minusGeometry(trajectories.trip,
+                                                      ST_Union({area_a}, {area_b})))) AS piece
+                FROM trajectories
+                         JOIN datasets USING (dataset_id)
+                         JOIN cities USING (city_id)
+                WHERE trajectories.trip && stbox({area_a}, {search_window})
+                  AND trajectories.trip && stbox({area_b}, {search_window}))
             SELECT trajectory_id,
                    time_zone,
                    startTimestamp(piece)   AS exit_a_time,
@@ -296,15 +144,15 @@ class TrajectoryRepository(Logging):
                    inner_points.point_timestamps
             FROM pieces
                      CROSS JOIN LATERAL (
-                SELECT COALESCE(array_agg((point ->> 'longitude')::float8 ORDER BY position),
+                SELECT COALESCE(array_agg(ST_X(getValue(instant)) ORDER BY getTimestamp(instant)),
                                 '{{}}') AS longitudes,
-                       COALESCE(array_agg((point ->> 'latitude')::float8 ORDER BY position),
+                       COALESCE(array_agg(ST_Y(getValue(instant)) ORDER BY getTimestamp(instant)),
                                 '{{}}') AS latitudes,
-                       COALESCE(array_agg((point ->> 'point_timestamp')::timestamptz ORDER BY position),
+                       COALESCE(array_agg(getTimestamp(instant) ORDER BY getTimestamp(instant)),
                                 '{{}}') AS point_timestamps
-                FROM jsonb_array_elements(pieces.points) WITH ORDINALITY AS elements(point, position)
-                WHERE (point ->> 'point_timestamp')::timestamptz > startTimestamp(piece)
-                  AND (point ->> 'point_timestamp')::timestamptz < endTimestamp(piece)
+                FROM unnest(instants(piece)) AS instant
+                WHERE getTimestamp(instant) > startTimestamp(piece)
+                  AND getTimestamp(instant) < endTimestamp(piece)
                 ) AS inner_points
             WHERE startTimestamp(piece) > startTimestamp(trip)
               AND endTimestamp(piece) < endTimestamp(trip)

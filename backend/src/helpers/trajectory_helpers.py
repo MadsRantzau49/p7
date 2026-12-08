@@ -28,7 +28,6 @@ def convert_porto_trajectory(porto_trajectory: PortoTrajectory) -> UniformedTraj
     return UniformedTrajectories(
         vehicle_id=str(porto_trajectory.taxi_id),
         vehicle_type=VehicleType.TAXI,
-        trajectory_date=start_time,
         points=points,
         city="Porto",
     )
@@ -54,7 +53,6 @@ def convert_beijing_trajectory(beijing_trajectory: BeijingTrajectory) -> Uniform
     return UniformedTrajectories(
         vehicle_id=str(beijing_trajectory.taxi_id),
         vehicle_type=VehicleType.TAXI,
-        trajectory_date=points[0].point_timestamp,
         city="Beijing",
         points=points,
     )
