@@ -412,41 +412,41 @@ The system counts the number of distinct original trajectory IDs in each cluster
 The representative routes are still stored as $(x,y)$ coordinates in metres. Before returning them to the frontend, we apply the inverse of the same Transverse Mercator projection used in \autoref{subsec:polyline_design}, which converts the positions back to longitude and latitude. The frontend can then display the representative routes and their distinct trajectory counts on the interactive map, as required by \ref{req:F12} and \ref{req:F13}.
 \clearpage
 
-\section{User Interface} \label{sec:UI}
-The user interface is designed to support the analytical needs identified in \autoref{sec:user-needs}. As discussed in the problem analysis, users need to identify common and alternative routes between two geographical areas, examine how frequently these routes are used, and be able to examine how the route choices differ across time periods.
+\section{User interface} \label{sec:UI}
+The user interface is designed to support the analytical needs identified in \autoref{sec:user-needs}. As discussed in the problem analysis, users need to identify common and alternative routes between two geographical areas, examine how frequently these routes are used, and examine how route choices differ across time periods.
 
-To support these needs, the interface provides an interactive map where users can define search criteria and explore the resulting route alternatives. The user interface supports \hyperref[req:F4]{F4}, \hyperref[req:F8]{F8}, and \hyperref[req:F12]{F12}.
+To support these needs, the interface provides an interactive map where users can define search criteria and explore the resulting route alternatives. The user interface supports \ref{req:F4}, \ref{req:F8} and \ref{req:F12}.
 
 \subsection{Interface interactions}
 The interface supports the five user tasks identified in
-\autoref{subsec:user-tasks1}. The interactions below describe how analysts specify a search, explore the resulting routes and their traversal counts, and compare results across searches.
+\autoref{subsec:user-tasks1}. The interactions below describe how analysts specify a search, explore the resulting routes and their trajectory counts, and compare results across searches.
 
 \begin{enumerate}
-    \item \textbf{Select geographical areas:} Select two points on the map to generate bounding boxes for the start and end areas. This allows the analysts to investigate routes between two selected areas without manually entering geographic coordinates.
+    \item \textbf{Select geographical areas:} For each of the start and end areas, select two opposite corners on the map. This allows the analysts to investigate routes between two selected areas without manually entering geographic coordinates.
 
-    \item \textbf{Select a time period:} Optionally specify a date range and restrict the search to certain hours of each day. For example, users may examine routes between May 1 and May 30, but only those starting between 15:00 and 17:00. This supports the need to examine route choices during different time periods.
+    \item \textbf{Select a time period:} Optionally specify a date range and a time window. For example, users may examine routes between the 1st and 31st of July 2013, but only for vehicles leaving the start area between 15:00 and 17:00. This supports the need to examine route choices during different time periods.
+
+    \item \textbf{Adjust route similarity:} Select one of three predefined similarity levels, corresponding to distance tolerances of 50, 100 and 200\,m, or specify a custom distance in metres, following progressive disclosure~\cite{lidwell2010universal}. This allows users to control how closely subtrajectories must resemble one another to be grouped together during clustering.
 
     \item \textbf{Find routes:} Submit the selected criteria to identify the routes observed between the selected areas.
 
-    \item \textbf{Explore route alternatives:} View the identified routes and their corresponding traversal counts on a map, with distinct colours representing different route alternatives. This allows users to visually compare the routes and examine how frequently they have been used.
+    \item \textbf{Explore route alternatives:} View the identified routes and their trajectory counts on a map, with distinct colours representing different route alternatives. This allows users to visually compare the routes and examine how frequently they have been used.
 
-    \item \textbf{Control minimum size of cluster to display: } A slider allows the user to select minimum amount of subtrajectories a cluster must contain before it is draw on the map.
+    \item \textbf{Control minimum size of cluster to display:} A slider sets the minimum number of distinct trajectories a route must contain before it is drawn on the map.
 
     \item \textbf{Open a cluster:} Select one route to reveal the individual subtrajectories grouped into it. This lets users inspect the spread behind a clustered route. 
 
-    \item \textbf{Compare search results:} Perform multiple route search while retaining the results of previous searches. This allows the users to compare routes and their traversal counts across different, similiarties, date ranges and time of day. 
-
-    \item \textbf{Adjust route similarity:} Select a predefined similarity level or specify a custom distance in metres, following progressive disclosure \cite{lidwell2010universal}. This allows users to control how closely subtrajectories must resemble one another to be grouped together during clustering.
+    \item \textbf{Compare search results:} Perform multiple route searches while retaining the results of previous searches. This allows the users to compare routes and their trajectory counts across different distance tolerances, date ranges and time windows. 
 
 \end{enumerate}
-\subsection{Lo-Fi sketches}
-Figure~\ref{fig:lofi-route-search} presents a low-fidelity sketch of the proposed interface. The layout is divided into three main components: a search panel postioned on the left, an interactive map in the centre and a route overview on the right after a search.
+\subsection{Lo-fi sketches}
+\autoref{fig:lofi-route-search} presents a low-fidelity sketch of the proposed interface. The layout is divided into three main components: a search panel positioned on the left, an interactive map in the centre and, after a search, a route overview on the right.
 
-The search panel is divided into three steps: \textit{Where?}, \textit{When?} and \textit{Route grouping}. These allow the user to specify the geographical areas, date range and time window, and the grouping distance used to determine the similarity between subtrajectories. The route grouping setting provides three predefined similiarty levels, allowing users to adjust the grouping distance without requiring and extensive understanding of the underlying clustering algorithm. Futhermore, the useres can specify a custom grouping distance in metres. This provides greater control over the clustering process according to the users analytical needs.
+The search panel is divided into three steps: \textit{Where?}, \textit{When?} and \textit{Route preferences}. These allow the user to specify the geographical areas, the date range and time window, and the distance tolerance that determines how similar subtrajectories must be to be grouped together. The route preferences step provides three predefined similarity levels, so users can adjust the distance tolerance without an extensive understanding of the underlying clustering algorithm. Furthermore, users can specify a custom distance tolerance in metres, which provides greater control over the clustering process according to the users' analytical needs.
 
-The geographical areas are selected directly on the map rather than through coordinate inputs. Each area is defined by selecting two opposite corners of a bounding box, providing the user with control over its size and boundaries. 
+The geographical areas are selected directly on the map rather than through coordinate inputs. Each area is defined by selecting two opposite corners of a bounding box, providing the user with control over its size and boundaries.
 
-The map occupies the largest part of the interface, as displaying and comparing route alternatives is the primary purpose of the application. Each identified route is represented by a different colour, and each route visualised is the representative route for a cluster. The thickness of each route is determined by its traversal count, meaning the route with the most traversal is more thick and the route with the least. This provides the user with an additional visual indication of how frequently each route is used.
+The map occupies the largest part of the interface, as displaying and comparing route alternatives is the primary purpose of the application. Each identified route is drawn in a different colour, using the representative of its cluster. The thickness of each route is determined by its trajectory count, so the route taken by the most trajectories is drawn thickest and the route taken by the fewest is drawn thinnest. This provides the user with an additional visual indication of how frequently each route is used.
 
 \begin{figure}[H]
     \centering
@@ -455,7 +455,7 @@ The map occupies the largest part of the interface, as displaying and comparing 
     \label{fig:lofi-route-search}
 \end{figure}
 
-After each search, the user will be presented with an route overview of the identified routes and their visualised on the map. To prevent the map from becoming cluttered with routes represented by only a few subtrajectories, the user will be able to specify a minimum number of subtrajectories that a route must contain to be displayed. The default threshold is set to five, ensuring that only routes traversed at least five times are initially visualised on the map, without requiring any manual filtering by the user. This minimum number filter is applied across all searches done by the user rather than individually to each search. Furthermore, the user will able to control which routes a visible on the map, by selecting or deselecting them in the overview component as shown in \autoref{fig:frontend-after-first-search}
+After each search, the identified routes are drawn on the map and listed in a route overview. To prevent the map from becoming cluttered with routes taken by only a few trajectories, the route overview contains a filter for the minimum number of distinct trajectories a route must contain to be displayed. The default minimum is five, so only routes taken by at least five trajectories are initially drawn, without requiring any manual filtering by the user. The filter applies to all searches rather than to each search separately. Furthermore, the user can control which routes are visible on the map by selecting or deselecting them in the route overview, as shown in \autoref{fig:frontend-after-first-search}.
 
 \begin{figure}[H]
     \centering
@@ -464,13 +464,11 @@ After each search, the user will be presented with an route overview of the iden
     \label{fig:frontend-after-first-search}
 \end{figure}
 
-The route overview will display both the number of subtrajectories associated with each route and the percentage of the total subtrajectories within the search that the route represents. This allows the user to identify the mostly used routes and compare their relative popularity while maintaining a readable map.
+The route overview displays both the number of distinct trajectories that took each route and the percentage of all trajectories in the search that this represents. This allows the user to identify the most used routes and compare their relative popularity while maintaining a readable map.
 
-As mentioned in the user tasks, the user will be able to compare the results of multiple searches. To facilitate this comparison, the user will be able to modify the date range, time window and the similiarty threshold used for clustering subtrajectories while keeping the same selected geographical areas. 
+As described in task~\ref{task:T5}, the user can compare the results of multiple searches. To facilitate this comparison, the user can change the date range, time window and distance tolerance while keeping the same geographical areas. 
 
-The results of previous searches will remain available, with the identified routes grouped according to their associated search parameters. Each search will be assigned a distinct colour scheme, with individual routes represented by different shades of the assigned colour. This allows the user to distinguish between search results and compare 
-route alternatives, as illustrated in 
-\autoref{fig:frontend-after-compare}.
+The results of previous searches remain available, with the identified routes grouped according to their search parameters. Each search is assigned a distinct colour scheme, with individual routes represented by different shades of the assigned colour. This allows the user to distinguish between search results and compare route alternatives, as illustrated in \autoref{fig:frontend-after-compare}.
 
 \begin{figure}[H]
     \centering
@@ -488,51 +486,52 @@ route alternatives, as illustrated in
 %To examine how route choices differ across time periods, the user can also adjust the date range or time before searching for routes. Similarly, the user can change the geographical areas and the similarity settings to explore different routes or levels of similarity. This supports repeated analysis of historical route patterns without requiring users to inspect trajectories individually. 
 
 \section{Deployment}
-The system is designed to be deployed as a separate installation for each organisation, hosted on their own server. Every dataset requires its own conversion and cleaning configuration before it can be used, so each installation is tied to the dataset of a single organisation. A shared service hosting several organisations would addtionally require user management and access control, which neither contributes the the analytical tasks the system supports. With a separate installation, all the analysts within an organisation use the same installation and have acccess to the same data, and the server can be sized according to the organisation's dataset, as the memory required by the index depends on the size of the dataset itself, as discussed in \autoref{subsec:database}.
+The system is designed to be deployed as a separate installation for each organisation, hosted on its own server. Every dataset requires its own conversion and cleaning configuration before it can be used, so each installation is tied to the dataset of a single organisation. A shared service hosting several organisations would additionally require user management and access control, neither of which contributes to the analytical tasks the system supports. With a separate installation, all the analysts within an organisation use the same installation and have access to the same data, and the server can be sized according to the organisation's dataset, since the memory required by the index depends on the size of the dataset, as discussed in \autoref{subsec:database}.
 
-Before deployment, the organisation provides its dataset to the system developers. The developers creates a preprocessing script that converts the dataset into the uniform representation required by the system, along with a cleaning configuration made specially for the dataset. The data is then preprocessed, cleaned, and stored in a PostgreSQL database. Finally, The database is then exported and delivered together with the installation.
+Before deployment, the organisation provides its dataset to the system developers. The developers create a preprocessing script that converts the dataset into the uniform representation required by the system, along with a cleaning configuration made specifically for the dataset. The data is then preprocessed, cleaned and stored in a PostgreSQL database. Finally, the database is exported and delivered together with the installation.
 
 The deployment consists of three Docker containers, one each for the frontend, backend and database, defined in a Docker Compose file. The database container runs PostgreSQL bundled with PostGIS and MobilityDB. The first run of the system loads the delivered database export into a persistent volume, so data is not lost if the containers are updated. The backend container runs the backend API described in \autoref{sec:architecture}. The frontend container serves the systems' frontend and forwards API requests to the backend.
 
-\section{Design for Quality}\label{sec:design-quality}
-The previous sections made design decisions stage by stage. This section collects them by the quality attributes in \autoref{sec:qos}, in the same order. For each attribute, it gives the design decisions that support its non-functional requirements and how they are verified. The section ends with an overview of how every requirement is verified, which leads into \autoref{cha: Testing} and \autoref{cha:Experiments}.
+\section{Design for quality}\label{sec:design-quality}
+The previous sections made design decisions stage by stage. This section collects them by the quality attributes in \autoref{sec:qos}, in the same order. For each attribute, it gives the design decisions that support its non-functional requirements and how they are verified. The section ends with an overview of how every requirement is verified.
 
 \subsection{Correctness}\label{subsec:design-correctness}
-Correctness covers \ref{req:NF3}, \ref{req:NF4} and \ref{req:NF6}. Cleaning is rule-based, and each rule reports the number of points it removes. The points of discarded trajectories are counted as well, so the report accounts for every point that is not stored, as required by \ref{req:NF4} (\autoref{sec:preprocessing}).
+Correctness covers \ref{req:NF3}, \ref{req:NF4} and \ref{req:NF6}. As described in \autoref{sec:preprocessing}, cleaning is rule-based, and each rule reports the number of points it removes. The points of discarded trajectories are counted as well, so the report accounts for every point removed during cleaning, as required by \ref{req:NF4}.
 
-Extraction cuts each trajectory where the moving point crosses the edge of an area, so trajectories that follow the same path are cut at the same positions. A search with overlapping areas is rejected, since a vehicle could then enter $B$ before it leaves $A$ (\autoref{subsec:retrieval}). Together with the selection of the last exit from $A$ and the first entry into $B$, this defines which subtrajectories a search must return, as required by \ref{req:NF3}.
+Extraction cuts each trajectory where the moving point crosses the edge of an area, so trajectories that follow the same path are cut at the same positions. A search with overlapping areas is rejected, since a vehicle could then enter $B$ before it leaves $A$, as explained in \autoref{subsec:retrieval}. Together with the selection of the last exit from $A$ and the first entry into $B$, this defines which subtrajectories a search must return, as required by \ref{req:NF3}.
 
-Repeatability (\ref{req:NF6}) is supported by a fixed processing order. Ties in the popularity order are broken by trajectory identifier and timestamps, and finally by input order (\autoref{subsec:popularity_sort_design}). Since the leader algorithm depends on this order, identical ordered inputs and parameters give identical clusters. The Fr\'echet decision is exact for the interpolated paths (\autoref{subsec:frechet_design}), so every accepted member is within $\varepsilon$ of its leader.
+Repeatability, required by \ref{req:NF6}, is supported by a fixed processing order. As described in \autoref{subsec:popularity_sort_design}, ties in the popularity order are broken by trajectory identifier and timestamps, and finally by input order. Since the leader algorithm depends on this order, identical ordered inputs and parameters give identical clusters. The Fr\'echet decision described in \autoref{subsec:frechet_design} is exact for the interpolated paths, so every accepted member is within $\varepsilon$ of its representative.
 
 Since an error in any of these stages produces plausible routes and counts rather than a visible failure, each stage is verified by tests that compare its output with known expected results. Retrieval and extraction are tested against a reference dataset whose expected subtrajectories are known in advance. The required tests are listed in pipeline order in \autoref{sec:testRequired}.
 
 \subsection{Response time}\label{subsec:design-response-time}
-Response time (\ref{req:NF1}) covers the whole search, from retrieval to the displayed overview. The GiST index narrows retrieval to candidate trajectories without examining every trajectory (\autoref{subsec:database}). Indexing whole trajectories rather than segments was chosen to limit storage, at the cost of more false positives (\autoref{sec:chal_retrieval}). Extraction runs inside the database, so only the sections between the two areas are sent to the backend (\autoref{subsec:retrieval}). With lazy loading, the initial search returns only the representative routes and their counts, and the subtrajectories of a cluster are retrieved only when the analyst opens it (\autoref{subsec:communication-web-architecture}).
+Response time, covered by \ref{req:NF1}, includes the whole search, from retrieval to the displayed overview. The GiST index described in \autoref{subsec:database} narrows retrieval to candidate trajectories without examining every trajectory. As discussed in \autoref{sec:chal_retrieval}, we chose to index whole trajectories rather than segments to limit storage, at the cost of more false positives. Extraction runs inside the database, so only the sections between the two areas are sent to the backend. With the lazy loading described in \autoref{subsec:communication-web-architecture}, the initial search returns only the representative routes and their counts, and the subtrajectories of a cluster are retrieved only when the analyst opens it.
 
 \ref{req:NF1} is evaluated by timing the predefined searches in the browser, from submission until the routes and their counts are displayed, and by recording the time of each stage from the backend log. The procedure is described in \autoref{subsec:benchmark-samples}.
 
 \subsection{Scalability}\label{subsec:design-scalability}
-Scalability (\ref{req:NF2}) concerns the growth of clustering time. The leader algorithm compares each subtrajectory with the cluster leaders rather than with every other subtrajectory (\autoref{subsec:cluster_assignment_design}). The start-point grid, bounding-box and endpoint checks reject leaders that cannot match before a full comparison is made (\autoref{subsec:cluster_filters_design}). These checks do not change the resulting clusters but reduce the number of full comparisons. Each remaining comparison solves the Fr\'echet decision problem rather than computing the exact distance, which reduces the work without affecting the cluster assignment (\autoref{subsec:frechet_design}).
+Scalability, covered by \ref{req:NF2}, concerns the growth of clustering time. The leader algorithm described in \autoref{subsec:cluster_assignment_design} compares each subtrajectory with the representatives of the existing clusters rather than with every other subtrajectory. The start-point grid, bounding-box and endpoint checks in \autoref{subsec:cluster_filters_design} reject representatives that cannot match before a full comparison is made. These checks do not change the resulting clusters but reduce the number of full comparisons. Each remaining comparison solves the Fr\'echet decision problem rather than computing the exact distance, which reduces the work without affecting the cluster assignment.
 
 \ref{req:NF2} is verified by measuring the median clustering time $T(n)$ for increasing input sizes $n$ and checking that $T(2n)/T(n) < 4$ for every doubling. The procedure is described in \autoref{subsec:benchmark-samples}.
 
+
 \subsection{Usability}\label{subsec:design-usability}
-The interface in \autoref{sec:UI} is designed around the user tasks. The \textit{Where?} and \textit{When?} steps of the search panel cover \ref{task:T1} and \ref{task:T2}, the map shows the route alternatives and their counts (\ref{task:T3}, \ref{task:T4}), and the results of previous searches are kept on the frontend so that searches can be compared (\ref{task:T5}). Several decisions follow the heuristics in \autoref{tab:heuristics}:
+The interface in \autoref{sec:UI} is designed around the user tasks. The \textit{Where?} and \textit{When?} steps of the search panel cover tasks \ref{task:T1} and \ref{task:T2}, the map shows the route alternatives and their counts, as in tasks \ref{task:T3} and \ref{task:T4}, and the results of previous searches are kept on the frontend so that searches can be compared, as in task~\ref{task:T5}. Several decisions follow the heuristics in \autoref{tab:heuristics}:
 \begin{itemize}
-    \item \textbf{H1:} The health endpoint informs the analyst when the backend or the database is unavailable (\autoref{subsec:communication-web-architecture}).
+    \item \textbf{H1:} The health endpoint described in \autoref{subsec:communication-web-architecture} informs the analyst when the backend or the database is unavailable.
     \item \textbf{H2:} The analyst selects the start and end areas directly on the map rather than entering geographical coordinates.
-    \item \textbf{H7:} Predefined similarity levels serve novice users, while a custom distance in metres serves experienced users.
-    \item \textbf{H8:} The minimum cluster size lets the analyst hide small clusters, so that the map shows only the routes of interest.
+    \item \textbf{H7:} Predefined similarity levels serve novice users, while a custom distance tolerance in metres serves experienced users.
+    \item \textbf{H8:} The minimum number of trajectories per route lets the analyst hide small clusters, so that the map shows only the routes of interest.
 \end{itemize}
 
-\hyperref[req:NF7]{NF7} is verified by a heuristic evaluation of the implemented interface, in which each problem found is rated on the severity scale in \autoref{tab:he-severity}. The procedure is described in \autoref{subsec:usability-method}.
+\ref{req:NF7} is verified by a heuristic evaluation of the implemented interface, in which each problem found is rated on the severity scale in \autoref{tab:he-severity}. The procedure is described in \autoref{subsec:usability-method}.
 
 \subsection{Maintainability and testability}\label{subsec:design-maintainability}
-The three-layer architecture and the use of dependency injection discussed in \autoref{sec:architecture} allow each stage to be tested in isolation. Cleaning operates on the unified trajectory representation and can therefore be tested directly on prepared inputs. For the stages that process query results, the Data Access Layer is
+The three-layer architecture and the use of dependency injection discussed in \autoref{sec:architecture} allow each stage to be tested in isolation. Cleaning operates on the uniform trajectory representation and can therefore be tested directly on prepared inputs. For the stages that process query results, the Data Access Layer is
 substituted with a mock object that returns prepared subtrajectories, so that the filtering on local dates and the grouping can be tested with known inputs and expected outputs. In both cases, a failing test points directly to the stage in question. However, retrieval and extraction are performed in a single query executed by
 MobilityDB inside the database and are therefore bypassed when the database is mocked. Instead, they are tested by running the query against a real PostgreSQL database with MobilityDB.
 
-To detect errors when they are introduced, all changes are automatically verified through a Continuous Integration pipeline in GitHub Actions, which runs on every push and pull request. The pipeline first performs static checks of the backend, such as linting and format checking with Ruff to keep a consistent style across the group, type checking with Pyright to catch mismatches between the layers, and detection of unused code with Vulture, which is reported as a warning. Then it runs the unit and integration tests with pytest against a PostgreSQL database with MobilityDB. A failing check or test causes the pipeline to fail, so a regression in any stage is detected before it reaches the main branch. Together, the isolation of stages and the pipeline satisfy \hyperref[req:NF5]{NF5}.
+To detect errors when they are introduced, all changes are automatically verified through a Continuous Integration pipeline in GitHub Actions, which runs on every push and pull request. The pipeline first performs static checks of the backend, such as linting and format checking with Ruff to keep a consistent style across the group, type checking with Pyright to catch mismatches between the layers, and detection of unused code with Vulture, which is reported as a warning. Then it runs the unit and integration tests with pytest against a PostgreSQL database with MobilityDB. A failing check or test causes the pipeline to fail, so a regression in any stage is detected before it reaches the main branch. Together, the isolation of stages and the pipeline satisfy \ref{req:NF5}.
 
 \subsection{Verification overview}\label{subsec:verification-overview}
 Each requirement is verified in one of five ways, summarised in \autoref{tab:verification}.
@@ -547,7 +546,7 @@ Automated test & \ref{req:F1}--\ref{req:F4}, \ref{req:F6}--\ref{req:F11}, \ref{r
 \hline
 Continuous integration & \ref{req:NF5} \\
 \hline
-Measurement & \ref{req:NF1}, \ref{req:NF2}, and the \ref{req:NF4} counts \\
+Measurement & \ref{req:NF1}, \ref{req:NF2} and the \ref{req:NF4} counts \\
 \hline
 Evaluation & \ref{req:F12}, \ref{req:NF7} \\
 \hline
