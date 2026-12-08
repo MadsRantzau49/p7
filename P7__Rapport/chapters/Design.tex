@@ -2,7 +2,7 @@
 This chapter presents the design decisions made for the system, based on the findings from \autoref{cha: Problem Analysis}. It covers the system's architecture, data representation, preprocessing, database design, subtrajectory retrieval, clustering, user interface and deployment, and ends by showing how these decisions together address the quality attributes from \autoref{sec:qos}.
 
 \section{System architecture} \label{sec:architecture}
-The system consists of a web frontend, a multi-layered backend, and a PostgreSQL database with MobilityDB. The frontend allows users to define a start area and an end area, with optional date and time ranges to restrict searches. When requested, the backend retrieves trajectories that intersect both areas and extracts the subtrajectories between them. Similar subtrajectories are then grouped into clusters, and each cluster has a representative. The clusters are returned to the frontend and drawn on an interactive map using their representatives. 
+The system consists of a web frontend, a multi-layered backend, and a PostgreSQL database with MobilityDB. The frontend allows users to define a start area and an end area, with an optional date and time window to restrict searches. When requested, the backend retrieves trajectories that intersect both areas and extracts the subtrajectories between them. Similar subtrajectories are then grouped into clusters, and each cluster has a representative. The clusters are returned to the frontend and drawn on an interactive map using their representatives. 
 
 Before trajectories can be searched, the datasets undergo preprocessing, during which they are converted into a common trajectory schema, cleaned, and stored in the database. 
 
@@ -154,13 +154,14 @@ The uniform trajectories are stored in the \texttt{uniformed\_trajectories} tabl
     \label{fig:DBDiagram-Uniformed}
 \end{figure}
 
-The cleaned points are stored in \texttt{uniformed_\allowbreak trajectories} as one \texttt{JSONB} array per trajectory, and the extraction reads the points of each subtrajectory from this copy. MobilityDB normalises the moving point in \texttt{trips} by removing points that lie on a straight line at constant speed~\cite{mobilitydbManual}, but since such points can be recovered by interpolation, reading the points from either table gives the same clusters. Storing the list of points as one row value means that a trajectory can be read from one row and converted directly into a list of \texttt{UniformedTrajectoryPoint} objects. \texttt{JSONB} was chosen over \texttt{JSON} because PostgreSQL stores \texttt{JSON} as plain text that must be parsed every time it is processed, whereas \texttt{JSONB} is parsed once when it is inserted~\cite{postgresJson}. Since \texttt{JSONB} points cannot be spatially indexed or queried spatially. Each cleaned trajectory is therefore also stored in a separate table called \texttt{trips}, as a \texttt{tgeompoint}, a data type available through MobilityDB~\cite{zimanyi-mobilitydb}. Each trajectory is stored as a single tgeompoint value that represents the vehicle’s movement as a sequence of timestamped positions.  It gives the position of the vehicle at any time by using linear interpolation \cite{zimanyi-mobilitydb}. Including the segments between two GPS points, as specified in \ref{req:F6}, allows the system to identify trajectories that pass through an area even when no GPS points were recorded inside the specified area.
+\subsection{Spatial indexing}
+The cleaned points are stored in \texttt{uniformed\_\allowbreak trajectories} as one \texttt{JSONB} array per trajectory. Storing the list of points as one row value means that a trajectory can be read from one row and converted directly into a list of \texttt{UniformedTrajectoryPoint} objects. \texttt{JSONB} was chosen over \texttt{JSON} because PostgreSQL stores \texttt{JSON} as plain text that must be parsed every time it is processed, whereas \texttt{JSONB} is parsed once when it is inserted~\cite{postgresJson}. Since the points in a \texttt{JSONB} array cannot be used by a spatial index or in spatial queries, each cleaned trajectory is also stored in a separate table, \texttt{trips}, as a single \texttt{tgeompoint}. This MobilityDB data type represents the vehicle's movement as a sequence of timestamped positions and gives its position at any time by linear interpolation~\cite{zimanyi-mobilitydb}. Including the segments between two GPS points, as specified in \ref{req:F6}, allows the system to identify trajectories that pass through an area even when no GPS points were recorded inside the specified area.
 
-The \texttt{trips} table contains one row for each trajectory in \texttt{uniformed\_trajectories}. Its primary key, \texttt{trajectory\_id}, also serves as a foreign key which references the primary key of the corresponding trajectory in the \texttt{uniformed\_trajectories} table. During cleaning, each trip row and its corresponding cleaned trajectory are inserted in the same database transaction, to ensure atomicity. The flow from raw dataset to insertion into the database is shown in \autoref{sec:rawdatasettodb}.
+The \texttt{trips} table contains one row for each trajectory in \texttt{uniformed\_trajectories}. Its primary key, \texttt{trajectory\_id}, also serves as a foreign key that references the primary key of the corresponding trajectory in the \texttt{uniformed\_trajectories} table. During cleaning, each trip row and its corresponding cleaned trajectory are inserted in the same database transaction, to ensure atomicity. The flow from raw dataset to insertion into the database is shown in \autoref{sec:rawdatasettodb}.
 
 The \texttt{trip} column of the \texttt{trips} table has a GiST index, which MobilityDB implements as an R-tree~\cite{mobilitydbManual}. The GiST index is used as it is the most versatile spatial index method~\cite{postgisIndexes}. Each leaf entry stores one trajectory's spatiotemporal bounding box (\texttt{stbox}), with bounds for longitude, latitude and time. As shown in \autoref{fig:gist-r-tree}, the root entries \textit{BR1} and \textit{BR2} each point to a leaf node and store a bounding box that encloses all trajectory boxes in that node. For example, \textit{BR1} spans 08:05 to 09:32, from the first timestamp of \textit{T1} to the last timestamp of \textit{T2}.
 
-During a search, each selected area is combined with the selected date range to form a space-time query box. A trajectory is a candidate only if its box overlaps both query boxes. If BR2 does not overlap at least one of them, the index can skip \textit{T3} and \textit{T4} without examining. Since a bounding box can overlap an area that the path never enters, these false positives are removed when the subtrajectories are extracted.
+During a search, each selected area is combined with the selected date range to form a space-time query box. A trajectory is a candidate only if its box overlaps both query boxes. If \textit{BR2} does not overlap at least one of them, the index can skip \textit{T3} and \textit{T4} without examining them. Since a bounding box can overlap an area that the path never enters, these false positives are removed when the subtrajectories are extracted.
 \begin{figure}[H]
     \centering
     \includesvg[width=1\linewidth, inkscapelatex=false]{Figuresv2/GiST-index-figure-v3.drawio.svg}
@@ -168,12 +169,12 @@ During a search, each selected area is combined with the selected date range to 
     \label{fig:gist-r-tree}
 \end{figure}
 
-As discussed in \autoref{sec:chal_retrieval}, a trajectory can be indexed as a whole with a single bounding box, or as individual segments with one bounding box per segment. Indexing segments gives tighter boxes and fewer false candidates, but for the full datasets the index would contain about 94 million entries and require about 19\,GB, against about 0.5\,GB for whole trajectories, which exceeds the 10.9\,GiB of memory of the server.
+As discussed in \autoref{sec:chal_retrieval}, a trajectory can be indexed as a whole with a single bounding box, or as individual segments with one bounding box per segment. Indexing segments gives tighter boxes and fewer false positives, but for the full datasets the index would contain about 94 million entries and require about 19\,GB, against about 0.5\,GB for whole trajectories, which exceeds the 10.9\,GiB of memory of the server.
 
 Efficient retrieval matters because \ref{req:NF1} applies to the whole query, including extraction and grouping, so time saved in retrieval is time available for the later stages.
 
 \subsection{Subtrajectory retrieval}\label{subsec:retrieval}
-Given a start area $A$, an end area $B$, a date range, and a time range, the system must return every part of a trajectory that goes from $A$ to $B$ within the specified temporal range. In accordance with \ref{req:F5}, this needs to be done without examining every trajectory and without missing relevant trajectories. The retrieval and extraction of subtrajectories is done in a single SQL query on the \texttt{trips} table, followed by a small post-processing step in the backend. Doing this in the database means the index and MobilityDB's functions can be used on the moving points, and only the subtrajectories themselves are sent to the backend, consisting of the two crossing points of each subtrajectory and the GPS points recorded between them. The problems highlighted in \autoref{sec:chal_subtrajectories} are addressed below.
+Given a start area $A$, an end area $B$, a date range and a time window, the system must return every part of a trajectory that goes from $A$ to $B$ within the specified temporal range. In accordance with \ref{req:F5}, this needs to be done without examining every trajectory and without missing relevant trajectories. The retrieval and extraction of subtrajectories are done in a single SQL query on the \texttt{trips} table, followed by a small post-processing step in the backend. Doing this in the database means the index and MobilityDB's functions can be used on the moving points, and only the subtrajectories themselves are sent to the backend, consisting of the two crossing points of each subtrajectory and the GPS points recorded between them. The problems highlighted in \autoref{sec:chal_subtrajectories} are addressed below.
 
 A subtrajectory is the part of a trajectory between an exit from $A$ at time $t_a$ and an entry into $B$ at time $t_b$, where $t_a < t_b$ and no other exit from $A$ or entry into $B$ occurs between them. A query with overlapping areas is rejected. If the areas overlap, a vehicle driving from $A$ to $B$ can enter $B$ before it leaves $A$, as shown in \autoref{fig:overlapping-areas}. Its exit from $A$ then comes after its entry into $B$, so $t_a < t_b$ does not hold. Rejecting such cases ensures that every traversal from $A$ to $B$ can be extracted. The query consists of four steps:
 
@@ -196,43 +197,41 @@ A subtrajectory is the part of a trajectory between an exit from $A$ at time $t_
     \label{fig:overlapping-areas}
 \end{figure}
 
-Timestamps are stored in UTC, while the dates selected in the date range are in the local time of the city, given by the time zone stored in the \texttt{cities} table. Since a local date does not line up with a UTC date, the time window used in the filter is one day wider than the date range on each side. Then, in the post-processing step, each subtrajectory's exit from $A$ is converted to local time, and it is only kept if it lies within the selected date range.
+Timestamps are stored in UTC, while the dates selected in the date range are in the local time of the city, given by the time zone stored in the \texttt{cities} table. Since a local date does not line up with a UTC date, the search window used in the filter is one day wider than the date range on each side. Then, in the post-processing step, each subtrajectory's exit from $A$ is converted to local time, and it is only kept if it lies within the selected date range.
 
-The retrieval process produces subtrajectories that represent routes from $A$ to $B$ within the specified date and time period. However, multiple subtrajectories may follow similar routes, making it difficult to identify different route alternatives and their frequencies. Therefore, similar subtrajectories must be clustered.
+The retrieval process produces subtrajectories from $A$ to $B$ within the selected date range and time window. However, multiple subtrajectories may follow the same route, making it difficult to identify different route alternatives and their frequencies. Therefore, similar subtrajectories must be clustered.
 
 
-\section{Clustering \& Similarity}\label{sec:clustering-design}
-The subtrajectory retrieval described in \autoref{subsec:retrieval} returns the subtrajectories taken by vehicles from area $A$ to area $B$. Many of these routes may follow the same route. Instead of displaying every subtrajectory separately, the system groups similar subtrajectories into clusters and displays one representative route for each cluster.
+\section{Clustering and similarity}\label{sec:clustering-design}
+The subtrajectory retrieval described in \autoref{subsec:retrieval} returns the subtrajectories taken by vehicles from area $A$ to area $B$. Many of these subtrajectories may follow the same route. Instead of displaying every subtrajectory separately, the system groups similar subtrajectories into clusters and draws each cluster on the map using its representative.
 
-The user specifies how much the subtrajectories may differ by choosing a non-negative distance tolerance $\varepsilon$ in metres. For example, with $\varepsilon=5$\,m, every member of a cluster must be able to follow its representative from start to end while staying within five metres of it. The comparison must preserve the order of movement, as required by \ref{req:F8} and \ref{req:F9}.
+The user specifies how much the subtrajectories may differ by choosing a non-negative distance tolerance $\varepsilon$ in metres, as required by \ref{req:F8}. For example, with $\varepsilon=5$\,m, every member of a cluster must be able to follow its representative from start to end while staying within five metres of it. The comparison must preserve the order of movement, as required by \ref{req:F9}.
 
-Clustering contributes to the time the analyst waits for an overview (\ref{req:NF1}). Its growth as more traversals are extracted is measured separately (\ref{req:NF2}). The design consists of four steps. The subtrajectories are first prepared for comparison by converting them to metres and building polylines. They are then ordered by popularity and assigned to clusters using the leader algorithm, with the continuous Fr\'echet distance introduced in \autoref{sec:trajectory_clustering} for deciding whether two subtrajectories match. Finally, each cluster is turned into a representative route.
+Clustering contributes to the time the analyst waits for an overview, which \ref{req:NF1} limits to 10 seconds, and \ref{req:NF2} concerns how this grows as more subtrajectories are extracted. The design consists of four steps. The subtrajectories are first prepared for comparison by converting them to metres and building polylines. They are then ordered by popularity and assigned to clusters using the leader algorithm, with the continuous Fr\'echet distance introduced in \autoref{sec:trajectory_clustering} for deciding whether two subtrajectories match. Finally, the representatives are converted back to longitude and latitude so that they can be drawn on the map.
 
 \subsection{Preparing subtrajectories for comparison}\label{subsec:prepare_design}\label{subsec:polyline_design}
-The GPS points returned by the database are given as longitude and latitude in degrees. Since the user specifies the distance tolerance in metres, the system must first convert the GPS points into $(x,y)$ coordinates measured in metres.
+The GPS points returned by the database are given as longitude and latitude in degrees. Since the distance tolerance is given in metres and the comparison measures distances between points and segments in a plane, the GPS points are first converted into $(x,y)$ coordinates in metres.
 
-We use the Transverse Mercator projection introduced in \autoref{sec:chal_comparing}. We place the centre of the projection near the average location of the extracted positions. This helps keep distances in metres accurate in the area being investigated. The latitude is averaged normally, while longitude is averaged as an angle. All subtrajectories use the same projection so that their positions can be compared. The projection is reversible, which is also a requirement of our design, since the resulting routes must be converted back to longitude and latitude before being displayed on the map. Other reversible projections exist, but Transverse Mercator was chosen for its suitability for local geographical areas.
+The Transverse Mercator projection introduced in \autoref{sec:chal_comparing} is used. The centre of the projection is placed near the average location of the extracted positions, which keeps distances in metres accurate in the area being investigated. The latitude is averaged normally, while longitude is averaged as an angle. All subtrajectories use the same projection so that their positions can be compared. The projection must also be reversible, since the representatives are converted back to longitude and latitude before being displayed on the map. Other reversible projections exist, but Transverse Mercator was chosen because it is accurate over small areas, such as city, when centred on them.
 
 \subsubsection{Building polylines}\label{subsec:build_polylines_design}
 A subtrajectory consists of a sequence of GPS points. To compare the entire path, rather than only the recorded positions, we connect each pair of neighbouring points with a straight line. The result is called a polyline~\cite{pfoser2000Indexing,zheng2015trajectory}. This uses the same idea of linear interpolation as in \autoref{subsec:retrieval}.
 
-\autoref{fig:clustering_polylines} shows two subtrajectories that follow parallel routes but contain different numbers of GPS points. Joining the GPS points makes it possible to compare the paths even though their observations are recorded at different locations. The lines are an approximation of the movement between observations, not exact recordings of the trajectories actually driven.
+\autoref{fig:clustering_polylines} shows two subtrajectories that follow parallel routes but contain different numbers of GPS points. Joining the GPS points makes it possible to compare the paths even though their GPS points are recorded at different locations. The lines are an approximation of the movement between GPS points, not exact recordings of the trajectories actually driven.
 
 \begin{figure}[H]
     \centering
     \includesvg[width=0.5\linewidth, inkscapelatex=false]{Figuresv2/Diagramv1.drawio.svg}
-    \caption{Two subtrajectories represented as polylines. Both paths are 20 metres long, although $P$ has two segments and $Q$ has one. Dots represent GPS points and lines movement between GPS points}
+    \caption{Two subtrajectories represented as polylines. Both paths are 20 metres long, although $P$ has two segments and $Q$ has one. Dots represent GPS points and lines movement between GPS points.}
     \label{fig:clustering_polylines}
 \end{figure}
 
-A subtrajectory must have at least two points, and the collection must contain at least one segment with a positive length.
+\subsection{Ordering by popularity}\label{subsec:ordering_design}\label{subsec:popularity_design}\label{subsec:popularity_sort_design}
+The leader algorithm uses the first subtrajectory in a cluster as its representative. If the subtrajectories are processed in the order returned by the subtrajectory retrieval, an unusual subtrajectory may become a representative before one that follows a commonly used route. A popularity-based ordering is therefore used, so that subtrajectories on commonly used routes can become representatives first.
 
-\subsection{Ordering by popularity}\label{subsec:ordering_design}\label{subsec:popularity_design}
-The leader algorithm uses the first subtrajectory in a cluster as its representative. If the subtrajectories are processed in the order returned by the database, an unusual path may become a representative before a commonly travelled one. We therefore designed a popularity based ordering to give commonly travelled routes the opportunity to become representatives first.
+A grid of equally sized square cells is placed over the $(x,y)$ coordinates of all subtrajectories returned by the query. The grid is called global because it considers all the extracted subtrajectories together, not just one cluster or the whole stored dataset. The width of each cell equals the distance tolerance $\varepsilon$. For example, a tolerance of five metres gives cells measuring five by five metres. To limit the work, the cell width is increased if the grid would require more than six million cell visits, and popularity ordering is skipped if wider cells do not reduce the work enough. This only affects the order in which subtrajectories are processed, since matching always uses $\varepsilon$. If the tolerance is zero, popularity ordering is skipped, since a grid cannot have cells of zero width.
 
-We place a grid of equally sized squares over the $(x,y)$ coordinates of all subtrajectories returned by the query. The grid is called global because it considers all the extracted subtrajectories together, not just one cluster or the whole stored dataset. We use the user's tolerance as the width of each square. For example, a tolerance of five metres gives squares measuring five by five metres. If the tolerance is zero, popularity ordering is skipped because a grid cannot have zero-width squares.
-
-Each square is assigned a column and a row. A point belongs to the cell obtained by dividing its coordinates by the cell width $w$ and rounding down:
+Each cell is assigned a column and a row. A point belongs to the cell obtained by dividing its coordinates by the cell width $w$ and rounding down:
 \[
     \operatorname{cell}(x,y)=\left(\left\lfloor\frac{x}{w}\right\rfloor,\left\lfloor\frac{y}{w}\right\rfloor\right).
 \]
@@ -241,47 +240,31 @@ For example, the point $(11,1)$ belongs to column 2 and row 0 when $w=5$ metres.
 \begin{figure}[H]
     \centering
     \includesvg[width=0.75\linewidth, inkscapelatex=false]{Figuresv2/Column-of-visits-diagram-2.drawio.svg}
-    \caption{Our popularity grid. Every cell crossed by a subtrajectory is counted, including cells without a recorded point. P and Q = 7 Point and R = 4 Points}
+    \caption{The popularity grid. Every cell crossed by a subtrajectory is counted, including cells without a recorded point. $P$ and $Q$ each get a score of 7 and $R$ a score of 4.}
     \label{fig:clustering_grid}
 \end{figure} 
 
 \autoref{fig:clustering_grid} extends the example from \autoref{fig:clustering_polylines} by adding a third subtrajectory $R$, which takes a detour. The left side shows the cells crossed by the three subtrajectories. The right side shows how many subtrajectories visit each cell.
 
-
-A subtrajectory may pass through several grid cells between two recorded GPS points. Counting only the recorded points would for this reason miss some of the cells visited by the subtrajectory. To avoid this, we identify every grid cell that each segment passes through by calculating where the segment crosses the grid boundaries. This is particularly important for the Beijing dataset described in \autoref{sec:dataused}, where the distance between consecutive GPS points is often large.
+A subtrajectory may pass through several grid cells between two recorded GPS points. Counting only the recorded points would for this reason miss some of the cells visited by the subtrajectory. To avoid this, every cell that the subtrajectory passes through is identified by calculating where each segment between two consecutive GPS points crosses the grid boundaries. This is particularly important for the Beijing dataset described in \autoref{sec:dataused}, where the distance between consecutive GPS points is often large.
 
 Each subtrajectory counts only once per cell, even if it passes through the same cell several times. This prevents a vehicle that repeatedly visits an area from making the area appear more popular than it is among the extracted subtrajectories.
 
-%\subsubsection{Limiting the size of the grid}
-%Smaller grid cells provide a more detailed representation of where subtrajectories overlap. However, they also increase the number of cells that must be registered. This increases the processing time and memory usage. To avoid spending too much time building the grid, we designed a method that estimates the number of cell visits before constructing it. This is done by counting how many 
-%grid boundaries each segment crosses, based on the cells containing its start and end points. We introduce a limit of $V = 6\,000\,000$ estimated cell visits per query. If the estimated number exceeds this limit, the cell width is increased until the workload is acceptable.
-
-%This design prioritises performance over the precision of the popularity ranking to support \ref{req:NF1} and \ref{req:NF2}. Increasing the cell width does not change the distance threshold $\varepsilon$ used when comparing subtrajectories. Therefore, the requirements \ref{req:F8} and \ref{req:F9} still hold.
-
-%If the estimate exceeds the budget, we increase the cell width. Let $L$ be the combined length of all subtrajectories in metres. The next width is chosen as
-%\[
-%    w=\max\left(2\varepsilon,\frac{L}{V}\right).
-%\]
-%The first value ensures that the cells are at least twice as wide as before. The second gives an initial width based on how much total path length can be covered within the visit budget. We then check the estimate again and double the width until the grid fits. If enlarging the cells can no longer reduce the work sufficiently, we skip popularity ordering and use the original order.
-
-%This is a deliberate trade-off between speed and the quality of the ordering. Larger cells give a less detailed picture of route popularity and may change which subtrajectories become representatives. However, the actual matching tolerance remains $\varepsilon$, regardless of the grid width. No subtrajectory is removed by this optimisation.
-
-\subsubsection{Sorting by popularity}\label{subsec:popularity_sort_design}
-Once the grid is built, we give each subtrajectory a score based on how many other subtrajectories visit the same cells. A path that shares many cells with other paths receives a higher score. Our design uses the following calculation:
+Once the grid is built, each subtrajectory is given a score based on how many other subtrajectories visit the same cells, so a subtrajectory that shares many cells with others receives a higher score. The score is calculated as
 \[
     S(P)=\sum_{c\in G_P}(N(c)-1),
 \]
 where $G_P$ is the set of cells visited by subtrajectory $P$, and $N(c)$ is the number of subtrajectories visiting cell $c$. Subtracting one means that $P$ does not count itself. The sum adds the number of other visitors across all the cells visited by $P$.
 
-In \autoref{fig:clustering_grid}, $P$ and $Q$ each receive seven points, while the detour $R$ receives four. The system therefore considers $P$ and $Q$ before $R$. Equal scores are ordered by trajectory ID, followed by the exit timestamp from A and the entry timestamp into B. If all criteria are equal, the original input order is preserved. This supports repeatable results as required by \ref{req:NF6}.
+In \autoref{fig:clustering_grid}, $P$ and $Q$ each receive a score of seven, while the detour $R$ receives a score of four. The system therefore considers $P$ and $Q$ before $R$. Equal scores are ordered by trajectory ID, followed by the exit timestamp from $A$ and the entry timestamp into $B$. If all criteria are equal, the original input order is preserved. This supports repeatable results as required by \ref{req:NF6}.
 
 The score is an estimate of popularity, not a measure of whether two subtrajectories match. They may share many cells but travel in different directions. Similarly, two subtrajectories on opposite sides of a grid line may still be very close. Longer subtrajectories can also accumulate more overlap simply by visiting more cells. The score is therefore used exclusively to decide the order in which subtrajectories are processed. The grid can be discarded once this order has been determined.
 
 \subsection{Assigning subtrajectories to clusters}\label{subsec:cluster_assignment_design}
-The ordered subtrajectories are grouped using the leader algorithm. Whether a subtrajectory matches an anchor is decided using the continuous Fr\'echet distance, and three inexpensive checks avoid most of these decisions.
+The subtrajectories are assigned to clusters in the popularity order using the leader algorithm. Whether a subtrajectory matches a representative is decided using the continuous Fr\'echet distance, and three inexpensive checks avoid most of these decisions.
 
 \subsubsection{The leader algorithm}
-We use the leader algorithm by Hartigan, introduced in \autoref{sec:sota_grid}~\cite{hartigan1975clustering}. Initially, no clusters exist. The first subtrajectory creates a cluster and becomes its representative, referred to as the anchor. Each subsequent subtrajectory is compared with the existing anchors in the order in which the clusters were created. If it matches an anchor, as decided by the continuous Fr\'echet distance described below, it joins that cluster. If it does not match any anchor, it creates a new cluster and becomes its anchor.
+We use the leader algorithm by Hartigan, introduced in \autoref{sec:sota_grid}~\cite{hartigan1975clustering}. Initially, no clusters exist, so the first subtrajectory creates a cluster and becomes its representative. Each subsequent subtrajectory is compared with the existing representatives in the order in which the clusters were created. If it matches a representative, as decided by the continuous Fr\'echet distance described below, it joins that cluster. If it does not match any representative, it creates a new cluster and becomes its representative.
 
 \begin{figure}[H]
     \centering
@@ -290,26 +273,26 @@ We use the leader algorithm by Hartigan, introduced in \autoref{sec:sota_grid}~\
     \label{fig:clustering_assignment}
 \end{figure}
 
-As shown in \autoref{fig:clustering_assignment}, $Q$ follows $P$ within the five metre tolerance and joins its cluster. The detour in $R$ exceeds the tolerance, so it creates another cluster. The anchor remains unchanged when new members join. Therefore, every extracted subtrajectory is represented, even if it is the only member of its cluster, as required by \ref{req:F10}. An anchor also provides a complete route from $A$ to $B$ as required by \ref{req:F13}.
+As shown in \autoref{fig:clustering_assignment}, $Q$ follows $P$ within the five-metre tolerance and joins its cluster. The detour in $R$ exceeds the tolerance, so it creates another cluster. The representative remains unchanged when new members join. Since every subtrajectory either joins a cluster or creates a new one, every extracted subtrajectory is represented, even if it is the only member of its cluster, as required by \ref{req:F10}. Each representative is a complete subtrajectory from $A$ to $B$, as required by \ref{req:F13}.
 
 \subsubsection{Deciding a match using the continuous Fr\'echet distance}\label{subsec:frechet_design}
-As introduced in \autoref{sec:whole_trajectory}, the continuous Fr\'echet distance $d_F(P,Q)$ measures the smallest possible maximum separation between two paths while preserving their order of movement~\cite{alt1995frechet}. We use this method to determine whether a subtrajectory $P$ matches an anchor $Q$ within the tolerance $\varepsilon$, as required by \ref{req:F8} and \ref{req:F9}.
+As introduced in \autoref{sec:whole_trajectory}, the continuous Fr\'echet distance $d_F(P,Q)$ measures the smallest possible maximum separation between two paths while preserving their order of movement~\cite{alt1995frechet}. It is used to decide whether a subtrajectory $Q$ matches a representative $P$ within the distance tolerance $\varepsilon$, as required by \ref{req:F8} and \ref{req:F9}.
 
-Since the leader algorithm assigns a subtrajectory to the first anchor that satisfies the distance threshold, calculating the exact distance between the two paths is unnecessary. Instead, we only need to determine whether
+Since the leader algorithm assigns a subtrajectory to the first representative within the distance tolerance, the exact distance between the two paths is not needed. It is enough to decide whether
 
 \begin{equation}
     d_F(P,Q) \leq \varepsilon.
 \end{equation}
 
-If this condition is satisfied, the subtrajectory can join the cluster represented by the anchor. Otherwise, the next candidate is examined. This is known as the Fr\'echet decision problem, which Alt and Godau solve using a free-space diagram~\cite{alt1995frechet}. By solving the decision problem rather than calculating the exact distance, we reduce the computational work without affecting the cluster assignment.
+If this condition holds, $Q$ joins the cluster of $P$. Otherwise, the next representative is examined. This is known as the Fr\'echet decision problem, which Alt and Godau solve using a free-space diagram~\cite{alt1995frechet}. Solving the decision problem rather than calculating the exact distance reduces the computational work without changing the cluster assignment.
 
-\subsubsection{Positions between observations}
-To compare continuous movement, we must be able to describe positions anywhere along a segment. Consider the first segment of $P$ in \autoref{fig:clustering_progress}. It begins at $(1,1)$ and ends at $(11,1)$. The segment is ten metres long. We use a number $u$ between zero and one to describe how far the object has moved along it. A value of zero means the start, $0.5$ means halfway, and one means the end.
+\subsubsection{Positions between GPS points}
+Comparing continuous movement requires describing positions anywhere along a segment, not only at its GPS points. Consider the first segment of $P$ in \autoref{fig:clustering_progress}, which runs from $(1,1)$ to $(11,1)$ and is ten metres long. How far a position lies along the segment is described by its progress $u$, a number from 0 at the start to 1 at the end. Halfway along the segment, at $(6,1)$, the progress is $u=0.5$.
 
 \begin{figure}[H]
     \centering
-    \includesvg[width=1\linewidth, inkscapelatex=false]{Figuresv2/progress-distance.drawio.svg}
-    \caption{Progress along two segments of different lengths. At the illustrated positions, both people have moved five metres horizontally, even though their progress values differ.}
+    \includesvg[width=0.8\linewidth, inkscapelatex=false]{Figuresv2/progress-distance.drawio.svg}
+    \caption{Progress along two segments of different lengths. At the illustrated positions, $P$ and $Q$ have both moved five metres horizontally, even though their progress values differ.}
     \label{fig:clustering_progress}
 \end{figure}
 
@@ -320,7 +303,7 @@ For any segment with start $a$ and end $b$, its position at progress $u$ is give
 \]
 Here, $b-a$ describes the movement from the start to the end of the segment. Multiplying it by $u$ gives the part of that movement already completed. Adding $a$ gives the actual position in $(x,y)$ coordinates.
 
-Progress describes the relative position along a segment, ranging from $0$ at its start to $1$ at its end. Since segments may have different lengths, two geographically close positions may correspond to different progress values. We therefore allow progress along each subtrajectory to vary independently, while preserving the original order of movement. In the figure, $P$ is halfway along a ten-metre segment, whereas $Q$ is one quarter along a twenty-metre segment. Both have moved five metres horizontally and are three metres apart. The values in the figure are chosen to explain progress, not selected by the algorithm. The algorithm must consider all possible progress combinations that keep the people within the tolerance. Choosing the closest point at every step could leave the people in a position from which they cannot continue without moving backwards.
+Since segments may have different lengths, two positions that are geographically close may have different progress values. Progress along each subtrajectory therefore varies independently, but it never decreases, which preserves the order of movement. In \autoref{fig:clustering_progress}, $P$ is halfway along a ten-metre segment, whereas $Q$ is one quarter along a twenty-metre segment. Both have moved five metres horizontally and are three metres apart. These values are chosen to explain progress and are not selected by the algorithm. The algorithm must consider every combination of progress values that keeps $P$ and $Q$ within $\varepsilon$. Always choosing the closest pair of positions could lead to a pair from which the comparison cannot continue without moving backwards.
 
 \subsubsection{Calculating the free intervals}
 The continuous Fr\'echet decision algorithm compares one segment from each subtrajectory at a time~\cite{alt1995frechet}. Rather than completing a comparison of $P$ against $Q$ and then reversing the comparison, it determines which segment can be completed while the other subtrajectory remains on its current segment. Both possible continuations are considered before advancing to subsequent segment pairs.
@@ -328,19 +311,19 @@ The continuous Fr\'echet decision algorithm compares one segment from each subtr
 \begin{figure}[H]
     \centering
     \includesvg[width=1\linewidth, inkscapelatex=false]{Figuresv2/segment-comparison.drawio.svg}
-    \caption{Two subtrajectories separated by three metres and the two free intervals calculated for their first segment pair. The circles have radius $\varepsilon=5$ metres, and the geographical positions are drawn to scale. Green sections represent the free interval on the current segment.}
+    \caption{Two subtrajectories separated by 3\,m and the two free intervals calculated for their first segment pair. The circles have radius $\varepsilon=5$\,m, and the geographical positions are drawn to scale. Orange sections represent the free interval on the current segment.}
     \label{fig:clustering_interval}
 \end{figure}
  
  
-Consider the subtrajectories in \autoref{fig:clustering_interval} (a). Subtrajectory $P$ contains four segments, each ten metres long, whereas $Q$ contains two segments of eight and 32 metres. Both cover the same horizontal distance, but their GPS points are recorded at different positions. We denote the $i$th segment of $P$ by $P_i=[p_{i-1},p_i]$ and the $j$th segment of $Q$ by $Q_j=[q_{j-1},q_j]$. The comparison begins with $P_1$ and $Q_1$. With a tolerance of five metres, two calculations are performed:
+To illustrate the comparison, \autoref{fig:clustering_interval}(a) shows two new subtrajectories $P$ and $Q$. Subtrajectory $P$ contains four segments, each 10\,m long, whereas $Q$ contains two segments of 8 and 32\,m. Both cover the same horizontal distance, but their GPS points are recorded at different positions. The $i$th segment of $P$ is denoted $P_i=[p_{i-1},p_i]$ and the $j$th segment of $Q$ is denoted $Q_j=[q_{j-1},q_j]$. The comparison begins with $P_1$ and $Q_1$. With $\varepsilon = 5$\,m, two calculations are performed:
  
 \begin{enumerate}
-    \item Fix $P$ at $p_1$ and determine which positions along $Q_1$ are within $\varepsilon$. As shown in \autoref{fig:clustering_interval} (b), a circle around $p_1$ intersects $Q_1$ between six and eight metres from the start of $Q$. This corresponds to the progress interval $[0.75,1]$ along $Q_1$. If this interval can be reached from the start, $P$ can continue to $P_2$ while $Q$ remains on $Q_1$.
-    \item Fix $Q$ at $q_1$ and determine which positions along $P_1$ are within $\varepsilon$. In \autoref{fig:clustering_interval} (c), the intersection covers four to ten metres from the start of $P$, corresponding to the progress interval $[0.4,1]$ along $P_1$. If this interval is reachable, $Q$ can continue to $Q_2$ while $P$ remains on $P_1$.
+    \item Fix $P$ at $p_1$ and determine which positions along $Q_1$ are within $\varepsilon$. As shown in \autoref{fig:clustering_interval}(b), a circle around $p_1$ intersects $Q_1$ between 6 and 8\,m from the start of $Q$. This corresponds to the progress interval $[0.75,1]$ along $Q_1$. If this interval can be reached from the start, $P$ can continue to $P_2$ while $Q$ remains on $Q_1$.
+    \item Fix $Q$ at $q_1$ and determine which positions along $P_1$ are within $\varepsilon$. In \autoref{fig:clustering_interval}(c), the intersection covers 4 to 10\,m from the start of $P$, corresponding to the progress interval $[0.4,1]$ along $P_1$. If this interval is reachable, $Q$ can continue to $Q_2$ while $P$ remains on $P_1$.
 \end{enumerate}
  
-The part of a segment inside or on the circle is called a free interval. It describes all positions on that segment that are within the tolerance of the fixed point. The algorithm retains the interval rather than selecting one particular position, since different positions may allow different continuations later in the comparison. In this example both intervals can be reached, so both continuations are preserved.
+The part of a segment inside or on the circle is called a free interval. It describes all positions on that segment that are within the tolerance of the fixed point. The algorithm retains the interval rather than selecting one particular position, since different positions may allow different continuations later in the comparison. In this example, both intervals can be reached, so both continuations are preserved.
  
 \subsubsection{Representing the comparisons as free-space cells}
 Alt and Godau represent each pair of segments as a cell in a free-space diagram~\cite{alt1995frechet}. The horizontal axis represents progress $u$ along $P_i$, and the vertical axis represents progress $v$ along $Q_j$. Both range from zero at the start of a segment to one at its end. For example, $(1,0.75)$ means that $P$ has completed its current segment while $Q$ is 75 percent along its current segment. These are progress values, not geographical coordinates.
@@ -348,7 +331,7 @@ Alt and Godau represent each pair of segments as a cell in a free-space diagram~
 \begin{figure}[H]
     \centering
     \includesvg[width=0.75\linewidth, inkscapelatex=false]{Figuresv2/free-space-simplified.drawio.svg}
-    \caption{Free-space cell for $P_1$ and $Q_1$ from \autoref{fig:clustering_interval}. The green area shows all combinations of progress within $\varepsilon$. The highlighted edges show the free intervals. Axes represent local progress, not coordinates in metres.}
+    \caption{Free-space cell for $P_1$ and $Q_1$ from \autoref{fig:clustering_interval}. The green area shows all combinations of progress within $\varepsilon$. The orange edges show the free intervals. Axes represent local progress, not coordinates in metres.}
     \label{fig:clustering_free_space}
 \end{figure}
  
@@ -377,7 +360,7 @@ The complete free-space diagram contains one cell for every combination of segme
 \begin{figure}[H]
     \centering
     \includesvg[width=0.6\linewidth, inkscapelatex=false]{Figuresv2/free-space-propagation.drawio.svg}
-    \caption{The segment comparisons for the original example in \autoref{fig:clustering_interval}. The green boundaries indicate reachable intervals passed between cells. The axes show distance along each subtrajectory in metres.}
+    \caption{The segment comparisons for the original example in \autoref{fig:clustering_interval}. The orange boundaries indicate reachable intervals passed between cells. The axes show distance along each subtrajectory in metres.}
     \label{fig:clustering_propagation}
 \end{figure}
  
@@ -460,7 +443,7 @@ The interface supports the five user tasks identified in
 \subsection{Lo-Fi sketches}
 Figure~\ref{fig:lofi-route-search} presents a low-fidelity sketch of the proposed interface. The layout is divided into three main components: a search panel postioned on the left, an interactive map in the centre and a route overview on the right after a search.
 
-The search panel is divided into three steps: \textit{Where?}, \textit{When?} and \textit{Route grouping}. These allow the user to specify the geographical areas, date and time ranges, and the grouping distance used to determine the similarity between subtrajectories. The route grouping setting provides three predefined similiarty levels, allowing users to adjust the grouping distance without requiring and extensive understanding of the underlying clustering algorithm. Futhermore, the useres can specify a custom grouping distance in metres. This provides greater control over the clustering process according to the users analytical needs.
+The search panel is divided into three steps: \textit{Where?}, \textit{When?} and \textit{Route grouping}. These allow the user to specify the geographical areas, date range and time window, and the grouping distance used to determine the similarity between subtrajectories. The route grouping setting provides three predefined similiarty levels, allowing users to adjust the grouping distance without requiring and extensive understanding of the underlying clustering algorithm. Futhermore, the useres can specify a custom grouping distance in metres. This provides greater control over the clustering process according to the users analytical needs.
 
 The geographical areas are selected directly on the map rather than through coordinate inputs. Each area is defined by selecting two opposite corners of a bounding box, providing the user with control over its size and boundaries. 
 
@@ -484,7 +467,7 @@ After each search, the user will be presented with an route overview of the iden
 
 The route overview will display both the number of subtrajectories associated with each route and the percentage of the total subtrajectories within the search that the route represents. This allows the user to identify the mostly used routes and compare their relative popularity while maintaining a readable map.
 
-As mentioned in the user tasks, the user will be able to compare the results of multiple searches. To facilitate this comparison, the user will be able to modify the date, time range and the similiarty threshold used for clustering subtrajectories while keeping the same selected geographical areas. 
+As mentioned in the user tasks, the user will be able to compare the results of multiple searches. To facilitate this comparison, the user will be able to modify the date range, time window and the similiarty threshold used for clustering subtrajectories while keeping the same selected geographical areas. 
 
 The results of previous searches will remain available, with the identified routes grouped according to their associated search parameters. Each search will be assigned a distinct colour scheme, with individual routes represented by different shades of the assigned colour. This allows the user to distinguish between search results and compare 
 route alternatives, as illustrated in 
@@ -499,7 +482,7 @@ route alternatives, as illustrated in
 
 
 %\subsection{Interaction flow}
-%The user begins by selecting the geographical areas and can optionally choose date and time ranges. The user may also adjust the route similarity setting before searching using the \textit{Find Routes} button.
+%The user begins by selecting the geographical areas and can optionally choose date range and time window. The user may also adjust the route similarity setting before searching using the \textit{Find Routes} button.
 
 %While the query is being processed, a loading spinner is displayed to indicate that the results are being retrieved and processed. This provides feedback and prevents the user from mistaking the processing time for an unresponsive interface. Once the results are returned, the map displays the identified route alternatives and their corresponding traversal counts. This enables the user to compare routes and examine their relative frequencies. 
 
@@ -525,7 +508,7 @@ Repeatability (\ref{req:NF6}) is supported by a fixed processing order. Ties in 
 Since an error in any of these stages produces plausible routes and counts rather than a visible failure, each stage is verified by tests that compare its output with known expected results. Retrieval and extraction are tested against a reference dataset whose expected subtrajectories are known in advance. The required tests are listed in pipeline order in \autoref{sec:testRequired}.
 
 \subsection{Response time}\label{subsec:design-response-time}
-Response time (\ref{req:NF1}) covers the whole search, from retrieval to the displayed overview. The GiST index narrows retrieval to candidate trajectories without examining every trajectory (\autoref{subsec:database}). Indexing whole trajectories rather than segments was chosen to limit storage, at the cost of more false candidates (\autoref{sec:chal_retrieval}). Extraction runs inside the database, so only the sections between the two areas are sent to the backend (\autoref{subsec:retrieval}). With lazy loading, the initial search returns only the representative routes and their counts, and the subtrajectories of a cluster are retrieved only when the analyst opens it (\autoref{subsec:communication-web-architecture}).
+Response time (\ref{req:NF1}) covers the whole search, from retrieval to the displayed overview. The GiST index narrows retrieval to candidate trajectories without examining every trajectory (\autoref{subsec:database}). Indexing whole trajectories rather than segments was chosen to limit storage, at the cost of more false positives (\autoref{sec:chal_retrieval}). Extraction runs inside the database, so only the sections between the two areas are sent to the backend (\autoref{subsec:retrieval}). With lazy loading, the initial search returns only the representative routes and their counts, and the subtrajectories of a cluster are retrieved only when the analyst opens it (\autoref{subsec:communication-web-architecture}).
 
 \ref{req:NF1} is verified by timing the representative searches in the browser, from submission until the routes and their counts are displayed. The procedure is described in \autoref{subsec:benchmark-samples}.
 
