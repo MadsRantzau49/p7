@@ -1,0 +1,5 @@
+# Raw data: regenerate with export_traversals.py and match_traversals.py
+output/traversals.json
+output/matches.json
+# Map data and OSRM files
+osrm/

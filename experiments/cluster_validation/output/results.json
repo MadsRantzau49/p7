@@ -1,0 +1,1104 @@
+{
+ "queries": {
+  "porto_10_14": {
+   "n": 323,
+   "pairs": 52003,
+   "pairs_same_road": {
+    "0.8": 10614,
+    "0.9": 741
+   },
+   "runs": {
+    "25|popularity|0.8": {
+     "clusters": 312,
+     "pair_precision": 1.0,
+     "pair_recall": 0.0010363670623704541,
+     "top5": [
+      {
+       "shown": 2,
+       "drove_route": 108,
+       "drove_route_and_counted": 2
+      },
+      {
+       "shown": 2,
+       "drove_route": 100,
+       "drove_route_and_counted": 2
+      },
+      {
+       "shown": 2,
+       "drove_route": 102,
+       "drove_route_and_counted": 2
+      },
+      {
+       "shown": 2,
+       "drove_route": 106,
+       "drove_route_and_counted": 2
+      },
+      {
+       "shown": 2,
+       "drove_route": 99,
+       "drove_route_and_counted": 2
+      }
+     ]
+    },
+    "25|popularity|0.9": {
+     "clusters": 312,
+     "pair_precision": 0.5454545454545454,
+     "pair_recall": 0.008097165991902834,
+     "top5": [
+      {
+       "shown": 2,
+       "drove_route": 4,
+       "drove_route_and_counted": 1
+      },
+      {
+       "shown": 2,
+       "drove_route": 1,
+       "drove_route_and_counted": 1
+      },
+      {
+       "shown": 2,
+       "drove_route": 3,
+       "drove_route_and_counted": 2
+      },
+      {
+       "shown": 2,
+       "drove_route": 10,
+       "drove_route_and_counted": 2
+      },
+      {
+       "shown": 2,
+       "drove_route": 8,
+       "drove_route_and_counted": 1
+      }
+     ]
+    },
+    "25|database|0.8": {
+     "clusters": 311,
+     "pair_precision": 1.0,
+     "pair_recall": 0.0012247974373469004,
+     "top5": [
+      {
+       "shown": 3,
+       "drove_route": 95,
+       "drove_route_and_counted": 3
+      },
+      {
+       "shown": 2,
+       "drove_route": 101,
+       "drove_route_and_counted": 2
+      },
+      {
+       "shown": 2,
+       "drove_route": 92,
+       "drove_route_and_counted": 2
+      },
+      {
+       "shown": 2,
+       "drove_route": 109,
+       "drove_route_and_counted": 2
+      },
+      {
+       "shown": 2,
+       "drove_route": 109,
+       "drove_route_and_counted": 2
+      }
+     ]
+    },
+    "25|database|0.9": {
+     "clusters": 311,
+     "pair_precision": 0.6153846153846154,
+     "pair_recall": 0.010796221322537112,
+     "top5": [
+      {
+       "shown": 3,
+       "drove_route": 13,
+       "drove_route_and_counted": 3
+      },
+      {
+       "shown": 2,
+       "drove_route": 5,
+       "drove_route_and_counted": 1
+      },
+      {
+       "shown": 2,
+       "drove_route": 11,
+       "drove_route_and_counted": 2
+      },
+      {
+       "shown": 2,
+       "drove_route": 3,
+       "drove_route_and_counted": 1
+      },
+      {
+       "shown": 2,
+       "drove_route": 5,
+       "drove_route_and_counted": 2
+      }
+     ]
+    },
+    "50|popularity|0.8": {
+     "clusters": 125,
+     "pair_precision": 0.9500734214390602,
+     "pair_recall": 0.24382890521952139,
+     "top5": [
+      {
+       "shown": 52,
+       "drove_route": 95,
+       "drove_route_and_counted": 50
+      },
+      {
+       "shown": 46,
+       "drove_route": 113,
+       "drove_route_and_counted": 46
+      },
+      {
+       "shown": 14,
+       "drove_route": 101,
+       "drove_route_and_counted": 14
+      },
+      {
+       "shown": 13,
+       "drove_route": 95,
+       "drove_route_and_counted": 13
+      },
+      {
+       "shown": 9,
+       "drove_route": 87,
+       "drove_route_and_counted": 8
+      }
+     ]
+    },
+    "50|popularity|0.9": {
+     "clusters": 125,
+     "pair_precision": 0.08700440528634361,
+     "pair_recall": 0.31983805668016196,
+     "top5": [
+      {
+       "shown": 52,
+       "drove_route": 16,
+       "drove_route_and_counted": 10
+      },
+      {
+       "shown": 46,
+       "drove_route": 3,
+       "drove_route_and_counted": 3
+      },
+      {
+       "shown": 14,
+       "drove_route": 8,
+       "drove_route_and_counted": 2
+      },
+      {
+       "shown": 13,
+       "drove_route": 2,
+       "drove_route_and_counted": 1
+      },
+      {
+       "shown": 9,
+       "drove_route": 6,
+       "drove_route_and_counted": 2
+      }
+     ]
+    },
+    "50|database|0.8": {
+     "clusters": 125,
+     "pair_precision": 0.9482683033757124,
+     "pair_recall": 0.20378745053702657,
+     "top5": [
+      {
+       "shown": 52,
+       "drove_route": 75,
+       "drove_route_and_counted": 40
+      },
+      {
+       "shown": 30,
+       "drove_route": 113,
+       "drove_route_and_counted": 30
+      },
+      {
+       "shown": 16,
+       "drove_route": 105,
+       "drove_route_and_counted": 16
+      },
+      {
+       "shown": 15,
+       "drove_route": 107,
+       "drove_route_and_counted": 15
+      },
+      {
+       "shown": 13,
+       "drove_route": 95,
+       "drove_route_and_counted": 13
+      }
+     ]
+    },
+    "50|database|0.9": {
+     "clusters": 125,
+     "pair_precision": 0.0916264796142043,
+     "pair_recall": 0.28205128205128205,
+     "top5": [
+      {
+       "shown": 52,
+       "drove_route": 1,
+       "drove_route_and_counted": 1
+      },
+      {
+       "shown": 30,
+       "drove_route": 16,
+       "drove_route_and_counted": 5
+      },
+      {
+       "shown": 16,
+       "drove_route": 8,
+       "drove_route_and_counted": 3
+      },
+      {
+       "shown": 15,
+       "drove_route": 2,
+       "drove_route_and_counted": 1
+      },
+      {
+       "shown": 13,
+       "drove_route": 9,
+       "drove_route_and_counted": 5
+      }
+     ]
+    },
+    "100|popularity|0.8": {
+     "clusters": 73,
+     "pair_precision": 0.9361417241734473,
+     "pair_recall": 0.8563218390804598,
+     "top5": [
+      {
+       "shown": 99,
+       "drove_route": 106,
+       "drove_route_and_counted": 91
+      },
+      {
+       "shown": 95,
+       "drove_route": 95,
+       "drove_route_and_counted": 93
+      },
+      {
+       "shown": 24,
+       "drove_route": 18,
+       "drove_route_and_counted": 16
+      },
+      {
+       "shown": 11,
+       "drove_route": 98,
+       "drove_route_and_counted": 11
+      },
+      {
+       "shown": 9,
+       "drove_route": 16,
+       "drove_route_and_counted": 9
+      }
+     ]
+    },
+    "100|popularity|0.9": {
+     "clusters": 73,
+     "pair_precision": 0.07364301163868575,
+     "pair_recall": 0.9649122807017544,
+     "top5": [
+      {
+       "shown": 99,
+       "drove_route": 11,
+       "drove_route_and_counted": 11
+      },
+      {
+       "shown": 95,
+       "drove_route": 16,
+       "drove_route_and_counted": 16
+      },
+      {
+       "shown": 24,
+       "drove_route": 5,
+       "drove_route_and_counted": 5
+      },
+      {
+       "shown": 11,
+       "drove_route": 1,
+       "drove_route_and_counted": 1
+      },
+      {
+       "shown": 9,
+       "drove_route": 4,
+       "drove_route_and_counted": 4
+      }
+     ]
+    },
+    "100|database|0.8": {
+     "clusters": 72,
+     "pair_precision": 0.9285313376987839,
+     "pair_recall": 0.9351799510081025,
+     "top5": [
+      {
+       "shown": 109,
+       "drove_route": 113,
+       "drove_route_and_counted": 108
+      },
+      {
+       "shown": 95,
+       "drove_route": 75,
+       "drove_route_and_counted": 74
+      },
+      {
+       "shown": 24,
+       "drove_route": 21,
+       "drove_route_and_counted": 19
+      },
+      {
+       "shown": 9,
+       "drove_route": 14,
+       "drove_route_and_counted": 9
+      },
+      {
+       "shown": 5,
+       "drove_route": 1,
+       "drove_route_and_counted": 1
+      }
+     ]
+    },
+    "100|database|0.9": {
+     "clusters": 72,
+     "pair_precision": 0.06884939195509822,
+     "pair_recall": 0.9932523616734144,
+     "top5": [
+      {
+       "shown": 109,
+       "drove_route": 16,
+       "drove_route_and_counted": 16
+      },
+      {
+       "shown": 95,
+       "drove_route": 1,
+       "drove_route_and_counted": 1
+      },
+      {
+       "shown": 24,
+       "drove_route": 4,
+       "drove_route_and_counted": 4
+      },
+      {
+       "shown": 9,
+       "drove_route": 6,
+       "drove_route_and_counted": 6
+      },
+      {
+       "shown": 5,
+       "drove_route": 1,
+       "drove_route_and_counted": 1
+      }
+     ]
+    },
+    "200|popularity|0.8": {
+     "clusters": 63,
+     "pair_precision": 0.9028733654507914,
+     "pair_recall": 0.9887883926889014,
+     "top5": [
+      {
+       "shown": 116,
+       "drove_route": 86,
+       "drove_route_and_counted": 86
+      },
+      {
+       "shown": 96,
+       "drove_route": 95,
+       "drove_route_and_counted": 95
+      },
+      {
+       "shown": 26,
+       "drove_route": 18,
+       "drove_route_and_counted": 18
+      },
+      {
+       "shown": 9,
+       "drove_route": 14,
+       "drove_route_and_counted": 9
+      },
+      {
+       "shown": 6,
+       "drove_route": 14,
+       "drove_route_and_counted": 6
+      }
+     ]
+    },
+    "200|popularity|0.9": {
+     "clusters": 63,
+     "pair_precision": 0.06374741913282864,
+     "pair_recall": 1.0,
+     "top5": [
+      {
+       "shown": 116,
+       "drove_route": 1,
+       "drove_route_and_counted": 1
+      },
+      {
+       "shown": 96,
+       "drove_route": 6,
+       "drove_route_and_counted": 6
+      },
+      {
+       "shown": 26,
+       "drove_route": 5,
+       "drove_route_and_counted": 5
+      },
+      {
+       "shown": 9,
+       "drove_route": 6,
+       "drove_route_and_counted": 6
+      },
+      {
+       "shown": 6,
+       "drove_route": 2,
+       "drove_route_and_counted": 2
+      }
+     ]
+    },
+    "200|database|0.8": {
+     "clusters": 62,
+     "pair_precision": 0.9027180457595045,
+     "pair_recall": 0.9887883926889014,
+     "top5": [
+      {
+       "shown": 116,
+       "drove_route": 113,
+       "drove_route_and_counted": 113
+      },
+      {
+       "shown": 96,
+       "drove_route": 75,
+       "drove_route_and_counted": 75
+      },
+      {
+       "shown": 26,
+       "drove_route": 21,
+       "drove_route_and_counted": 21
+      },
+      {
+       "shown": 9,
+       "drove_route": 14,
+       "drove_route_and_counted": 9
+      },
+      {
+       "shown": 6,
+       "drove_route": 14,
+       "drove_route_and_counted": 6
+      }
+     ]
+    },
+    "200|database|0.9": {
+     "clusters": 62,
+     "pair_precision": 0.06373645277825564,
+     "pair_recall": 1.0,
+     "top5": [
+      {
+       "shown": 116,
+       "drove_route": 16,
+       "drove_route_and_counted": 16
+      },
+      {
+       "shown": 96,
+       "drove_route": 1,
+       "drove_route_and_counted": 1
+      },
+      {
+       "shown": 26,
+       "drove_route": 4,
+       "drove_route_and_counted": 4
+      },
+      {
+       "shown": 9,
+       "drove_route": 6,
+       "drove_route_and_counted": 6
+      },
+      {
+       "shown": 6,
+       "drove_route": 2,
+       "drove_route_and_counted": 2
+      }
+     ]
+    }
+   },
+   "order_agreement": {
+    "25": 0.9166475661691988,
+    "50": 0.4433528279194944,
+    "100": 0.9380155376181419,
+    "200": 0.9998892125331974
+   },
+   "grid_check": {
+    "25": {
+     "identical": true,
+     "seconds_with_checks": 0.02250667499993142,
+     "seconds_brute_force": 0.03957698199974402
+    },
+    "50": {
+     "identical": true,
+     "seconds_with_checks": 0.015978910000740143,
+     "seconds_brute_force": 0.01976203100002749
+    },
+    "100": {
+     "identical": true,
+     "seconds_with_checks": 0.020178167000267422,
+     "seconds_brute_force": 0.02145897900027194
+    },
+    "200": {
+     "identical": true,
+     "seconds_with_checks": 0.020561523000651505,
+     "seconds_brute_force": 0.027853319000314514
+    }
+   }
+  },
+  "porto_15_19": {
+   "n": 330,
+   "pairs": 54285,
+   "pairs_same_road": {
+    "0.8": 10739,
+    "0.9": 575
+   },
+   "runs": {
+    "25|popularity|0.8": {
+     "clusters": 322,
+     "pair_precision": 1.0,
+     "pair_recall": 0.0009311853990129435,
+     "top5": [
+      {
+       "shown": 3,
+       "drove_route": 79,
+       "drove_route_and_counted": 3
+      },
+      {
+       "shown": 3,
+       "drove_route": 79,
+       "drove_route_and_counted": 3
+      },
+      {
+       "shown": 2,
+       "drove_route": 122,
+       "drove_route_and_counted": 2
+      },
+      {
+       "shown": 2,
+       "drove_route": 126,
+       "drove_route_and_counted": 2
+      },
+      {
+       "shown": 2,
+       "drove_route": 72,
+       "drove_route_and_counted": 2
+      }
+     ]
+    },
+    "25|popularity|0.9": {
+     "clusters": 322,
+     "pair_precision": 0.6,
+     "pair_recall": 0.010434782608695653,
+     "top5": [
+      {
+       "shown": 3,
+       "drove_route": 3,
+       "drove_route_and_counted": 2
+      },
+      {
+       "shown": 3,
+       "drove_route": 8,
+       "drove_route_and_counted": 2
+      },
+      {
+       "shown": 2,
+       "drove_route": 4,
+       "drove_route_and_counted": 2
+      },
+      {
+       "shown": 2,
+       "drove_route": 4,
+       "drove_route_and_counted": 1
+      },
+      {
+       "shown": 2,
+       "drove_route": 3,
+       "drove_route_and_counted": 2
+      }
+     ]
+    },
+    "25|database|0.8": {
+     "clusters": 324,
+     "pair_precision": 1.0,
+     "pair_recall": 0.0005587112394077661,
+     "top5": [
+      {
+       "shown": 2,
+       "drove_route": 103,
+       "drove_route_and_counted": 2
+      },
+      {
+       "shown": 2,
+       "drove_route": 73,
+       "drove_route_and_counted": 2
+      },
+      {
+       "shown": 2,
+       "drove_route": 122,
+       "drove_route_and_counted": 2
+      },
+      {
+       "shown": 2,
+       "drove_route": 79,
+       "drove_route_and_counted": 2
+      },
+      {
+       "shown": 2,
+       "drove_route": 76,
+       "drove_route_and_counted": 2
+      }
+     ]
+    },
+    "25|database|0.9": {
+     "clusters": 324,
+     "pair_precision": 0.6666666666666666,
+     "pair_recall": 0.006956521739130435,
+     "top5": [
+      {
+       "shown": 2,
+       "drove_route": 1,
+       "drove_route_and_counted": 1
+      },
+      {
+       "shown": 2,
+       "drove_route": 5,
+       "drove_route_and_counted": 2
+      },
+      {
+       "shown": 2,
+       "drove_route": 4,
+       "drove_route_and_counted": 2
+      },
+      {
+       "shown": 2,
+       "drove_route": 3,
+       "drove_route_and_counted": 2
+      },
+      {
+       "shown": 2,
+       "drove_route": 3,
+       "drove_route_and_counted": 2
+      }
+     ]
+    },
+    "50|popularity|0.8": {
+     "clusters": 129,
+     "pair_precision": 0.9394925178919974,
+     "pair_recall": 0.13446317161746904,
+     "top5": [
+      {
+       "shown": 33,
+       "drove_route": 78,
+       "drove_route_and_counted": 33
+      },
+      {
+       "shown": 27,
+       "drove_route": 113,
+       "drove_route_and_counted": 24
+      },
+      {
+       "shown": 19,
+       "drove_route": 119,
+       "drove_route_and_counted": 19
+      },
+      {
+       "shown": 14,
+       "drove_route": 90,
+       "drove_route_and_counted": 11
+      },
+      {
+       "shown": 13,
+       "drove_route": 121,
+       "drove_route_and_counted": 12
+      }
+     ]
+    },
+    "50|popularity|0.9": {
+     "clusters": 129,
+     "pair_precision": 0.09499024072869226,
+     "pair_recall": 0.2539130434782609,
+     "top5": [
+      {
+       "shown": 33,
+       "drove_route": 4,
+       "drove_route_and_counted": 3
+      },
+      {
+       "shown": 27,
+       "drove_route": 1,
+       "drove_route_and_counted": 1
+      },
+      {
+       "shown": 19,
+       "drove_route": 1,
+       "drove_route_and_counted": 1
+      },
+      {
+       "shown": 14,
+       "drove_route": 1,
+       "drove_route_and_counted": 1
+      },
+      {
+       "shown": 13,
+       "drove_route": 2,
+       "drove_route_and_counted": 1
+      }
+     ]
+    },
+    "50|database|0.8": {
+     "clusters": 134,
+     "pair_precision": 0.9600420609884333,
+     "pair_recall": 0.08501722692988174,
+     "top5": [
+      {
+       "shown": 18,
+       "drove_route": 78,
+       "drove_route_and_counted": 18
+      },
+      {
+       "shown": 17,
+       "drove_route": 78,
+       "drove_route_and_counted": 17
+      },
+      {
+       "shown": 15,
+       "drove_route": 103,
+       "drove_route_and_counted": 14
+      },
+      {
+       "shown": 15,
+       "drove_route": 108,
+       "drove_route_and_counted": 14
+      },
+      {
+       "shown": 13,
+       "drove_route": 125,
+       "drove_route_and_counted": 13
+      }
+     ]
+    },
+    "50|database|0.9": {
+     "clusters": 134,
+     "pair_precision": 0.10410094637223975,
+     "pair_recall": 0.17217391304347826,
+     "top5": [
+      {
+       "shown": 18,
+       "drove_route": 13,
+       "drove_route_and_counted": 7
+      },
+      {
+       "shown": 17,
+       "drove_route": 12,
+       "drove_route_and_counted": 4
+      },
+      {
+       "shown": 15,
+       "drove_route": 1,
+       "drove_route_and_counted": 1
+      },
+      {
+       "shown": 15,
+       "drove_route": 2,
+       "drove_route_and_counted": 1
+      },
+      {
+       "shown": 13,
+       "drove_route": 7,
+       "drove_route_and_counted": 3
+      }
+     ]
+    },
+    "100|popularity|0.8": {
+     "clusters": 75,
+     "pair_precision": 0.9073211624441133,
+     "pair_recall": 0.9070676971785082,
+     "top5": [
+      {
+       "shown": 126,
+       "drove_route": 118,
+       "drove_route_and_counted": 114
+      },
+      {
+       "shown": 71,
+       "drove_route": 76,
+       "drove_route_and_counted": 69
+      },
+      {
+       "shown": 23,
+       "drove_route": 22,
+       "drove_route_and_counted": 21
+      },
+      {
+       "shown": 12,
+       "drove_route": 15,
+       "drove_route_and_counted": 12
+      },
+      {
+       "shown": 7,
+       "drove_route": 77,
+       "drove_route_and_counted": 6
+      }
+     ]
+    },
+    "100|popularity|0.9": {
+     "clusters": 75,
+     "pair_precision": 0.05150894187779434,
+     "pair_recall": 0.9617391304347827,
+     "top5": [
+      {
+       "shown": 126,
+       "drove_route": 10,
+       "drove_route_and_counted": 10
+      },
+      {
+       "shown": 71,
+       "drove_route": 10,
+       "drove_route_and_counted": 9
+      },
+      {
+       "shown": 23,
+       "drove_route": 6,
+       "drove_route_and_counted": 6
+      },
+      {
+       "shown": 12,
+       "drove_route": 5,
+       "drove_route_and_counted": 5
+      },
+      {
+       "shown": 7,
+       "drove_route": 3,
+       "drove_route_and_counted": 2
+      }
+     ]
+    },
+    "100|database|0.8": {
+     "clusters": 75,
+     "pair_precision": 0.9094905320108205,
+     "pair_recall": 0.7513734984635441,
+     "top5": [
+      {
+       "shown": 109,
+       "drove_route": 126,
+       "drove_route_and_counted": 105
+      },
+      {
+       "shown": 71,
+       "drove_route": 78,
+       "drove_route_and_counted": 71
+      },
+      {
+       "shown": 23,
+       "drove_route": 15,
+       "drove_route_and_counted": 14
+      },
+      {
+       "shown": 18,
+       "drove_route": 117,
+       "drove_route_and_counted": 17
+      },
+      {
+       "shown": 8,
+       "drove_route": 15,
+       "drove_route_and_counted": 8
+      }
+     ]
+    },
+    "100|database|0.9": {
+     "clusters": 75,
+     "pair_precision": 0.059287646528403966,
+     "pair_recall": 0.9147826086956522,
+     "top5": [
+      {
+       "shown": 109,
+       "drove_route": 11,
+       "drove_route_and_counted": 11
+      },
+      {
+       "shown": 71,
+       "drove_route": 13,
+       "drove_route_and_counted": 13
+      },
+      {
+       "shown": 23,
+       "drove_route": 1,
+       "drove_route_and_counted": 1
+      },
+      {
+       "shown": 18,
+       "drove_route": 3,
+       "drove_route_and_counted": 1
+      },
+      {
+       "shown": 8,
+       "drove_route": 5,
+       "drove_route_and_counted": 4
+      }
+     ]
+    },
+    "200|popularity|0.8": {
+     "clusters": 63,
+     "pair_precision": 0.8931504529675726,
+     "pair_recall": 0.9823074774187541,
+     "top5": [
+      {
+       "shown": 130,
+       "drove_route": 108,
+       "drove_route_and_counted": 108
+      },
+      {
+       "shown": 78,
+       "drove_route": 79,
+       "drove_route_and_counted": 78
+      },
+      {
+       "shown": 25,
+       "drove_route": 20,
+       "drove_route_and_counted": 20
+      },
+      {
+       "shown": 13,
+       "drove_route": 14,
+       "drove_route_and_counted": 13
+      },
+      {
+       "shown": 5,
+       "drove_route": 5,
+       "drove_route_and_counted": 5
+      }
+     ]
+    },
+    "200|popularity|0.9": {
+     "clusters": 63,
+     "pair_precision": 0.048683430700194735,
+     "pair_recall": 1.0,
+     "top5": [
+      {
+       "shown": 130,
+       "drove_route": 2,
+       "drove_route_and_counted": 2
+      },
+      {
+       "shown": 78,
+       "drove_route": 7,
+       "drove_route_and_counted": 7
+      },
+      {
+       "shown": 25,
+       "drove_route": 2,
+       "drove_route_and_counted": 2
+      },
+      {
+       "shown": 13,
+       "drove_route": 4,
+       "drove_route_and_counted": 4
+      },
+      {
+       "shown": 5,
+       "drove_route": 1,
+       "drove_route_and_counted": 1
+      }
+     ]
+    },
+    "200|database|0.8": {
+     "clusters": 63,
+     "pair_precision": 0.8931504529675726,
+     "pair_recall": 0.9823074774187541,
+     "top5": [
+      {
+       "shown": 130,
+       "drove_route": 126,
+       "drove_route_and_counted": 125
+      },
+      {
+       "shown": 78,
+       "drove_route": 78,
+       "drove_route_and_counted": 77
+      },
+      {
+       "shown": 25,
+       "drove_route": 15,
+       "drove_route_and_counted": 15
+      },
+      {
+       "shown": 13,
+       "drove_route": 14,
+       "drove_route_and_counted": 12
+      },
+      {
+       "shown": 5,
+       "drove_route": 5,
+       "drove_route_and_counted": 5
+      }
+     ]
+    },
+    "200|database|0.9": {
+     "clusters": 63,
+     "pair_precision": 0.048683430700194735,
+     "pair_recall": 1.0,
+     "top5": [
+      {
+       "shown": 130,
+       "drove_route": 11,
+       "drove_route_and_counted": 11
+      },
+      {
+       "shown": 78,
+       "drove_route": 13,
+       "drove_route_and_counted": 13
+      },
+      {
+       "shown": 25,
+       "drove_route": 1,
+       "drove_route_and_counted": 1
+      },
+      {
+       "shown": 13,
+       "drove_route": 2,
+       "drove_route_and_counted": 2
+      },
+      {
+       "shown": 5,
+       "drove_route": 1,
+       "drove_route_and_counted": 1
+      }
+     ]
+    }
+   },
+   "order_agreement": {
+    "25": 0.7499654552991571,
+    "50": 0.29831701482694123,
+    "100": 0.8703004969228925,
+    "200": 1.0
+   },
+   "grid_check": {
+    "25": {
+     "identical": true,
+     "seconds_with_checks": 0.02295589699951961,
+     "seconds_brute_force": 0.04225127700010489
+    },
+    "50": {
+     "identical": true,
+     "seconds_with_checks": 0.022839273000499816,
+     "seconds_brute_force": 0.026493952999771864
+    },
+    "100": {
+     "identical": true,
+     "seconds_with_checks": 0.01900102799936576,
+     "seconds_brute_force": 0.022381248999408854
+    },
+    "200": {
+     "identical": true,
+     "seconds_with_checks": 0.029374032999839983,
+     "seconds_brute_force": 0.035717024999939895
+    }
+   }
+  }
+ }
+}
