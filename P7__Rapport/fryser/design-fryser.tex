@@ -1,0 +1,13 @@
+%\subsubsection{Limiting the size of the grid}
+%Smaller grid cells provide a more detailed representation of where subtrajectories overlap. However, they also increase the number of cells that must be registered. This increases the processing time and memory usage. To avoid spending too much time building the grid, we designed a method that estimates the number of cell visits before constructing it. This is done by counting how many 
+%grid boundaries each segment crosses, based on the cells containing its start and end points. We introduce a limit of $V = 6\,000\,000$ estimated cell visits per query. If the estimated number exceeds this limit, the cell width is increased until the workload is acceptable.
+
+%This design prioritises performance over the precision of the popularity ranking to support \ref{req:NF1} and \ref{req:NF2}. Increasing the cell width does not change the distance threshold $\varepsilon$ used when comparing subtrajectories. Therefore, the requirements \ref{req:F8} and \ref{req:F9} still hold.
+
+%If the estimate exceeds the budget, we increase the cell width. Let $L$ be the combined length of all subtrajectories in metres. The next width is chosen as
+%\[
+%    w=\max\left(2\varepsilon,\frac{L}{V}\right).
+%\]
+%The first value ensures that the cells are at least twice as wide as before. The second gives an initial width based on how much total path length can be covered within the visit budget. We then check the estimate again and double the width until the grid fits. If enlarging the cells can no longer reduce the work sufficiently, we skip popularity ordering and use the original order.
+
+%This is a deliberate trade-off between speed and the quality of the ordering. Larger cells give a less detailed picture of route popularity and may change which subtrajectories become representatives. However, the actual matching tolerance remains $\varepsilon$, regardless of the grid width. No subtrajectory is removed by this optimisation.
