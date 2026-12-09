@@ -43,10 +43,12 @@ class SubtrajectoryService(Logging):
         dates: DateRange,
         start_time: time | None = None,
         end_time: time | None = None,
+        trajectory_ids: list[int] | None = None,
     ) -> list[Subtrajectory]:
         """Find the subtrajectories between two bounding boxes in the date range given.
         start_time and end_time is optional, since users might not need to look at specific time periods.
         the start_time indicates when a trajectory has left the start area and wise versa for end_time.
+        trajectory_ids optionally limits the search to those trajectories, as when a cluster is opened.
         """
         self.log_heading()
         with self.log_step("Validate query"):
@@ -72,7 +74,13 @@ class SubtrajectoryService(Logging):
         source_ids: set[int] = set()
 
         with self.trajectory_repository.stream_subtrajectories(
-            box_a, box_b, dates.start_date, dates.end_date, start_time, end_time
+            box_a,
+            box_b,
+            dates.start_date,
+            dates.end_date,
+            start_time,
+            end_time,
+            trajectory_ids=trajectory_ids,
         ) as rows:
             logger.info("Waiting for A-to-B query results")
             with self.log_step("Stream SQL rows and build subtrajectories"):
