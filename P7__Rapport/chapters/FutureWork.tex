@@ -1,6 +1,55 @@
-\chapter{Future Work}
-\section{Map-matching}
+\chapter{Future Work}\label{cha:FutureWork}
+% Intro: 2-3 sentences linking back to the conclusion (works on dense data, Beijing fragments,
+% large searches exceed 10 s, NF7 not met). States that the chapter follows the pipeline order,
+% and that the last section is about evaluation, not the system itself.
+% Every subsection: what we found (ref) -> what could be done -> cost/trade-off.
+
+\section{Data and preprocessing}
+
+\subsection{Map-matching}
+% Existing text, moved here. Sparse sampling -> straight segments deviate from the real road
+% (sec: disc_routes). Cannot be cleaned away since the points are correct. Map-matching was already
+% introduced as a cleaning option in sec:cleaning. Cost: road network per area, parallel roads/junctions.
 As discussed in \autoref{sec: disc_routes}, sparse sampling fragments the clusters, possibly as a result of the straight segments between distant points deviating from the road actually driven. Map-matching could address this, as it converts a sequence of GPS points into a sequence of road segments~\cite{zheng2015trajectory}, so that two vehicles on the same road would be compared on the same path regardless of where their points were recorded. Some map-matching algorithms combine the geometry and topology of the road network with probabilistic models to handle low-sampling-rate trajectories~\cite{zheng2015trajectory}.
+
+\subsection{Trip segmentation}
+% Beijing = continuous taxi logs, only split at midnight and coverage gaps (tab:cleaning-config).
+% A traversal can span several trips. Split logs into trips, e.g. at long stops.
+% Side effect: smaller bounding boxes -> fewer candidates (links to retrieval).
+
+\section{Retrieval and extraction}
+
+\subsection{Exact local-date search window}
+% Search window is one day wider on each side (subsec:retrieval). Beijing short searches get
+% 8.5-13.6 candidates per traversal vs 4.7-5.0 in Porto. Time zone is already stored, so the window
+% could be computed from exact local dates.
+
+\subsection{Tighter indexing}
+% Whole trajectories indexed: Beijing returns 17.02% of its trajectories vs 0.32% for Porto. Extraction
+% alone took 10.45 s of the 14.23 s search. Segment index ~19 GB vs 0.5 GB > 10.9 GiB server memory.
+% Multi-entry indexes (schoeman2024multi-entry-indexes) as a middle ground. Trade-off: storage vs candidates.
+
+\subsection{Time limit between the two areas}
+% Anticipated in sec:chal_subtrajectories but not implemented. Max time between leaving A and
+% entering B, so a traversal cannot span several trips. Complements trip segmentation.
+
+\subsection{Filtering by vehicle}
+% Existing text, moved here. vehicle_id and vehicle_type are already stored (lst:trajectory_gang)
+% but not used. Extra condition in the query. E.g. taxis vs private cars, one vehicle over time.
+
+\section{Clustering}
+
+\subsection{Alternative distance measures}
+% Expert analysts may want to choose how to cluster, e.g. SSPD (besse2016distance).
+% Discussion already argues averaging could tolerate a single deviating segment, but irregular
+% sampling weights it unevenly -> present it as a trade-off/option, not a fix.
+
+\subsection{Choosing representatives}
+% Leader algorithm: the first subtrajectory becomes the anchor. Popularity order vs database order:
+% 74.0% vs 74.9% coverage, and 234/323 Porto traversals got a different representative (sec:route-quality).
+% The popularity score favours long subtrajectories (subsec:ordering_design).
+% Alternatives: length-normalised score, medoid representative, re-assignment after a first pass.
+% TODO: the bug that was found here and not caught by any other part of the process.
 
 \section{User Interface}
 Based on the results of the usability evaluation presented in \autoref{tab:usability-results}, future work should focus on improving the usability of the user interface. The primary improvement should be to make the error messages more descriptive, as it were the only identified issue exceeding the serverity limit of 3, as speicifed in \autoref{req:NF7}. The error messages should provide a more specific description of the error, and provide suggestions for how to recover from them. Their placement should also be improved to ensure visibility across different screen sizes. 
@@ -8,3 +57,27 @@ Based on the results of the usability evaluation presented in \autoref{tab:usabi
 Furthermore, the geogrpahical and temporal coverage of the available datasets should be displayed to the user before they are able to perform a search, so that they can avoid searching for areas and time periods that are not covered by the datasets. This could be done by clearly displaying which areas are covered by the datasets on the map, why using colors or boundary lines, and by providing a timeline of the available time periods. Also the geographical area selection could also be improved by allowing users to move and resize the existing start and end areas directly on the map, instead of requiring them to  remove and reselect them. This would allow for a more intuitive and efficient selection of the start and end areas.
 
 Once these improvements have been implmeented, a new usbaility evaluation should be performed to assess the effectiveness of the changes and determine wether the implemented improvements satisfies \autoref{req:NF7}.
+
+\section{Deployment}
+
+\subsection{Delivery model and data model}
+% The tables (cities, datasets) suggest a shared multi-dataset service, but the deployment is one
+% installation per organisation with one dataset. We never settled how delivery would happen.
+% Decide the model first, then simplify the schema or extend it (user management, access control).
+
+\subsection{Adding new datasets}
+% Every dataset needs a hand-written preprocessing script + cleaning configuration made by the developers.
+% A generic import format/configurable converter would let organisations add data themselves.
+
+\section{Evaluation}
+
+\subsection{Validating the clusters}
+% No ground truth: clusters were only assessed indirectly. Downsampling reproduced sparse data, but not
+% irregular and unsegmented data (Limitations). Labelled routes or synthetic irregular data.
+
+\subsection{Performance under load}
+% Measured with a single user and a warm cache. Test several analysts searching at once, with a cold cache.
+
+\subsection{Usability test with transport analysts}
+% The heuristic evaluation was done by students. A usability test with the intended users
+% (nielsen1993usability) shows whether analysts can actually do T1-T5.
