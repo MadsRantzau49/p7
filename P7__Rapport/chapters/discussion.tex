@@ -33,7 +33,7 @@ The searches in \autoref{tab:ucloud-date-scaling} show how the response time cha
 
 
 \section{Unused vehicle metadata}
-As described in \autoref{sec:preprocessing}, every stored trajectory contains a \texttt{vehicle\_id} and a \texttt{vehicle\_type}, both are mandatory fields in the database. However, neither field is currently used in the retrieval, clustering processes or the user interface. The vehicle identifier was included to satisfy \autoref{req:F1}, which requires a common representation containing a vehicle identifier, while the vehicle type was included to accommodate datasets thay may contain different types of vehicles, such as boats and buses.
+As described in \autoref{sec:preprocessing}, every stored trajectory contains a \texttt{vehicle\_id} and a \texttt{vehicle\_type}, both are mandatory fields in the database. However, neither field is currently used in the retrieval, clustering processes or the user interface. The vehicle identifier was included to satisfy \ref{req:F1}, which requires a common representation containing a vehicle identifier, while the vehicle type was included to accommodate datasets thay may contain different types of vehicles, such as boats and buses.
 
 Both the Porto and Beijing datasets consists of taxis, meaning that all trajectories have the same vehicle type. The vechicle identifier provides more information, as each Porto taxi made multiple trips and each Beijing taxi's data was split into several trajectories. However, the identifier is not used in the current system, to distinguish between trajectories belonging to different vehicles.
 
