@@ -1,48 +1,26 @@
 \chapter{Future Work}\label{cha:FutureWork}
-% Intro: 2-3 sentences linking back to the conclusion (works on dense data, Beijing fragments,
-% large searches exceed 10 s, NF7 not met). States that the chapter follows the pipeline order,
-% and that the last section is about evaluation, not the system itself.
-% Every subsection: what we found (ref) -> what could be done -> cost/trade-off.
+The conclusion showed that the system can identify route alternatives and compare how often each is used when the data is densely sampled, but that sparse sampling fragments the clusters, that the response time depends on the number of candidates, and that the user interface did not meet \ref{req:NF7}. This chapter presents changes and extensions that build on these findings or broaden what an analyst can do with the system. The sections follow the order of the pipeline, from preprocessing through retrieval and clustering to the user interface, and end with the deployment of the system.
 
 \section{Data and preprocessing}
 
 \subsection{Map-matching}
-% Existing text, moved here. Sparse sampling -> straight segments deviate from the real road
-% (sec: disc_routes). Cannot be cleaned away since the points are correct. Map-matching was already
-% introduced as a cleaning option in sec:cleaning. Cost: road network per area, parallel roads/junctions.
-As discussed in \autoref{sec: disc_routes}, sparse sampling fragments the clusters, possibly as a result of the straight segments between distant points deviating from the road actually driven. Map-matching could address this, as it converts a sequence of GPS points into a sequence of road segments~\cite{zheng2015trajectory}, so that two vehicles on the same road would be compared on the same path regardless of where their points were recorded. Some map-matching algorithms combine the geometry and topology of the road network with probabilistic models to handle low-sampling-rate trajectories~\cite{zheng2015trajectory}.
-
-\subsection{Trip segmentation}
-% Beijing = continuous taxi logs, only split at midnight and coverage gaps (tab:cleaning-config).
-% A traversal can span several trips. Split logs into trips, e.g. at long stops.
-% Side effect: smaller bounding boxes -> fewer candidates (links to retrieval).
+As discussed in \autoref{sec: disc_routes}, sparse sampling fragmented the clusters in the experiments, possibly because the straight segments between distant points deviate from the road actually driven. Map-matching could address this, as it converts a sequence of GPS points into a sequence of road segments~\cite{zheng2015trajectory}, so that two vehicles on the same road would be compared on the same path regardless of where their points were recorded. It was rejected in \autoref{sec:cleaning}, since it corrects the data rather than only removing points, requires a road network for each area, and may misfire where roads run in parallel or junctions are complex~\cite{newson2009hmm}. However, these costs do not weigh equally for all data. Future work could therefore offer map-matching as an option, so that an analyst whose data is sparsely sampled can decide whether the costs are worth it, while rule-based filtering remains the default.
 
 \section{Retrieval and extraction}
 
 \subsection{Exact local-date search window}
-% Search window is one day wider on each side (subsec:retrieval). Beijing short searches get
-% 8.5-13.6 candidates per traversal vs 4.7-5.0 in Porto. Time zone is already stored, so the window
-% could be computed from exact local dates.
-
-\subsection{Tighter indexing}
-% Whole trajectories indexed: Beijing returns 17.02% of its trajectories vs 0.32% for Porto. Extraction
-% alone took 10.45 s of the 14.23 s search. Segment index ~19 GB vs 0.5 GB > 10.9 GiB server memory.
-% Multi-entry indexes (schoeman2024multi-entry-indexes) as a middle ground. Trade-off: storage vs candidates.
+As described in \autoref{subsec:retrieval}, the time window of the filter step is one day wider than the selected date range on each side, since the selected dates are local to the city while the timestamps are stored in UTC. The candidates from the extra days are extracted before they are discarded, which matters most for short searches, as a one-day search extracts candidates from three days. In the experiments, the number of candidates per traversal fell as the shortest searches were extended, while it stayed almost constant for searches of ten days or more (\autoref{tab:ucloud-date-scaling}), which is likely due to this. Since the time zone of each city is already stored, the window could instead be computed from the exact local start and end of the selected dates, which would only change how the query boxes are built.
 
 \subsection{Time limit between the two areas}
-% Anticipated in sec:chal_subtrajectories but not implemented. Max time between leaving A and
-% entering B, so a traversal cannot span several trips. Complements trip segmentation.
+As anticipated in \autoref{sec:chal_subtrajectories}, a traversal can span several trips when the data is not divided into trips, since no limit was implemented on the time between leaving $A$ and entering $B$. A vehicle that leaves $A$ in the morning and enters $B$ in the afternoon is then extracted as a traversal, although its path does not represent a route choice between the two areas. A maximum duration could be added as an extra condition in the select step of \autoref{subsec:retrieval}, so that such data can be searched without first being divided into trips. However, the limit must be wide enough not to discard slow traversals during congestion, as this would bias the result towards the faster routes. It could therefore be set by the analyst, who can judge the expected travel time between the selected areas.
 
 \subsection{Filtering by vehicle}
-% Existing text, moved here. vehicle_id and vehicle_type are already stored (lst:trajectory_gang)
-% but not used. Extra condition in the query. E.g. taxis vs private cars, one vehicle over time.
+The \texttt{vehicle\_id} and \texttt{vehicle\_type} of each trajectory are already stored with its metadata (\autoref{lst:trajectory_gang}, \autoref{subsec:database}), but are not used when searching. Since the query already joins the table holding this metadata (\autoref{lst:query-filter}), filtering by them would only require an extra condition. This would allow an analyst to, for example, compare the routes taken by different types of vehicles, or follow the route choices of a single vehicle over time, similar to the analysis of individual drivers by Lima et al.~\cite{lima2016understanding}. Filtering by type is only useful when the data of an organisation contains several vehicle types, so it could be hidden when it does not.
 
 \section{Clustering}
 
 \subsection{Alternative distance measures}
-% Expert analysts may want to choose how to cluster, e.g. SSPD (besse2016distance).
-% Discussion already argues averaging could tolerate a single deviating segment, but irregular
-% sampling weights it unevenly -> present it as a trade-off/option, not a fix.
+The Fréchet distance was chosen in \autoref{sec:whole_trajectory} because only the largest separation counts, so a detour keeps two routes apart. As discussed in \autoref{sec: disc_routes}, the same property lets a single deviating segment keep two traversals on the same road apart. An average-distance measure such as SSPD~\cite{besse2016distance} could tolerate such a segment, but it neither bounds the largest separation nor preserves the order of movement, and therefore does not satisfy \ref{req:F8} and \ref{req:F9} as formulated. Being more open to such methods, future work could investigate what they would add. Since every recorded point counts equally in an average, irregular sampling would make the same deviation weigh more or less depending on the number of recorded points, and the checks in \autoref{subsec:cluster_filters_design}, which rely on the largest separation, would have to be replaced. Such a measure would therefore fit best as an option for the analyst.
 
 \subsection{Choosing representatives}
 As shown in the results of the \subsection{SKAL REF DEN RIGTIGE} the acceptance rate of the representative route chosen by the popularity ordering decreased at a tolerance of 200\,m and upwards, while the most central traversal mainted a high acceptance rate despite the tolerance. Future work should investigate if its better to display the most central traversal as the representative route of a cluster improve the acceptance rate at when the tolerance grows. The addtional computional cost of determing the most central traversal should also be investigated. 
@@ -61,23 +39,7 @@ Once these improvements have been implemented, a new usability evaluation should
 \section{Deployment}
 
 \subsection{Delivery model and data model}
-% The tables (cities, datasets) suggest a shared multi-dataset service, but the deployment is one
-% installation per organisation with one dataset. We never settled how delivery would happen.
-% Decide the model first, then simplify the schema or extend it (user management, access control).
+\autoref{cha:Design} defines the delivery model as a separate installation for each organisation, delivered with the dataset of that organisation after it has been preprocessed by the developers. The data model does not yet fully commit to this choice. The \texttt{datasets} and \texttt{cities} tables allow one database to hold several datasets from several cities (\autoref{subsec:database}), while the query does not filter by dataset (\autoref{lst:query-filter}), so two datasets from the same city would be searched as one. Future work should adapt the data model to the chosen delivery model, either by simplifying the schema to a single dataset and time zone per installation, or by letting the analyst choose between the datasets of the organisation, which would also allow additional datasets to be delivered to an existing installation.
 
 \subsection{Adding new datasets}
-% Every dataset needs a hand-written preprocessing script + cleaning configuration made by the developers.
-% A generic import format/configurable converter would let organisations add data themselves.
-
-\section{Evaluation}
-
-\subsection{Validating the clusters}
-% No ground truth: clusters were only assessed indirectly. Downsampling reproduced sparse data, but not
-% irregular and unsegmented data (Limitations). Labelled routes or synthetic irregular data.
-
-\subsection{Performance under load}
-% Measured with a single user and a warm cache. Test several analysts searching at once, with a cold cache.
-
-\subsection{Usability test with transport analysts}
-% The heuristic evaluation was done by students. A usability test with the intended users
-% (nielsen1993usability) shows whether analysts can actually do T1-T5.
+As described in \autoref{sec:preprocessing}, the conversion into the uniform representation must be implemented separately for each dataset, since datasets differ in structure, and the cleaning thresholds must be chosen with knowledge of the data (\autoref{sec:cleaning}). Under the chosen delivery model, the developers therefore write a preprocessing script and a cleaning configuration for each dataset an organisation provides. Future work could reduce this work, for example with a configurable converter for datasets that record one GPS point per row with a vehicle identifier, a position and a timestamp, so that only the mapping from columns to the fields in \autoref{lst:trajectory_gang} must be written. Datasets with other structures would still require a dedicated conversion, and the thresholds would still be chosen per dataset, guided by the cleaning report required by \ref{req:NF4}.
