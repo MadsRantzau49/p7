@@ -120,6 +120,12 @@ def search_pages(ctx, city, repeat, dates):
         page.close()
 
 
+def visible_route_count(routes):
+    """Match the current UI's minimum distinct-trajectory filter across compared searches."""
+    minimum = min(5, max((route["count"] for route in routes), default=1))
+    return sum(route["count"] >= minimum and len(route["points"]) >= 2 for route in routes)
+
+
 def latency(out, dates=False):
     """Verify requests, traversal counts and visible paths after each stopped clock."""
     from playwright.sync_api import sync_playwright
@@ -179,8 +185,7 @@ def latency(out, dates=False):
                     routes = response.json()
                     combined.extend(routes)
                     members = sum(len(r["members"]) for r in routes)
-                    minimum = min(5, max(len(r["members"]) for r in combined))
-                    visible = sum(len(r["members"]) >= minimum and len(r["points"]) >= 2 for r in combined)
+                    visible = visible_route_count(combined)
                     if members != count or labels != visible or not click <= download <= ready:
                         raise ValueError(f"{city} {start}: unexpected workload or map update")
                     with (out / "api.log").open("rb") as stream:

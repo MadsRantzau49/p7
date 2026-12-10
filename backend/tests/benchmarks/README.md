@@ -35,9 +35,10 @@ best run on UCloud for comparison with the report. Never run two experiments at 
 
 Database: UCloud `.env` uses `127.0.0.1:5432`; WSL uses `127.0.0.1:15432` through
 SSH. Credentials come from `.env`, as in the [Docker guide](../../../docker/README.md).
-**On 10 December, the report's schema/data is in `p7_old`; `p7` has a new schema.**
-Set `DATABASE_NAME = "p7_old"` in `benchmark_config.py` on both hosts for this
-checkout. This overrides only benchmark processes, not your application `.env`.
+Use **`DATABASE_NAME=p7`**: these runners follow `main`'s current
+`trajectories` / `datasets` / `cities` schema, not the legacy `p7_old` database.
+Leave `DATABASE_NAME = ""` in `benchmark_config.py` to use `.env`; an optional
+override there affects benchmark processes only.
 The direct database runners refuse partial data: expect **2,012,328 Porto** and
 **349,252 Beijing** trajectories. Do not initialize/import/drop tables on the
 shared database to run benchmarks.

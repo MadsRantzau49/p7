@@ -87,18 +87,27 @@ def check_dataset():
         with create_db_connection() as conn:
             conn.execute("SET TRANSACTION READ ONLY")
             observed = dict(
-                conn.execute("SELECT city, count(*) FROM uniformed_trajectories GROUP BY city").fetchall()
+                conn.execute("""
+                    SELECT cities.name, count(*)
+                    FROM trajectories
+                    JOIN datasets USING (dataset_id)
+                    JOIN cities USING (city_id)
+                    GROUP BY cities.name
+                """).fetchall()
             )
-            result = conn.execute("SELECT count(*) FROM trips").fetchone()
+            result = conn.execute("SELECT count(*) FROM trajectories").fetchone()
             assert result is not None
-            trips = result[0]
+            trajectories = result[0]
     except UndefinedTable as error:
         raise RuntimeError(
-            "The selected database does not have this checkout's uniformed_trajectories/trips schema. "
-            "Check DATABASE_NAME in benchmark_config.py (the UCloud report data is currently in p7_old). "
+            "The selected database does not have this checkout's trajectories/datasets/cities schema. "
+            "Use the migrated p7 database, not the legacy p7_old database. "
+            "Check DATABASE_NAME in .env or benchmark_config.py. "
             "Do not recreate the shared database."
         ) from error
     expected = {"Porto": 2012328, "Beijing": 349252}
-    if observed != expected or trips != sum(expected.values()):
-        raise ValueError(f"Expected full report datasets {expected}; found {observed}, {trips} trips")
+    if observed != expected or trajectories != sum(expected.values()):
+        raise ValueError(
+            f"Expected full report datasets {expected}; found {observed}, {trajectories} trajectories"
+        )
     return observed

@@ -46,7 +46,7 @@ def run():
                 for start, end, _ in [(None, None, None), *DATE_CASES[city][area]]:
                     dates = tuple(date.fromisoformat(d) if d else None for d in (start, end))
                     result = conn.execute(
-                        f"SELECT count(*) FROM trips WHERE trip && {box} AND trip && {box}",
+                        f"SELECT count(*) FROM trajectories WHERE trip && {box} AND trip && {box}",
                         (*a, *dates, *b, *dates),
                     ).fetchone()
                     assert result is not None
