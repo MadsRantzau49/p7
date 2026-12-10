@@ -45,18 +45,18 @@ As discussed in \autoref{sec: disc_routes}, sparse sampling fragments the cluste
 % sampling weights it unevenly -> present it as a trade-off/option, not a fix.
 
 \subsection{Choosing representatives}
-% Leader algorithm: the first subtrajectory becomes the anchor. Popularity order vs database order:
-% 74.0% vs 74.9% coverage, and 234/323 Porto traversals got a different representative (sec:route-quality).
-% The popularity score favours long subtrajectories (subsec:ordering_design).
-% Alternatives: length-normalised score, medoid representative, re-assignment after a first pass.
-% TODO: the bug that was found here and not caught by any other part of the process.
+As shown in the results of the \subsection{SKAL REF DEN RIGTIGE} the acceptance rate of the representative route chosen by the popularity ordering decreased at a tolerance of 200\,m and upwards, while the most central traversal mainted a high acceptance rate despite the tolerance. Future work should investigate if its better to display the most central traversal as the representative route of a cluster improve the acceptance rate at when the tolerance grows. The addtional computional cost of determing the most central traversal should also be investigated. 
+
+Since the evaluation only included clusters from the Porto dataset, future work should also investigate how well the popularity ordering performs on other datasets, which includes other vehicle types such as boats or planes, where small deviations may be less meaningful than on a road network.
+
+Furthermore, different users may also want the ability to change how the representative route is selected. A future implementation of the system could therefore allow the users to choose how the representative route is selected, for example based on the popularity or chosing the most central traversal. This could also include the ability to customise how individual subtrajectories are scored during the popularity ordering. The choice of approach would depend on the purpose of the user's analysis. 
 
 \section{User Interface}
-Based on the results of the usability evaluation presented in \autoref{tab:usability-results}, future work should focus on improving the usability of the user interface. The primary improvement should be to make the error messages more descriptive, as it were the only identified issue exceeding the serverity limit of 3, as speicifed in \autoref{req:NF7}. The error messages should provide a more specific description of the error, and provide suggestions for how to recover from them. Their placement should also be improved to ensure visibility across different screen sizes. 
+Based on the results of the usability evaluation presented in \autoref{tab:usability-results}, future work should focus on improving the usability of the user interface. The primary improvement should be to make the error messages more descriptive, as it was the only identified issue exceeding the severity limit of 3, as specified in \autoref{req:NF7}. The error messages should provide a more specific description of the error, and provide suggestions for how to recover from them. Their placement should also be improved to ensure visibility across different screen sizes. 
 
-Furthermore, the geogrpahical and temporal coverage of the available datasets should be displayed to the user before they are able to perform a search, so that they can avoid searching for areas and time periods that are not covered by the datasets. This could be done by clearly displaying which areas are covered by the datasets on the map, why using colors or boundary lines, and by providing a timeline of the available time periods. Also the geographical area selection could also be improved by allowing users to move and resize the existing start and end areas directly on the map, instead of requiring them to  remove and reselect them. This would allow for a more intuitive and efficient selection of the start and end areas.
+Furthermore, the geographical and temporal coverage of the available datasets should be displayed to the user before they are able to perform a search, so that they can avoid searching for areas and time periods that are not covered by the datasets. This could be done by clearly displaying which areas are covered by the datasets on the map, why using colours or boundary lines, and by providing a timeline of the available time periods. Also the geographical area selection could be improved by allowing users to move and resize the existing start and end areas directly on the map, instead of requiring them to  remove and reselect them. This would allow for a more intuitive and efficient selection of the start and end areas.
 
-Once these improvements have been implmeented, a new usbaility evaluation should be performed to assess the effectiveness of the changes and determine wether the implemented improvements satisfies \autoref{req:NF7}.
+Once these improvements have been implemented, a new usability evaluation should be performed to assess the effectiveness of the changes and determine whether the implemented improvements satisfy \autoref{req:NF7}.
 
 \section{Deployment}
 
