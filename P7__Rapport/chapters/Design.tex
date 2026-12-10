@@ -407,7 +407,7 @@ The two spatial grids serve different purposes. The global spatial grid determin
 \subsection{Building the output}\label{subsec:output_design}
 Once all subtrajectories have been assigned, each cluster contains a representative and a list of members. The representative's polyline becomes the route displayed on the map. We retain the representative instead of constructing an average path, because it is already a complete subtrajectory from $A$ to $B$ and every member has been compared with it within $\varepsilon$.
 
-The system counts the number of distinct original trajectory IDs in each cluster, as required by \ref{req:F11}. A second subtrajectory by the same original trajectory does not increase this count. We retain the ID, exit time and entry time of every member, so individual subtrajectories can still be inspected.
+The system counts the number of distinct original trajectory IDs in each cluster, as required by \ref{req:F11}. A second subtrajectory of the same original trajectory does not increase this count. We retain the ID, exit time and entry time of every member, so individual subtrajectories can still be inspected.
 
 The representative routes are still stored as $(x,y)$ coordinates in metres. Before returning them to the frontend, we apply the inverse of the same Transverse Mercator projection used in \autoref{subsec:polyline_design}, which converts the positions back to longitude and latitude. The frontend can then display the representative routes and their distinct trajectory counts on the interactive map, as required by \ref{req:F12} and \ref{req:F13}.
 \clearpage
