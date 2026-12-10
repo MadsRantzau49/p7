@@ -294,7 +294,7 @@ However, the downsampled Porto queries remained far less fragmented than the Bei
 \section{Heuristic evaluation}\label{sec:usability-results}
 Following the evaluation procedure described in \autoref{subsec:usability-method}, four evaluators independently evaluated the implemented user interface against Nielsen's ten usability heuristics described in \autoref{tab:heuristics}. The evaluation identified several usability issues, primarily concerning the search criteria, error handling and the exploration of search results.
 
-\subsection{Identified usability issues}
+\subsection{Identified usability issues}\label{subsec:identified-issues}
 Some evaluators experienced difficulties when specifying a search, particularly regarding the temporal and geographical coverage of the available datasets. As the evaluators were not familiar with the datasets, it was not immediately apparent which date ranges and geographical areas contained data. In one instance, an evaluator selected areas outside the city, resulting in no routes being found.
 
 Furthermore, some evaluators expected a different interaction mechanism for geographical area selection, attempting to move or resize the bounding boxes by dragging them. One evaluator suggested matching the colours of the area selection controls with their corresponding bounding boxes on the map. Observations were also made regarding the interaction with the date and time selection controls. These findings relate to the search functionality specified in \ref{req:F4}.
@@ -365,3 +365,5 @@ After the individual evaluation, the identified usability issues were combined i
 \end{table}
 
 Of the eleven assessed usability issues, ten received a mean severity of 2.00 or below. Insufficiently descriptive error messages received the highest mean severity rating of 3.25 and was the only issue with a mean of 3 or above, the limit specified in \ref{req:NF7}.
+
+Two of the observations described in \autoref{subsec:identified-issues} were not usability issues but actual bugs in the system: unexpected behaviour when only the start area of an existing search was changed, and a message stating that no routes were found while routes were shown on the map.

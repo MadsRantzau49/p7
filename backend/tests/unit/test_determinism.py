@@ -1,4 +1,4 @@
-"""NF6 (UT-16): identical ordered input and parameters give identical clustering results.
+"""NF6 (UT-20): identical ordered input and parameters give identical clustering results.
 
 The input is porto_sample.csv: 1,000 real Porto subtrajectories exported from the database.
 The whole grouping run (ClusteringService.find_routes) is repeated in the same process, and in

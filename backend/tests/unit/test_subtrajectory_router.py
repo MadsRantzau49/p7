@@ -168,10 +168,16 @@ def test_get_cluster_subtrajectories(monkeypatch):
         Subtrajectory(2, 9, other, other, [UniformedTrajectoryPoint(-8.62, other, 41.16)]),
     ]
 
+    calls = []
+
+    def find_subtrajectories(*arguments, **keywords):
+        calls.append(keywords)
+        return subtrajectories
+
     monkeypatch.setitem(
         app.dependency_overrides,
         router.get_subtrajectory_service,
-        lambda: SimpleNamespace(find_subtrajectories=lambda *arguments: subtrajectories),
+        lambda: SimpleNamespace(find_subtrajectories=find_subtrajectories),
     )
 
     body = {
@@ -193,6 +199,8 @@ def test_get_cluster_subtrajectories(monkeypatch):
     assert data[0]["trajectory_id"] == 7
     assert data[0]["points"][0]["longitude"] == -8.61
     assert data[0]["points"][0]["latitude"] == 41.15
+    # Only the members' trajectories are searched again
+    assert calls == [{"trajectory_ids": [7]}]
 
 
 def test_get_subtrajectories_invalid_input(monkeypatch):
