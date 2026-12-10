@@ -26,7 +26,7 @@ Beijing & Large & 8.7 $\times$ 3.8\,km & 8.8 $\times$ 3.2\,km \\
 \label{tab:search-areas}
 \end{table}
 
-For \ref{req:NF1}, the searches represented task~\ref{task:T5}: the small areas were searched twice in each city, first selecting departures from 10:00 to 14:00 local time and then from 15:00 to 19:00. Time windows of equal length change the time of day without also changing the duration studied, and both searches covered all recorded dates.
+For \ref{req:NF1}, the searches represented task~\ref{task:T5}: the small areas were searched twice in each city, first selecting departures from 10:00 to 14:00 local time and then from 15:00 to 19:00. Time windows of equal length changed the time of day without also changing the duration studied, and both searches covered all recorded dates.
 
 The four searches were executed with a distance tolerance of 100\,m across all recorded dates. Each city started with a fresh page and a loaded basemap. The morning search was performed first, followed by the afternoon search using the Compare function. Response time was measured from clicking Find routes until the map tiles, routes and counts were displayed, with one additional animation frame for rendering. The time of each stage was recorded in the same measurement, with extraction and clustering read from the backend log and the time after the download from the browser. The returned trajectory counts and the number of displayed routes were verified. Each query was measured six times without clearing the database cache.
 
@@ -35,7 +35,7 @@ For \ref{req:NF2}, subtrajectories were extracted once between each city's large
 \subsection{Heuristic evaluation method}\label{subsec:usability-method}
 \ref{req:NF7} was verified through a heuristic evaluation, chosen in \autoref{subsec:ui-evaluation}. In a heuristic evaluation, evaluators examine the interface and assess whether it complies with Nielsen's ten heuristics from \autoref{subsec:usability-principles}. Heuristic evaluation can be performed by people with little or no usability expertise, although such evaluators each find fewer usability issues than usability specialists. Since a single evaluator misses most usability issues, Nielsen recommends about five evaluators, but at least three~\cite{nielsen1994theory}. The evaluation followed the procedure described by the Nielsen Norman Group~\cite{nielsen1994howto}.
 
-The evaluation was performed by four Software students at Aalborg University from outside the group. A fifth evaluator was planned but could not take part due to illness, which still leaves the evaluation within the recommended range of three to five evaluators. Before the evaluation, each evaluator read the ten heuristics. The evaluations were made independently, to ensure that the evaluators were not influenced by each other.
+The evaluation was performed by four Software students at Aalborg University from outside the group. A fifth evaluator was planned but could not take part due to illness, which still left the evaluation within the recommended range of three to five evaluators. Before the evaluation, each evaluator read the ten heuristics. The evaluations were made independently, to ensure that the evaluators were not influenced by each other.
 
 Each evaluator performed the tasks below. For each usability issue they found, they wrote down where it occurred and which heuristic it broke. Each task lists the user tasks from \autoref{subsec:user-tasks1} that it covers.
 \begin{enumerate}
@@ -95,7 +95,7 @@ Since severity ratings from a single person are unreliable, the mean of all rati
     \label{tab:cleaning-audit-points}
 \end{table}
 
-As shown in \autoref{tab:datasets}, Porto is densely and Beijing sparsely sampled, so the results show how the same rules behave under two different sampling cases. For both datasets, the points removed by the rules and the points kept add up to the points in the dataset, so every point that is removed is attributed to exactly one rule.
+As shown in \autoref{tab:datasets}, Porto is densely and Beijing sparsely sampled, so the results show how the same rules behave under two different sampling cases. For both datasets, the points removed by the rules and the points kept added up to the points in the dataset, so every removed point was attributed to exactly one rule.
 
 \subsection{Point rules} 
 Which rules removed points depended on how the data was recorded more than on the rules themselves. The timestamp rule removed no points in Porto, where timestamps are derived at a fixed interval, but 7.52\% in Beijing, where they are recorded per point. The identical-coordinates rule removed the most where vehicles keep logging while stationary, 9.39\% in Beijing. The acceleration rule can only remove a point less than 5\,s after the last retained point, since the speed rule limits any change in speed to 50\,m/s, and 50\,m/s over 5\,s equals the limit of 10\,m/s$^2$. With the fixed 15\,s interval in Porto it therefore removed nothing, and with the irregular sampling in Beijing only 0.01\%.
@@ -121,7 +121,7 @@ Which rules removed points depended on how the data was recorded more than on th
 
 
 \subsection{Trajectories}
-Gap detection split trajectories formed from a continuous log more than trajectories that are already individual trips, as listed in \autoref{tab:datasets}, with 1.95 stored trajectories per input trajectory against 1.18, even though the log uses larger gap thresholds. The stored trajectories equal the input trajectories, minus those left without points before gap detection, plus the gaps found, minus the discarded single-point trajectories. Since the minimum is two points, every discarded trajectory contains a single point, so the discarded trajectories equal the points removed as short trajectories in \autoref{tab:cleaning-audit-points}. For 2.19\% of the input trajectories in Porto and 12.31\% in Beijing, nothing was stored, because no part of them kept at least two points after cleaning.
+Gap detection split trajectories formed from a continuous log more than trajectories that are already individual trips, as listed in \autoref{tab:datasets}, with 1.95 stored trajectories per input trajectory against 1.18, even though the log uses larger gap thresholds. The stored trajectories equalled the input trajectories, minus those left without points before gap detection, plus the gaps found, minus the discarded single-point trajectories. Since the minimum is two points, every discarded trajectory contained a single point, so the discarded trajectories equalled the points removed as short trajectories in \autoref{tab:cleaning-audit-points}. For 2.19\% of the input trajectories in Porto and 12.31\% in Beijing, nothing was stored, because no part of them kept at least two points after cleaning.
 
 \section{Performance and scalability}\label{sec:performance}
 This section reports the response time of the predefined queries, used for \ref{req:NF1} and \ref{req:F5}, the scalability of the clustering for \ref{req:NF2}, and how the response time changed when the date range was extended.
@@ -135,7 +135,7 @@ This section reports the response time of the predefined queries, used for \ref{
   \setlength{\tabcolsep}{4pt}
   \begin{tabular}{llrrrrrr}
     \toprule
-    City & Local hours & Traversals & Candidates & Examined (\%) & Database (s) & Median (s) & Max (s)\\
+    City & Local hours & Subtrajectories & Candidates & Examined (\%) & Database (s) & Median (s) & Max (s)\\
     \midrule
     Porto   & 10:00--14:00 &   323 &  6,372 &  0.32 & 0.83 & 1.025 & 1.098\\
     Porto   & 15:00--19:00 &   330 &  6,372 &  0.32 & 0.83 & 1.051 & 1.079\\
@@ -149,7 +149,7 @@ This section reports the response time of the predefined queries, used for \ref{
 
 \ref{req:F5} requires the system to retrieve candidate trajectories without having to examine every trajectory stored in the database. As shown in \autoref{tab:ucloud-latency}, the index returned 0.32\% of all trajectories as candidates in Porto and 17.02\% in Beijing, so \ref{req:F5} was met. The index lookup took between 10 and 13\% of the database time, and the remaining time was spent extracting the subtrajectories from the candidates.
 
-The difference in response time between the cities corresponds to the number of candidates, which was about nine times higher for Beijing. Relative to the number of traversals, the difference was smaller, with about 20 candidates per traversal in Porto and between 22 and 27 in Beijing.
+The difference in response time between the cities corresponded to the number of candidates, which was about nine times higher for Beijing. Relative to the number of subtrajectories, the difference was smaller, with about 20 candidates per subtrajectory in Porto and between 22 and 27 in Beijing.
 
 Further measurements of the Beijing afternoon query showed a median retrieval and extraction time of 7.53\,s, compared to 0.83\,s for clustering and 0.25\,s from the completed download to the displayed results. The response contained 2,662 representative routes with a total size of approximately 4.72\,MB, although not all routes were displayed due to the visibility filter. Retrieval and extraction were therefore the main bottleneck for this query.
 
@@ -176,7 +176,7 @@ Further measurements of the Beijing afternoon query showed a median retrieval an
 As shown in \autoref{tab:ucloud-doubling}, doubling the number of subtrajectories approximately doubled the clustering time in both cities. The largest increase was a factor of 2.14 for Beijing when increasing the input from 4,096 to 8,192 subtrajectories. All measured ratios were below four, meaning that NF2 was met for the tested input sizes.
 
 \subsection{Response time with increasing date ranges}\label{subsec:exp-date-ranges}
-To investigate how the overall response time changed as more traversals were returned, three date ranges were selected for each city, each returning approximately twice as many traversals as the previous one, and searched with both pairs of areas. The ranges are shorter in Beijing, since the Beijing dataset covers only one week and each range had to double the number of traversals. The selected areas and the distance tolerance of 100\,m remained unchanged, with no restriction on the time of day. Response times were measured using the same method as for \ref{req:NF1}, varying the order of the queries between repetitions.
+To investigate how the overall response time changed as more subtrajectories were returned, three date ranges were selected for each city, each returning approximately twice as many subtrajectories as the previous one, and searched with both pairs of areas. The ranges were shorter in Beijing, since the Beijing dataset covers only one week and each range had to double the number of subtrajectories. The selected areas and the distance tolerance of 100\,m remained unchanged, with no restriction on the time of day. Response times were measured using the same method as for \ref{req:NF1}, varying the order of the queries between repetitions.
 
 \begin{table}[htbp]
   \centering
@@ -184,7 +184,7 @@ To investigate how the overall response time changed as more traversals were ret
   \setlength{\tabcolsep}{3pt}
   \begin{tabular}{lllrrrrrr}
     \toprule
-    City & Areas & Dates (inclusive) & Traversals & Candidates & Points & Extract (s) & Cluster (s) & Click to map (s)\\
+    City & Areas & Dates (inclusive) & Subtrajectories & Candidates & Points & Extract (s) & Cluster (s) & Click to map (s)\\
     \midrule
     Porto   & Small & 1--10 Jul 2013    &     41 &    200 &   1,372 &  0.068 & 0.009 &  0.153\\
             &       & 1--19 Jul 2013    &     77 &    386 &   2,538 &  0.091 & 0.014 &  0.171\\
@@ -204,9 +204,9 @@ To investigate how the overall response time changed as more traversals were ret
   \label{tab:ucloud-date-scaling}
 \end{table}
 
-As shown in \autoref{tab:ucloud-date-scaling}, extending the date range increased the number of traversals by a factor of between 1.8 and 2.1, and the overall response time by at most a factor of 1.84. For every combination of city and areas, retrieval and extraction accounted for the largest share of response time. For Beijing with the small areas, retrieval and extraction increased from 2.50\,s to 5.77\,s, while clustering increased from 0.30\,s to 1.31\,s. The largest search, Beijing with the large areas from 5 to 7 February, returned 14,979 traversals and took 14.23\,s, of which 10.45\,s was spent on extraction and 3.40\,s on clustering. With a similar number of traversals, extraction time followed the number of candidates. Porto with the large areas from 1 July to 9 August and Beijing with the small areas from 5 to 7 February returned a similar number of traversals, but Beijing had 5.0 times as many candidates and 5.2 times the extraction time.
+As shown in \autoref{tab:ucloud-date-scaling}, extending the date range increased the number of subtrajectories by a factor of between 1.8 and 2.1, and the overall response time by at most a factor of 1.84. For every combination of city and areas, retrieval and extraction accounted for the largest share of response time. For Beijing with the small areas, retrieval and extraction increased from 2.50\,s to 5.77\,s, while clustering increased from 0.30\,s to 1.31\,s. The largest search, Beijing with the large areas from 5 to 7 February, returned 14,979 subtrajectories and took 14.23\,s, of which 10.45\,s was spent on extraction and 3.40\,s on clustering. With a similar number of subtrajectories, extraction time followed the number of candidates. Porto with the large areas from 1 July to 9 August and Beijing with the small areas from 5 to 7 February returned a similar number of subtrajectories, but Beijing had 5.0 times as many candidates and 5.2 times the extraction time.
 
-Unlike the clustering experiment, increasing the date range also changes the amount of data that must be retrieved from the database. The results therefore show how the overall system performs when the user extends the date range, rather than measuring the scalability of an individual component.
+Unlike the clustering experiment, increasing the date range also changed the amount of data that had to be retrieved from the database. The results therefore show how the overall system performed when the date range was extended, rather than measuring the scalability of an individual component.
 
 \subsection{Index granularity}\label{subsec:exp-index-granularity}
 To examine whether a finer index would shorten the response time, the searches in \autoref{tab:ucloud-latency} and \autoref{tab:ucloud-date-scaling} and a search over all dates between each city's large areas were repeated with three indexes: one box per trajectory, eight boxes per trajectory, and one box per segment. For the two latter indexes, the boxes were stored in a separate table whose index also contains the trajectory ID. This experiment ran on a computer with 26\,GiB of available memory, enough to keep the index with one box per segment in memory. The indexes gave identical subtrajectories in the searches.
@@ -233,58 +233,60 @@ To examine whether a finer index would shorten the response time, the searches i
 
 \section{Effect of the distance tolerance on the clustering result}\label{sec:route-quality}
 
-To investigate how the choice of $\varepsilon$ affects the identified routes, the four queries from the evaluation of \ref{req:NF1} were repeated on the same VM. For each query, the input traversals remained unchanged while $\varepsilon$ was varied between 50, 100 and 200\,m. An additional tolerance of 1,000\,m was included to investigate the effect of allowing substantially larger deviations from the representative.
+To investigate how the choice of $\varepsilon$ affects the identified routes, the four queries from the evaluation of \ref{req:NF1} were repeated on the same VM. For each query, the input subtrajectories remained unchanged while $\varepsilon$ was varied between 50, 100 and 200\,m. An additional tolerance of 1,000\,m was included to investigate the effect of allowing substantially larger deviations from the representative.
 
-\autoref{tab:route-quality} presents the resulting number of clusters, the proportion of singleton clusters and the coverage of the largest clusters. A singleton is a cluster containing only one traversal, while coverage describes the proportion of all input traversals represented by a given number of clusters. Together, these measures indicate whether the traversals are concentrated in a few large clusters or spread across many small ones.
+\autoref{tab:route-quality} presents the resulting number of clusters, the proportion of singleton clusters and the coverage of the largest clusters. A singleton is a cluster containing only one subtrajectory, while coverage describes the proportion of all input subtrajectories represented by a given number of clusters. Both are counted in subtrajectories rather than in the distinct trajectories shown in the interface. Together, these measures indicate whether the subtrajectories are concentrated in a few large clusters or spread across many small ones.
 
 \begin{table}[htbp]
   \centering\small
   \setlength{\tabcolsep}{4pt}
   \begin{tabular}{lrrrrrrr}
     \toprule
-    & & & \multicolumn{2}{c}{Singleton clusters} & \multicolumn{3}{c}{Traversal coverage (\%)}\\
+    & & & \multicolumn{2}{c}{Singleton clusters} & \multicolumn{3}{c}{Coverage (\%)}\\
     \cmidrule(lr){4-5}\cmidrule(lr){6-8}
     Query ($n$) & $\varepsilon$ (m) & Total clusters & Count & \% of clusters & Top 1 & Top 3 & Top 5\\
     \midrule
-    Porto 10--14 (323) & 50 & 125 & 89 & 71.20 & 16.10 & 34.67 & 41.49\\
+    Porto 10-14 (323) & 50 & 125 & 89 & 71.20 & 16.10 & 34.67 & 41.49\\
      & 100 & 73 & 56 & 76.71 & 30.65 & 67.49 & 73.68\\
      & 200 & 63 & 49 & 77.78 & 35.91 & 73.68 & 78.33\\
      & 1,000 & 31 & 20 & 64.52 & 67.80 & 83.90 & 89.78\\
     \addlinespace
-    Porto 15--19 (330) & 50 & 129 & 85 & 65.89 & 10.00 & 23.94 & 32.12\\
+    Porto 15-19 (330) & 50 & 129 & 85 & 65.89 & 10.00 & 23.94 & 32.12\\
      & 100 & 75 & 60 & 80.00 & 38.18 & 66.67 & 72.42\\
      & 200 & 63 & 48 & 76.19 & 39.39 & 70.61 & 76.06\\
      & 1,000 & 36 & 24 & 66.67 & 64.24 & 79.70 & 86.06\\
     \addlinespace
-    Beijing 10--14 (2,179) & 50 & 2,163 & 2,149 & 99.35 & 0.14 & 0.37 & 0.55\\
+    Beijing 10-14 (2,179) & 50 & 2,163 & 2,149 & 99.35 & 0.14 & 0.37 & 0.55\\
      & 100 & 2,133 & 2,096 & 98.27 & 0.18 & 0.50 & 0.78\\
      & 200 & 1,984 & 1,874 & 94.46 & 0.41 & 1.06 & 1.56\\
      & 1,000 & 1,227 & 1,123 & 91.52 & 4.41 & 12.57 & 17.71\\
     \addlinespace
-    Beijing 15--19 (2,742) & 50 & 2,728 & 2,715 & 99.52 & 0.11 & 0.26 & 0.40\\
+    Beijing 15-19 (2,742) & 50 & 2,728 & 2,715 & 99.52 & 0.11 & 0.26 & 0.40\\
      & 100 & 2,662 & 2,602 & 97.75 & 0.18 & 0.51 & 0.80\\
      & 200 & 2,452 & 2,305 & 94.00 & 0.40 & 1.06 & 1.68\\
      & 1,000 & 1,469 & 1,312 & 89.31 & 8.32 & 16.96 & 22.25\\
     \bottomrule
   \end{tabular}
-  \caption{Clusters by tolerance and local departure time. Top 1, Top 3 and Top 5 give the percentage of all $n$ traversals in the largest one, three and five clusters combined, respectively. The median cluster size was one in every row.}
+  \caption{Clusters by tolerance and local departure time. Top 1, Top 3 and Top 5 give the percentage of all $n$ subtrajectories in the largest one, three and five clusters combined, respectively. The median cluster size was one in every row.}
   \label{tab:route-quality}
 \end{table}
 
-The results show that increasing $\varepsilon$ reduced the number of clusters and allowed more traversals to be represented by fewer routes. However, the extent of this reduction differed considerably between the two datasets.
+The results show that increasing $\varepsilon$ reduced the number of clusters and allowed more subtrajectories to be represented by fewer routes. However, the extent of this reduction differed considerably between the two datasets.
 
-For Porto, increasing $\varepsilon$ from 50 to 100\,m substantially increased the coverage of the five largest clusters, from 41.5\% to 73.7\% in the first time window and from 32.1\% to 72.4\% in the second. Increasing the tolerance further to 200\,m gave an improvement of less than five percentage points in both cases. Although most clusters were singletons, the majority of traversals were therefore concentrated within a small number of routes.
+For Porto, increasing $\varepsilon$ from 50 to 100\,m substantially increased the coverage of the five largest clusters, from 41.5\% to 73.7\% in the first time window and from 32.1\% to 72.4\% in the second. Increasing the tolerance further to 200\,m gave an improvement of less than five percentage points in both cases. Although most clusters were singletons, the majority of subtrajectories were therefore concentrated within a small number of routes.
 
-For Beijing, the traversals were distributed across considerably more clusters. Even at 200\,m, the five largest clusters represented less than 2\% of the input traversals. While increasing $\varepsilon$ to 1,000\,m improved coverage in both datasets, such a large tolerance may allow traversals following different roads to be grouped together. Higher coverage is therefore not necessarily an indication of better clustering.
+For Beijing, the subtrajectories were distributed across considerably more clusters. Even at 200\,m, the five largest clusters represented less than 2\% of the input subtrajectories. While increasing $\varepsilon$ to 1,000\,m improved coverage in both datasets, such a large tolerance may allow subtrajectories following different roads to be grouped together. Higher coverage is therefore not necessarily an indication of better clustering.
 
-The results suggest that a tolerance of 100\,m provides a reasonable balance between coverage and spatial similarity for the evaluated Porto queries. However, the same behaviour was not observed for Beijing. Since the datasets differ in the number of traversals, geographical characteristics and GPS sampling, the evaluation cannot determine which of these factors causes the difference.
+The results suggest that a tolerance of 100\,m provided a reasonable balance between coverage and spatial similarity for the evaluated Porto queries. However, the same behaviour was not observed for Beijing. Since the datasets differ in the number of subtrajectories, geographical characteristics and GPS sampling, the evaluation could not determine which of these factors caused the difference.
 
-The influence of processing order was also investigated by processing the traversals in database order rather than popularity order. At 100\,m, the coverage of the five largest clusters changed from 73.7\% to 74.9\% for Porto and from 0.78\% to 0.87\% for Beijing in the first time window. However, 243 of the 323 Porto traversals and 52 of the 2,179 Beijing traversals were assigned to a different representative. This indicates that processing order has limited influence on the overall coverage in the evaluated queries but can influence which recorded traversals are used to represent the routes on the map.
+The influence of processing order was also investigated by processing the subtrajectories in database order rather than popularity order. At 100\,m, the coverage of the five largest clusters changed from 73.7\% to 74.9\% for Porto and from 0.78\% to 0.87\% for Beijing in the first time window. However, 243 of the 323 Porto subtrajectories and 52 of the 2,179 Beijing subtrajectories were assigned to a different representative. This indicates that processing order had limited influence on the overall coverage in the evaluated queries but could influence which recorded subtrajectories are used to represent the routes on the map.
 
 \subsection{Effect of the sampling interval}\label{sec:sampling-effect}
-To isolate the effect of the sampling interval on the clustering, the two Porto queries were repeated with the Porto traversals downsampled to intervals of 30, 60, 90, 120 and 165\,s. The downsampling was applied after extraction, so that the clustering received exactly the same traversals at every interval and the sampling interval was the only thing that changed. The Beijing data was used as an upper bound for the range, for which the median time between consecutive recorded points was measured in the Beijing traversals of the same queries, leaving out the interpolated crossings of the two areas. This gave 165\,s for 10-14 and 127\,s for 15-19, so the longest interval covers sampling as sparse as that of a real dataset.
+To isolate the effect of the sampling interval on the clustering, the two Porto queries were repeated with the Porto subtrajectories downsampled to intervals of 30, 60, 90, 120 and 165\,s. The downsampling was applied after extraction, so that the clustering received exactly the same subtrajectories at every interval and the sampling interval was the only thing that changed. Beijing was used as an upper bound for the intervals. In the Beijing queries in \autoref{tab:route-quality}, the median time between recorded points was 165\,s for 10-14 and 127\,s for 15-19. The longest interval was therefore set to 165\,s.
 
-Each traversal kept the same interpolated crossings of the two areas as in \autoref{tab:route-quality}, and between them, one of the original 15\,s points was kept every $k \cdot 15$\,s, counted from the start of the trip. Since the crossings were computed from the original 15\,s data, the start and end points of the downsampled traversals remain as accurate as in the original data, whereas in sparsely sampled data the crossings would have to be interpolated between points that are further apart, which makes them less accurate. The experiment therefore isolates the effect of sparse sampling between the two areas and is likely to underestimate its full effect. Since the points are 15\,s apart, an interval of $k \cdot 15$\,s has $k$ possible first points, so each of these offsets was clustered separately, and \autoref{tab:route-quality-downsampled} reports the mean. The tolerances and the processing order were otherwise the same as in \autoref{tab:route-quality}, and the results are compared with the original 15\,s sampling in that table.
+Each subtrajectory kept the same interpolated crossings of the two areas as in \autoref{tab:route-quality}, and between them, one of the original 15\,s points was kept every $k \cdot 15$\,s, counted from the start of the trip. When the trajectories were stored in MobilityDB, points lying on the straight line between their two neighbours at constant speed were marked as redundant and removed. This only removed less than 1\% of the points in these subtrajectories. Such points were interpolated at their timestamp, which gives exactly the original point, since it lies on that line. The 15\,s rows in \autoref{tab:route-quality-downsampled} were therefore clustered on every original point, whereas \autoref{tab:route-quality} was clustered on the stored points, which explains the small differences between the two tables.
+
+Since the crossings were computed from the original 15\,s data, the start and end points of the downsampled subtrajectories remained as accurate as in the original data, whereas in sparsely sampled data the crossings would have to be interpolated between points that are further apart, which makes them less accurate. The experiment therefore isolated the effect of sparse sampling between the two areas and was likely to underestimate its full effect. Since the points are 15\,s apart, an interval of $k \cdot 15$\,s has $k$ possible first points, so each of these offsets was clustered separately, and \autoref{tab:route-quality-downsampled} reports the mean. The tolerances and the popularity-based ordering were otherwise the same as in \autoref{tab:route-quality}, and the results are compared with the 15\,s rows.
 
 \begin{table}[htbp]
   \centering\small
@@ -295,14 +297,16 @@ Each traversal kept the same interpolated crossings of the two areas as in \auto
     \cmidrule(lr){2-5}\cmidrule(lr){6-9}
     Interval (s) & 50\,m & 100\,m & 200\,m & 1,000\,m & 50\,m & 100\,m & 200\,m & 1,000\,m\\
     \midrule
-    \multicolumn{9}{l}{\textit{Porto 10--14 (323 traversals)}}\\
+    \multicolumn{9}{l}{\textit{Porto 10-14 (323 subtrajectories)}}\\
+    15 & 43.03 & 73.99 & 78.33 & 89.78 & 121.0 & 73.0 & 63.0 & 31.0\\
     30 & 4.18 & 32.35 & 77.71 & 89.01 & 291.0 & 121.5 & 64.0 & 31.0\\
     60 & 4.02 & 12.07 & 43.89 & 89.71 & 296.5 & 188.0 & 91.5 & 31.2\\
     90 & 3.61 & 10.11 & 28.38 & 89.27 & 300.7 & 212.0 & 111.8 & 31.2\\
     120 & 4.02 & 8.71 & 21.36 & 87.96 & 301.0 & 225.5 & 130.9 & 31.2\\
     165 & 4.36 & 8.22 & 16.86 & 89.11 & 295.5 & 218.7 & 138.3 & 31.0\\
     \addlinespace
-    \multicolumn{9}{l}{\textit{Porto 15--19 (330 traversals)}}\\
+    \multicolumn{9}{l}{\textit{Porto 15-19 (330 subtrajectories)}}\\
+    15 & 33.33 & 71.21 & 76.06 & 86.97 & 127.0 & 76.0 & 63.0 & 35.0\\
     30 & 3.33 & 31.21 & 75.91 & 87.12 & 314.5 & 128.0 & 63.0 & 36.0\\
     60 & 3.26 & 9.39 & 40.15 & 86.14 & 319.5 & 215.8 & 96.5 & 36.8\\
     90 & 3.18 & 7.93 & 26.36 & 85.81 & 319.3 & 244.2 & 126.2 & 35.8\\
@@ -310,15 +314,15 @@ Each traversal kept the same interpolated crossings of the two areas as in \auto
     165 & 3.55 & 7.08 & 14.93 & 86.53 & 312.1 & 253.1 & 160.8 & 34.6\\
     \bottomrule
   \end{tabular}
-  \caption{Clusters by tolerance for Porto downsampled to intervals of 30\,s, 60\,s, 90\,s, 120\,s and 165\,s. All values are means over the possible offsets of the first kept point.}
+  \caption{Clusters by tolerance for Porto at the original 15\,s and downsampled to intervals of 30\,s, 60\,s, 90\,s, 120\,s and 165\,s. All values are means over the possible offsets of the first kept point.}
   \label{tab:route-quality-downsampled}
 \end{table}
 
-Downsampling clearly fragments the Porto traversals. At 100\,m, the five largest clusters cover 73.7\% and 72.4\% of the traversals at the original 15\,s in the two time windows. At 30\,s this falls to about 32\%, at 60\,s to 12.1\% and 9.4\%, and at longer intervals it stays at about 6-10\%. At the same time, the number of clusters roughly triples, from 73 and 75 at 15\,s to about 219 and 253 at 165\,s.
+Downsampling clearly fragmented the Porto subtrajectories. At 100\,m, the coverage of the five largest clusters fell from 74.0\% and 71.2\% at 15\,s to about 32\% at 30\,s and below 13\% from 60\,s onwards, while the number of clusters roughly tripled. From 120\,s, the number of clusters reached a plateau.
 
-How quickly the clusters fragment depends on the tolerance. At 50\,m the coverage already falls to about 4\% at 30\,s, whereas at 200\,m it hardly changes at 30\,s and only falls at 60\,s. At 1,000\,m the downsampling has almost no effect, and the coverage stays between 88.0\% and 89.7\% in the first time window and between 85.8\% and 87.1\% in the second, against 89.8\% and 86.1\% at 15\,s. The results also depend on which points are kept, for example, at 100\,m and 165\,s in the first time window, the number of clusters ranges from 214 to 224 between the offsets.
+How quickly the clusters fragmented depended on the tolerance. At 50\,m, the coverage fell below 5\% already at 30\,s, whereas at 200\,m it only fell from 60\,s. At 1,000\,m, the downsampling had almost no effect, and the coverage stayed within two percentage points of that at 15\,s. The results also depended on which points were kept. At 100\,m and 165\,s in the first time window, the number of clusters ranged from 214 to 224 between the offsets. This variation was larger than the difference between 120\,s and 165\,s, so the slightly higher number of clusters at 120\,s in that time window was not an effect of the interval.
 
-However, the downsampled Porto traversals remain far less fragmented than the Beijing traversals. Even at the intervals closest to that of Beijing, 165\,s for 10-14 and 120\,s for 15-19, the five largest clusters at 100\,m cover 8.2\% and 6.2\% of the Porto traversals, compared with less than 1\% for Beijing. Since the datasets also differ in the number of traversals, the geography of the selected areas and the division into trips, this difference cannot be attributed to the sampling interval alone.
+However, the downsampled Porto subtrajectories remained far less fragmented than the Beijing subtrajectories. At the intervals closest to that of Beijing, 165\,s and 120\,s, the five largest clusters at 100\,m covered 8.2\% and 6.2\% of the Porto subtrajectories, against less than 1\% for Beijing. Since this coverage also depends on the number of subtrajectories, which was considerably higher for Beijing, the number of clusters per subtrajectory was also compared. Porto formed 0.68 and 0.77 clusters per subtrajectory, against 0.98 and 0.97 for Beijing, even though Beijing had more subtrajectories. As the datasets also differ in the geography of the selected areas and the division into trips, this difference could not be attributed to the sampling interval alone.
 
 \section{Heuristic evaluation}\label{sec:usability-results}
 Following the evaluation procedure described in \autoref{subsec:usability-method}, four evaluators independently evaluated the implemented user interface against Nielsen's ten usability heuristics described in \autoref{tab:heuristics}. The evaluation identified several usability issues, primarily concerning the search criteria, error handling and the exploration of search results.

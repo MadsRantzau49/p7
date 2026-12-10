@@ -1,5 +1,5 @@
 from datetime import time, timedelta
-from statistics import mean
+from statistics import mean, median
 
 from database.connection import create_db_connection
 from database.repositories.trajectory_repository import TrajectoryRepository
@@ -11,12 +11,28 @@ from models.subtrajectory import Subtrajectory
 from models.uniformed_trajectories import UniformedTrajectoryPoint
 from services.subtrajectory_service import SubtrajectoryService
 
-from benchmarks.route_quality import CASES, EPSILONS, _popular, _sizes
+from benchmarks.route_quality import CASES, EPSILONS, HOURS, _popular, _sizes, check_traversals
 
 # Steps of 15 s: 15, 30, 60, 90, 120 and 165 s.
 SWEEP = (1, 2, 4, 6, 8, 11)
 SAMPLE = timedelta(seconds=15)
 CITY = "Porto"
+
+
+def print_beijing_intervals(service) -> None:
+    """Median time between consecutive points of the Beijing traversals, without the area crossings."""
+    a, b = CASES["Beijing"]
+    for hour in HOURS:
+        paths = service.find_subtrajectories(
+            BoundingBox(*a), BoundingBox(*b), DateRange(), time(hour), time(hour + 4)
+        )
+        check_traversals("Beijing", hour, paths)
+        gaps = [
+            (later.point_timestamp - earlier.point_timestamp).total_seconds()
+            for path in paths
+            for earlier, later in zip(path.points[1:-2], path.points[2:-1], strict=True)
+        ]
+        print(f"Beijing {hour}:00–{hour + 4}:00, median interval {median(gaps):g} s over {len(gaps)} gaps")
 
 
 def trip_starts(conn, paths) -> dict[int, object]:
@@ -102,13 +118,15 @@ def summarise(runs) -> None:
 
 def run() -> None:
     """Cluster the thinned traversals at every interval."""
-    a, b, expected = CASES[CITY]
+    a, b = CASES[CITY]
     box_a, box_b = BoundingBox(*a), BoundingBox(*b)
     with create_db_connection() as conn:
         conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         service = SubtrajectoryService(TrajectoryRepository(conn))
-        for hour in expected:
+        print_beijing_intervals(service)
+        for hour in HOURS:
             full = service.find_subtrajectories(box_a, box_b, DateRange(), time(hour), time(hour + 4))
+            check_traversals(CITY, hour, full)
             starts = trip_starts(conn, full)
             for step in SWEEP:
                 print(
