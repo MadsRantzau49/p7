@@ -34,7 +34,7 @@ To run the app, use `docker compose -f docker/app.compose.yml up --build -d` and
 
 # Performance and scalability tests
 
-See the [benchmark README](backend/tests/benchmarks/README.md) for the local clustering tests and step-by-step commands to reproduce the report's latency, concurrent-user, CPU and two-server experiments.
+See the [benchmark README](backend/tests/benchmarks/README.md) to reproduce the report's latency, clustering scalability, concurrent-user, CPU and two-server experiments.
 
 # Run local CI
 
