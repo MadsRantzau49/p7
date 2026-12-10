@@ -427,18 +427,17 @@ To further investigate the difference between the representative route chosen by
   \small
   \begin{tabular}{rrrr}
     \toprule
-    $\varepsilon$ (m) & Answers & Mean Fréchet distance (m) & Mean gap (m) \\
+    $\varepsilon$ (m) & Answers & Mean Fréchet distance (m) & Share of $\varepsilon$ (\%) \\
     \midrule
-    100 &  1 &  45.6 &  7.8 \\
-    250 & 14 & 177.9 & 14.8 \\
-    500 & 49 & 341.8 & 37.3 \\
-    750 & 49 & 469.1 & 90.1 \\
+    100 &  1 &  45.6 & 45.6 \\
+    250 & 14 & 177.9 & 71.2 \\
+    500 & 49 & 341.8 & 68.4 \\
+    750 & 49 & 469.1 & 62.5 \\
     \bottomrule
   \end{tabular}
-  \caption{Mean distances between the representative route and the closest accepted candidate, measured by Fréchet distance, in answers where the representative route was rejected. The gap is measured to the same candidate. Answers without an accepted candidate are excluded.}
+  \caption{Mean Fréchet distance between the representative route and the closest accepted candidate in answers where the representative route was rejected, also given as a share of $\varepsilon$. Answers without an accepted candidate are excluded.}
   \label{tab:representative-distance}
 \end{table}
-
-The mean Fréchet distance to the closest accepted candidate increased from 177.9\,m at 250\,m tolerance to 469.1\,m at 750\,m. The mean gap also increased from 14.8\,m to 90.1\,m. Combined with the decreasing acceptance rates as the tolerance increased, this indicates that at larger tolerances, the representative route selected by the popularity ordering is not only rejected more frequently but also deviates further, on average, from the closest candidate considered acceptable by the evaluators.
+Since every candidate belongs to the cluster, its Fréchet distance to the representative route is at most $\varepsilon$, so the distance is expected to grow with the tolerance. The mean Fréchet distance to the closest accepted candidate increased from 177.9\,m at 250\,m tolerance to 469.1\,m at 750\,m. The mean gap also increased from 14.8\,m to 90.1\,m. Combined with the decreasing acceptance rates as the tolerance increased, this indicates that at larger tolerances, the representative route selected by the popularity ordering is not only rejected more frequently but also deviates further, on average, from the closest candidate considered acceptable by the evaluators.
 
 A likely explanation for the decreasing acceptance rate of the representative route with increasing tolerance is the popularity score described in \autoref{subsec:popularity_design}. The score sums the popularity of every cell a subtrajectory visits, so longer subtrajectories can accumulate a higher score simply by visiting more cells, and the leader algorithm keeps the first subtrajectory of a cluster as its representative. A larger tolerance allows longer and more deviating subtrajectories to join the same cluster, which increases the likelihood that a longer subtrajectory with a higher popularity score is selected as the representative route, even if it deviates from the majority of the subtrajectories in the cluster. The results suggest that the popularity ordering selects acceptable representative routes at 100\,m, but becomes less effective as the tolerance increases.
