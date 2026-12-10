@@ -1,6 +1,7 @@
 -r backend/requirements.txt
 
 httpx2
+playwright
 pytest
 pytest-cov
 pyright
