@@ -64,3 +64,14 @@ python combined_scaling.py
 ## Results
 
 Performance and scaling results are saved in `runs/`. `python route_quality.py` prints the clustering-results tables.
+
+## Optional pytest benchmarks
+
+From the repository root, run either group explicitly:
+
+```bash
+pytest backend/tests/benchmarks -m slow
+pytest backend/tests/benchmarks -m extra_test
+```
+
+Both groups are excluded from the default test run. The largest CSV cases may skip when RAM or free disk space is insufficient.

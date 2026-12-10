@@ -22,6 +22,7 @@ def main():
             "-r",
             str(root / "backend/requirements.txt"),
             "playwright",
+            "pytest",
         ],
         check=True,
     )
