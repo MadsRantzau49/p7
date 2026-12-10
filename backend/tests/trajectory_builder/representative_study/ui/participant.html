@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Representative route study</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+      * { box-sizing: border-box; }
+      html, body { height: 100%; margin: 0; }
+      body {
+        display: grid;
+        grid-template-columns: 360px minmax(0, 1fr);
+        color: #20312b;
+        background: #e4ebe6;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      aside {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 20px;
+        overflow-y: auto;
+        background: white;
+        border-right: 1px solid #d4ddd8;
+      }
+      h1 { margin: 0; font-size: 1.4rem; }
+      p { margin: 0; line-height: 1.5; font-size: 0.92rem; }
+      .muted { color: #607068; }
+      label { font-weight: 600; font-size: 0.9rem; }
+      input[type="text"] {
+        width: 100%; padding: 9px 10px; margin-top: 6px;
+        border: 1px solid #b8c4bd; border-radius: 6px; font: inherit;
+      }
+      button {
+        padding: 10px 14px; border: 0; border-radius: 6px;
+        color: white; background: #1f6b52; font: inherit; font-weight: 600; cursor: pointer;
+      }
+      button:disabled { background: #a9b8b0; cursor: default; }
+      button.secondary { color: #1f6b52; background: #e4efe9; }
+      .progress { height: 6px; border-radius: 3px; background: #e4ebe6; overflow: hidden; }
+      .progress > div { height: 100%; background: #1f6b52; transition: width 0.2s; }
+      .options { display: grid; gap: 8px; }
+      .option {
+        display: flex; align-items: center; width: 100%;
+        border: 2px solid #d4ddd8; border-radius: 8px; background: white;
+      }
+      .option:hover, .option.hovered { border-color: #8aa198; }
+      .option.accepted { border-color: #1f6b52; background: #eef6f2; }
+      .option.locked { border-color: #d4ddd8; }
+      .option.locked.accepted { border-color: #1f6b52; }
+      .option button, .option button:disabled {
+        background: none; color: #20312b; font-weight: 600; cursor: pointer;
+      }
+      .option button:disabled { cursor: default; }
+      .option .toggle { flex: 1; display: flex; gap: 10px; align-items: center; padding: 9px 12px; text-align: left; }
+      .option .check {
+        flex: none; width: 20px; height: 20px; border: 2px solid #8aa198; border-radius: 4px;
+        display: grid; place-items: center; color: white; font-size: 0.8rem;
+      }
+      .option.accepted .check { border-color: #1f6b52; background: #1f6b52; }
+      .option .swatch { flex: none; width: 26px; height: 26px; border-radius: 50%; color: white; display: grid; place-items: center; font-size: 0.85rem; }
+      .option .badge { margin-left: auto; padding: 2px 8px; border-radius: 999px; color: white; background: #20312b; font-size: 0.75rem; }
+      .option .star { padding: 6px 12px; font-size: 1.3rem; line-height: 1; color: #a9b8b0; }
+      .option .star.on { color: #c98a00; }
+      .option:not(.accepted) .star { visibility: hidden; }
+      .none-option { padding: 9px 12px; border: 2px dashed #b8c4bd; border-radius: 8px; color: #20312b; background: white; font-weight: 600; text-align: left; }
+      .none-option.on { border-style: solid; border-color: #8a2b2b; background: #f8eeee; }
+      .none-option:disabled { color: #20312b; background: white; cursor: default; }
+      .none-option.on:disabled { background: #f8eeee; }
+      .result { padding: 12px; border-radius: 8px; background: #f2f6f4; }
+      .hint { min-height: 1.4em; font-size: 0.85rem; color: #607068; }
+      .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+      #map { height: 100vh; }
+      [hidden] { display: none !important; }
+      .area-label { font-weight: 700; font-size: 14px; color: #20312b; background: none; border: 0; box-shadow: none; }
+      .area-label::before { display: none; }
+      .route-number {
+        width: 24px; height: 24px; border: 2px solid white; border-radius: 50%;
+        color: white; display: grid; place-items: center;
+        font: 700 13px system-ui, sans-serif; box-shadow: 0 1px 4px rgb(0 0 0 / 40%);
+      }
+    </style>
+  </head>
+  <body>
+    <aside>
+      <h1 id="title">Representative route study</h1>
+
+      <section id="intro">
+        <p>
+          Each task shows a group of trips that all go from area <b>A</b> to area <b>B</b>.
+          The thin purple lines are the trips in the group; darker purple is where many trips overlap.
+        </p>
+        <p style="margin-top: 10px">
+          A few <b>numbered, coloured routes</b> are drawn on top. <b>Tick every route you would
+          accept</b> as a representation of the whole group: a route you would be happy to show if
+          someone asked "which way do these trips go?". Tick as many as you like, or choose
+          <b>None of these</b>.
+        </p>
+        <p style="margin-top: 10px">
+          If you ticked more than one, you may also mark the <b>best</b> with the star (★). This is optional.
+        </p>
+        <p class="muted" style="margin-top: 10px">
+          Click a route on the map or in the list, or press its number key, to tick or untick it; then
+          confirm. There are no right or wrong answers.
+        </p>
+        <div style="margin-top: 14px">
+          <label for="participant">Your name or participant ID</label>
+          <input id="participant" type="text" maxlength="60" autocomplete="off" />
+        </div>
+        <div class="actions" style="margin-top: 14px">
+          <button id="start" type="button" disabled>Start</button>
+        </div>
+        <p id="resume-note" class="muted" hidden style="margin-top: 10px">
+          Saved progress for this name was found in this browser. Start continues where you left off.
+        </p>
+      </section>
+
+      <section id="task" hidden>
+        <div style="display: grid; gap: 6px">
+          <strong id="task-heading"></strong>
+          <div class="progress"><div id="progress-bar"></div></div>
+        </div>
+        <p id="task-info" class="muted" style="margin-top: 10px"></p>
+        <div id="options" class="options" style="margin-top: 12px"></div>
+        <button id="none" type="button" class="none-option" style="margin-top: 8px; width: 100%">None of these is acceptable</button>
+        <p id="hint" class="hint" style="margin-top: 10px"></p>
+        <div class="actions" style="margin-top: 6px">
+          <button id="confirm" type="button" disabled>Confirm</button>
+          <button id="fit" type="button" class="secondary">Fit map</button>
+        </div>
+        <div id="result" class="result" hidden style="margin-top: 14px"></div>
+        <div class="actions" style="margin-top: 10px">
+          <button id="next" type="button" hidden>Next task</button>
+        </div>
+      </section>
+
+      <section id="done" hidden>
+        <p><b>All tasks done, thank you!</b></p>
+        <p class="muted" style="margin-top: 8px">
+          Download your answers and send the file back to whoever gave you this page.
+        </p>
+        <div class="actions" style="margin-top: 14px">
+          <button id="download" type="button">Download my answers</button>
+        </div>
+      </section>
+    </aside>
+    <div id="map"></div>
+
+    <script id="study-data" type="application/json">__STUDY_DATA__</script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+      "use strict";
+
+      const study = JSON.parse(document.getElementById("study-data").textContent);
+      const searches = Object.fromEntries(study.searches.map((search) => [search.id, search]));
+      const allTasks = study.searches.flatMap((search) => search.tasks);
+      const PICK_RADIUS_PX = 12;
+      // Okabe-Ito colours stay distinguishable for colour-blind participants.
+      const PALETTE = ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#D55E00", "#56B4E9"];
+
+      const $ = (id) => document.getElementById(id);
+      document.title = study.title || document.title;
+      $("title").textContent = study.title || "Representative route study";
+
+      const map = L.map("map", { zoomControl: true });
+      // Esri accepts tile requests without a Referer; OpenStreetMap and CARTO block them, and the
+      // participant page is opened as a local file, which sends none.
+      // A light grey base keeps the coloured routes readable; street names go on top of everything.
+      const ESRI_GREY = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_";
+      L.tileLayer(`${ESRI_GREY}Base/MapServer/tile/{z}/{y}/{x}`, {
+        maxZoom: 19,
+        maxNativeZoom: 16,
+        attribution: "Tiles &copy; Esri",
+      }).addTo(map);
+      map.createPane("labels").style.zIndex = 650;
+      map.getPane("labels").style.pointerEvents = "none";
+      L.tileLayer(`${ESRI_GREY}Reference/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 19, maxNativeZoom: 16, pane: "labels" }).addTo(map);
+      const layer = L.layerGroup().addTo(map);
+
+      // A seeded shuffle gives every participant their own, reproducible task and route order.
+      function seededRandom(text) {
+        let seed = 2166136261;
+        for (const char of text) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619);
+        return () => {
+          seed = (seed + 0x6d2b79f5) | 0;
+          let value = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+          value = (value + Math.imul(value ^ (value >>> 7), 61 | value)) ^ value;
+          return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      function shuffled(items, random) {
+        const copy = [...items];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      let state = null; // { participant, order, position, answers, started }
+      let view = null; // the task on screen
+      const storageKey = (name) => `representative-study:${study.id}:${name}`;
+      function save() {
+        try { localStorage.setItem(storageKey(state.participant), JSON.stringify(state)); } catch {}
+      }
+      function load(name) {
+        try { return JSON.parse(localStorage.getItem(storageKey(name))); } catch { return null; }
+      }
+
+      $("participant").addEventListener("input", () => {
+        const name = $("participant").value.trim();
+        $("start").disabled = name === "";
+        $("resume-note").hidden = !(name && load(name));
+      });
+
+      $("start").addEventListener("click", () => {
+        const participant = $("participant").value.trim();
+        state = load(participant) || {
+          participant,
+          order: shuffled(allTasks.map((task) => task.id), seededRandom(`${study.id}|${participant}`)),
+          position: 0,
+          answers: [],
+          started: new Date().toISOString(),
+        };
+        save();
+        $("intro").hidden = true;
+        showTask();
+      });
+
+      // Put each number where its route is farthest from the other candidates, so labels sit
+      // where the routes actually differ, but keep the labels apart so none hides another.
+      const LABEL_SPACING_DEGREES = 0.0015; // About 150 m.
+      function labelPoint(route, others, placed) {
+        const scale = Math.cos((route[0][0] * Math.PI) / 180);
+        const distance = ([lat, lng], [otherLat, otherLng]) => Math.hypot(lat - otherLat, (lng - otherLng) * scale);
+        const step = Math.max(1, Math.floor(route.length / 40));
+        let best = route[Math.floor(route.length / 2)];
+        let bestScore = -Infinity;
+        for (let i = Math.floor(route.length * 0.1); i < route.length * 0.9; i += step) {
+          let gap = Infinity;
+          for (const other of others) {
+            for (const point of other) gap = Math.min(gap, distance(route[i], point));
+          }
+          const crowded = placed.some((label) => distance(route[i], label) < LABEL_SPACING_DEGREES);
+          // A spot clear of other labels always beats a crowded one.
+          const score = (crowded ? 0 : 1) + Math.min(gap, 1);
+          if (score > bestScore) [best, bestScore] = [route[i], score];
+        }
+        placed.push(best);
+        return best;
+      }
+
+      function showTask() {
+        if (state.position >= state.order.length) return finish();
+        const task = allTasks.find((item) => item.id === state.order[state.position]);
+        const search = searches[task.search];
+        $("task").hidden = false;
+        $("task-heading").textContent = `Task ${state.position + 1} of ${state.order.length}`;
+        $("progress-bar").style.width = `${(100 * state.position) / state.order.length}%`;
+        $("task-info").textContent =
+          (task.cluster_size > task.members.length
+            ? `The thin purple lines are a random ${task.members.length} of the ${task.cluster_size} trips in this group. `
+            : `The thin purple lines are the ${task.members.length} trips in this group. `) +
+          `Tick every one of the ${task.candidates.length} coloured routes that you would accept as a representation of them.`;
+        $("result").hidden = true;
+        $("next").hidden = true;
+        $("confirm").disabled = true;
+        $("hint").textContent = "";
+
+        layer.clearLayers();
+        for (const [name, area] of [["A", search.query.area_a], ["B", search.query.area_b]]) {
+          L.rectangle([[area[1], area[0]], [area[3], area[2]]], {
+            color: "#20312b", weight: 2, dashArray: "6 4", fillOpacity: 0.05, interactive: false,
+          }).addTo(layer);
+          L.tooltip({ permanent: true, direction: "center", className: "area-label" })
+            .setLatLng([(area[1] + area[3]) / 2, (area[0] + area[2]) / 2]).setContent(name).addTo(layer);
+        }
+        for (const member of task.members) {
+          L.polyline(search.subtrajectories[member].points, {
+            color: "#6a3d9a", weight: 2, opacity: 0.3, interactive: false,
+          }).addTo(layer);
+        }
+
+        const order = shuffled(
+          task.candidates.map((candidate) => candidate.member),
+          seededRandom(`${study.id}|${state.participant}|${task.id}`),
+        );
+        const routes = order.map((member) => search.subtrajectories[member].points);
+        const placedLabels = [];
+        const options = order.map((member, index) => {
+          const latlngs = routes[index];
+          const color = PALETTE[index % PALETTE.length];
+          const polyline = L.polyline(latlngs, { color, weight: 4, opacity: 0.9, interactive: false }).addTo(layer);
+          const label = L.marker(labelPoint(latlngs, routes.filter((_, other) => other !== index), placedLabels), {
+            icon: L.divIcon({
+              className: "",
+              html: `<div class="route-number" style="background:${color}">${index + 1}</div>`,
+              iconSize: [24, 24],
+            }),
+            keyboard: false,
+          }).addTo(layer);
+          label.on("click", () => toggle(options[index]));
+          return { member, number: index + 1, color, latlngs, polyline, label, pixels: null };
+        });
+        view = {
+          task, options, hovered: null, accepted: new Set(), best: null, none: false,
+          changes: 0, shown: performance.now(), locked: false,
+        };
+        $("none").classList.remove("on");
+        $("none").disabled = false;
+        renderOptions();
+        fitTask();
+        projectRoutes();
+        restyle();
+        updateHint();
+      }
+
+      function renderOptions() {
+        $("options").innerHTML = "";
+        for (const option of view.options) {
+          const row = document.createElement("div");
+          row.className = "option";
+          row.innerHTML = `<button type="button" class="toggle"><span class="check"></span>
+              <span class="swatch" style="background:${option.color}">${option.number}</span>Route ${option.number}</button>
+            <button type="button" class="star" title="Mark as the best route (optional)">☆</button>`;
+          row.querySelector(".toggle").addEventListener("click", () => toggle(option));
+          row.querySelector(".star").addEventListener("click", () => markBest(option));
+          row.addEventListener("mouseenter", () => hover(option));
+          row.addEventListener("mouseleave", () => hover(null));
+          option.button = row;
+          $("options").append(row);
+        }
+      }
+
+      function fitTask() {
+        if (!view) return;
+        const search = searches[view.task.search];
+        const bounds = L.latLngBounds(view.options.flatMap((option) => option.latlngs));
+        for (const area of [search.query.area_a, search.query.area_b]) {
+          bounds.extend([[area[1], area[0]], [area[3], area[2]]]);
+        }
+        map.fitBounds(bounds, { padding: [30, 30] });
+      }
+      $("fit").addEventListener("click", fitTask);
+
+      function projectRoutes() {
+        if (!view) return;
+        for (const option of view.options) option.pixels = option.latlngs.map((point) => map.latLngToLayerPoint(point));
+      }
+      map.on("zoomend viewreset", projectRoutes);
+
+      function segmentDistance(p, a, b) {
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const lengthSquared = dx * dx + dy * dy;
+        const t = lengthSquared ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSquared)) : 0;
+        return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+      }
+
+      function optionsNear(latlng) {
+        const point = map.latLngToLayerPoint(latlng);
+        const near = [];
+        for (const option of view.options) {
+          let best = Infinity;
+          for (let i = 1; i < option.pixels.length; i++) {
+            best = Math.min(best, segmentDistance(point, option.pixels[i - 1], option.pixels[i]));
+          }
+          if (best <= PICK_RADIUS_PX) near.push({ option, distance: best });
+        }
+        return near.sort((x, y) => x.distance - y.distance).map((item) => item.option);
+      }
+
+      function restyle() {
+        const revealed = view.locked && study.reveal_after_each;
+        for (const option of view.options) {
+          const accepted = view.accepted.has(option);
+          // Hovering one route fades the others, so it can be judged on its own.
+          const dimmed = view.hovered && option !== view.hovered;
+          option.polyline.setStyle({
+            weight: option === view.hovered ? 7 : accepted ? 6 : 4,
+            opacity: dimmed ? 0.3 : 0.95,
+            dashArray: revealed && option.member === view.task.representative ? "12 8" : null,
+          });
+          option.button.classList.toggle("accepted", accepted);
+          option.button.classList.toggle("hovered", option === view.hovered);
+          option.button.classList.toggle("locked", view.locked);
+          option.button.querySelector(".check").textContent = accepted ? "✓" : "";
+          const star = option.button.querySelector(".star");
+          star.textContent = option === view.best ? "★" : "☆";
+          star.classList.toggle("on", option === view.best);
+          for (const button of option.button.querySelectorAll("button")) button.disabled = view.locked;
+        }
+        $("none").classList.toggle("on", view.none);
+        $("none").disabled = view.locked;
+        if (view.hovered) view.hovered.polyline.bringToFront();
+      }
+
+      function hover(option) {
+        if (!view || view.locked || option === view.hovered) return;
+        view.hovered = option;
+        restyle();
+      }
+
+      function updateHint() {
+        const ticked = view.options.filter((option) => view.accepted.has(option)).map((option) => option.number);
+        $("confirm").disabled = !(ticked.length || view.none);
+        $("hint").textContent = view.none
+          ? "You marked none of the routes as acceptable. Confirm, or tick a route."
+          : !ticked.length
+            ? "Tick every route you would accept, or choose None of these."
+            : `Accepted: route${ticked.length > 1 ? "s" : ""} ${ticked.join(", ")}.` +
+              (ticked.length > 1 && !view.best ? " Optionally mark the best with ★." : "") +
+              (view.best ? ` Best: route ${view.best.number}.` : "") + " Then confirm.";
+      }
+
+      function toggle(option) {
+        if (!view || view.locked) return;
+        view.changes += 1;
+        view.none = false;
+        if (view.accepted.has(option)) {
+          view.accepted.delete(option);
+          if (view.best === option) view.best = null;
+        } else {
+          view.accepted.add(option);
+        }
+        updateHint();
+        restyle();
+      }
+
+      function markBest(option) {
+        if (!view || view.locked || !view.accepted.has(option)) return;
+        view.best = view.best === option ? null : option;
+        updateHint();
+        restyle();
+      }
+
+      $("none").addEventListener("click", () => {
+        if (!view || view.locked) return;
+        view.changes += 1;
+        view.none = !view.none;
+        if (view.none) {
+          view.accepted.clear();
+          view.best = null;
+        }
+        updateHint();
+        restyle();
+      });
+
+      let pendingMove = null;
+      map.on("mousemove", (event) => {
+        if (!view || view.locked) return;
+        pendingMove = event.latlng;
+        requestAnimationFrame(() => {
+          if (!pendingMove || !view) return;
+          const near = optionsNear(pendingMove);
+          pendingMove = null;
+          hover(near[0] || null);
+          map.getContainer().style.cursor = near.length ? "pointer" : "";
+        });
+      });
+
+      map.on("click", (event) => {
+        if (!view || view.locked) return;
+        const near = optionsNear(event.latlng);
+        if (!near.length) return;
+        // Where routes overlap, the hovered one (the nearest, shown thicker) is the one toggled.
+        toggle(near.includes(view.hovered) ? view.hovered : near[0]);
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (!view || event.target.tagName === "INPUT") return;
+        const number = Number(event.key);
+        if (!view.locked && number >= 1 && number <= view.options.length) toggle(view.options[number - 1]);
+        else if (event.key === "Enter" && !$("confirm").disabled) $("confirm").click();
+        else if (event.key === "Enter" && !$("next").hidden) $("next").click();
+      });
+
+      $("confirm").addEventListener("click", () => {
+        const { task, options } = view;
+        const accepted = options.filter((option) => view.accepted.has(option));
+        // With one accepted route that route is the best; otherwise the star says which, if any.
+        const best = view.best || (accepted.length === 1 ? accepted[0] : null);
+        view.locked = true;
+        view.hovered = null;
+        state.answers.push({
+          task: task.id,
+          accepted: accepted.map((option) => option.member),
+          accepted_numbers: accepted.map((option) => option.number),
+          best: best ? best.member : null,
+          best_number: best ? best.number : null,
+          none: accepted.length === 0,
+          candidate_order: options.map((option) => option.member),
+          seconds: Math.round((performance.now() - view.shown) / 100) / 10,
+          selection_changes: view.changes,
+          order: state.position,
+        });
+        state.position += 1;
+        save();
+        $("confirm").disabled = true;
+        $("hint").textContent = "";
+        map.getContainer().style.cursor = "";
+        restyle();
+        if (study.reveal_after_each) showResult(task);
+        $("next").hidden = false;
+        $("next").textContent = state.position >= state.order.length ? "Finish" : "Next task";
+      });
+
+      function showResult(task) {
+        const algorithm = view.options.find((option) => option.member === task.representative);
+        algorithm.button.querySelector(".toggle").insertAdjacentHTML("beforeend", '<span class="badge">Algorithm</span>');
+        $("result").innerHTML = view.accepted.has(algorithm)
+          ? `<p>The algorithm chose <b>route ${algorithm.number}</b> (dashed on the map), <b>which you accepted.</b></p>`
+          : `<p>The algorithm chose <b>route ${algorithm.number}</b> (dashed on the map), which you did not accept.</p>`;
+        $("result").hidden = false;
+      }
+
+      $("next").addEventListener("click", showTask);
+
+      function finish() {
+        view = null;
+        layer.clearLayers();
+        $("task").hidden = true;
+        $("done").hidden = false;
+        state.finished = state.finished || new Date().toISOString();
+        save();
+      }
+
+      $("download").addEventListener("click", () => {
+        const answers = {
+          format: "representative-study-answers/3",
+          study: study.id,
+          participant: state.participant,
+          started: state.started,
+          finished: state.finished,
+          task_order: state.order,
+          answers: state.answers,
+        };
+        const slug = state.participant.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "participant";
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([JSON.stringify(answers, null, 2)], { type: "application/json" }));
+        link.download = `answers-${slug}.json`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+      });
+
+      const area = study.searches[0].query.area_a;
+      map.setView([(area[1] + area[3]) / 2, (area[0] + area[2]) / 2], 13);
+    </script>
+  </body>
+</html>

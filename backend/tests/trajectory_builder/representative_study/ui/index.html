@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Representative route study</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="tool">
+      <section class="controls">
+        <h1>Representative route study</h1>
+        <p class="lead">
+          Draw areas A and B, run searches, and export one study page for the participants. Their
+          answer files come back here for analysis.
+        </p>
+
+        <details open>
+          <summary>1. Search</summary>
+          <div class="area-buttons">
+            <button id="draw-a" type="button" class="secondary">Draw area A</button>
+            <button id="draw-b" type="button" class="secondary">Draw area B</button>
+          </div>
+          <p id="area-text" class="muted small">Press a button, then drag a rectangle on the map.</p>
+
+          <label for="source">Data</label>
+          <select id="source">
+            <option value="database">Database (same query as the app)</option>
+            <option value="fixture">Builder fixture (no database needed)</option>
+          </select>
+          <select id="fixture" hidden></select>
+
+          <div id="database-fields" class="grid-two">
+            <div><label for="start-date">From date</label><input id="start-date" type="date" /></div>
+            <div><label for="end-date">To date</label><input id="end-date" type="date" /></div>
+            <div><label for="start-time">Leaves A after</label><input id="start-time" type="time" /></div>
+            <div><label for="end-time">Reaches B before</label><input id="end-time" type="time" /></div>
+          </div>
+
+          <label for="epsilons">Clustering epsilons (m)</label>
+          <input id="epsilons" type="text" value="100, 250, 500" />
+
+          <div class="grid-three">
+            <div><label for="min-size">Min trips</label><input id="min-size" type="number" min="2" value="3" /></div>
+            <div><label for="max-shown">Trips shown</label><input id="max-shown" type="number" min="2" value="150" /></div>
+            <div><label for="max-clusters">Clusters / ε</label><input id="max-clusters" type="number" min="1" value="5" /></div>
+          </div>
+          <div class="grid-two">
+            <div><label for="candidates">Candidates / task</label><input id="candidates" type="number" min="2" max="6" value="4" /></div>
+            <div><label for="separation">Min. Fréchet gap (m)</label><input id="separation" type="number" min="0" value="20" /></div>
+          </div>
+          <p class="muted small">
+            Each epsilon keeps its largest clusters with at least the minimum trips; each becomes a task.
+            Participants see the cluster's trips as thin purple lines (a random sample when there are more than
+            "Trips shown") and tick every acceptable one of the numbered candidates: the algorithm's representative,
+            and the most central trips that are more than the minimum Fréchet distance from it and each other.
+          </p>
+
+          <label for="label">Search label</label>
+          <input id="label" type="text" placeholder="e.g. Airport to centre" />
+
+          <button id="search" type="button" disabled>Run search</button>
+          <p id="search-status" class="status" role="status"></p>
+        </details>
+
+        <details open>
+          <summary>2. Searches <span id="task-total" class="muted"></span></summary>
+          <ol id="searches" class="searches"></ol>
+          <p id="no-searches" class="muted small">No searches yet.</p>
+          <p class="muted small">
+            Ticked tasks go into the exported study; untick a task to leave it out (click its label to preview
+            it). ↻ marks a task whose cluster or representative route is also a task at a larger ε. Save the
+            list to continue later, or add searches from saved files and exported study pages to combine them.
+          </p>
+          <button id="exclude-repeats" type="button" class="secondary" disabled style="width: 100%; margin-bottom: 8px">
+            Leave out repeated clusters (keep the largest ε)
+          </button>
+          <div class="area-buttons">
+            <button id="save-searches" type="button" class="secondary" disabled>Save searches</button>
+            <label class="file-button" for="load-searches">Add from files</label>
+            <input id="load-searches" type="file" accept=".json,.html" multiple hidden />
+          </div>
+          <p id="searches-status" class="status" role="status"></p>
+        </details>
+
+        <details open>
+          <summary>3. Export study</summary>
+          <label for="title">Study title</label>
+          <input id="title" type="text" value="Representative route study" />
+          <label class="check">
+            <input id="reveal" type="checkbox" />
+            Show the algorithm's choice after each task (teaches participants which route is the
+            algorithm's; leave off for the real study)
+          </label>
+          <fieldset id="epsilon-limits" class="epsilon-limits" hidden>
+            <legend>Tasks per ε</legend>
+            <div id="epsilon-limit-fields" class="grid-three"></div>
+            <p id="epsilon-limit-total" class="muted small"></p>
+          </fieldset>
+          <button id="export" type="button" disabled>Download participant page</button>
+          <p id="export-status" class="status" role="status"></p>
+          <p class="muted small">
+            Send the downloaded HTML file to each participant and keep a copy: the analysis needs it.
+          </p>
+        </details>
+
+        <details open>
+          <summary>4. Analyse answers</summary>
+          <label for="study-file">Study page (.html) or study data (.json)</label>
+          <input id="study-file" type="file" accept=".html,.json" />
+          <label for="answer-files">Participant answer files (.json)</label>
+          <input id="answer-files" type="file" accept=".json" multiple />
+          <button id="analyse" type="button" disabled>Analyse</button>
+          <p id="analyse-status" class="status" role="status"></p>
+        </details>
+      </section>
+
+      <section class="workspace">
+        <div id="map"></div>
+        <div id="preview-note" class="map-note" hidden></div>
+        <div id="results" class="results" hidden></div>
+      </section>
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="coordinator.js"></script>
+  </body>
+</html>
