@@ -19,12 +19,12 @@ CASES = {
     "Porto": (
         (-8.63903045654297, 41.17012603929165, -8.60435485839844, 41.18692242290296),
         (-8.621864318847658, 41.11893512913006, -8.588218688964846, 41.12617667363367),
-        {10: (323, 13231), 15: (330, 14160)},
+        {10: (323, 13128), 15: (330, 14062)},
     ),
     "Beijing": (
         (116.398, 39.897, 116.415, 39.91),
         (116.43, 39.923, 116.449, 39.94),
-        {10: (2179, 65570), 15: (2742, 82193)},
+        {10: (2179, 65109), 15: (2742, 81154)},
     ),
 }
 
@@ -40,7 +40,8 @@ def _print_result(eps, order, clusters, n):
     singletons = sizes.count(1)
     top = " ".join(f"{100 * sum(sizes[:k]) / n:6.2f}" for k in (1, 3, 5))
     print(
-        f"{eps:4} {order:10} {len(sizes):14} {singletons:10} {100 * singletons / len(sizes):13.2f}"
+        f"{eps:4} {order:10} {len(sizes):14} {len(sizes) / n:12.3f}"
+        f" {singletons:10} {100 * singletons / n:14.2f}"
         f" {top} {median(sizes):6g}"
     )
 
@@ -72,7 +73,10 @@ def run():
                 entries = build_polylines(projected)
                 print(f"\n{city} {hour}:00–{hour + 4}:00, {n} traversals")
                 print("Coverage is the percentage of all traversals in the largest 1, 3 or 5 clusters.")
-                print("ε(m) order      total clusters singletons % of clusters  top1%  top3%  top5% median")
+                print(
+                    "ε(m) order      total clusters clusters/trav singletons % of traversals"
+                    "  top1%  top3%  top5% median"
+                )
                 for eps in EPSILONS:
                     clusters = _popular(entries, eps)
                     _print_result(eps, "popularity", clusters, n)
