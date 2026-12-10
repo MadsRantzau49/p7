@@ -32,10 +32,6 @@ In your local `.env`, set `DATABASE_HOST=localhost`, `DATABASE_PORT=15432`, `DAT
 
 To run the app, use `docker compose -f docker/app.compose.yml up --build -d` and open http://localhost:5173.
 
-# Performance and scalability tests
-
-See the [benchmark README](backend/tests/benchmarks/README.md) to reproduce the report's latency, clustering scalability, concurrent-user, CPU and two-server experiments.
-
 # Run local CI
 
 ```bash
