@@ -2,7 +2,7 @@
 This chapter evaluates the implemented system against the non-functional requirements from \autoref{sec:nfr}. The evaluation examines the outcome of the data cleaning process, the response time, scalability of the system, whether people would accept the representative routes and the usability of the user interface. The experimental setup and evaluation methods are introduced first, followed by the results of each individual experiment.
 
 \section{Setup}
-This section describes the conditions and methods used to conduct the experiments: the hardware and software environment, the performance measurements and the heuristic usability evaluation and the representative route evaluation.
+This section describes the conditions and methods used to conduct the experiments: the hardware and software environment, the performance measurements, the heuristic usability evaluation and the representative route evaluation.
 
 \subsection{Environment}\label{subsec:benchmark-environment}
 The experiments ran on the UCloud \texttt{p7} VM with four virtual CPUs (AMD EPYC-Turin) and 10.9\,GiB of RAM. The database (PostgreSQL 18.4, PostGIS 3.6.4 and MobilityDB 1.3.0), the backend running as a single process, the production frontend and a headless Chromium (version 159) browser all ran on the same VM. The measurements therefore include map rendering but exclude network latency between the user and UCloud. The candidate counts and database times were measured directly in the database on the same VM, using the query of the system, and therefore exclude the backend and the browser. The experiments used the full preprocessed datasets from \autoref{tab:cleaning-audit-trajectories}, containing 2,012,328 trajectories for Porto and 349,252 for Beijing.
@@ -68,9 +68,9 @@ After the evaluation, all the usability issues were collected into one list. The
 Since severity ratings from a single person are unreliable, the mean of all ratings was used~\cite{nielsen1994severity}. \ref{req:NF7} holds if no usability issue has a mean rating of 3 or above.
 
 \subsection{Representative route evaluation method}
-To investigate wether people accept the representative route of a cluster, six searches were made on the Porto dataset and clustered with $\varepsilon$ of 100, 250, 500, and 750\,m. From these searches, 45 of the largest clusters were selected, with no cluster appearing twice. For each cluster, the traversals were shown on a map together with five candidate routes. The candidates consisted of the representative route selected by the clustering algorithm, the most central traversal, and the next most central traversals within the cluster. The centrality of a traversal was determined by its mean distance to all other traversals within the cluster, with a lower mean distance indicating greater centrality. To ensure that candidates were not too similar, the next most central traversal was only included if it was at least 20\,m in in Fréchet distance from all the previous candidates. In 3 of the 45 clusters, the representative route was also the most central traversal, so it was shown only once. The candidates were shown in random order without revealing which the route was the representative route chosen, so the evaluators could not be influenced by the clustering algorithms choice.
+To investigate whether people accept the representative route of a cluster, six searches were made on the Porto dataset and clustered with $\varepsilon$ of 100, 250, 500, and 750\,m. From these searches, 45 of the largest clusters were selected, with no cluster appearing twice. For each cluster, the traversals were shown on a map together with five candidate routes. The candidates consisted of the representative route selected by the clustering algorithm, the most central traversal, and the next most central traversals within the cluster. The centrality of a traversal was determined by its mean distance to all other traversals within the cluster, with a lower mean distance indicating greater centrality. To ensure that candidates were not too similar, the next most central traversal was only included if it was at least 20\,m in Fréchet distance from all the previous candidates. In 3 of the 45 clusters, the representative route was also the most central traversal, so it was shown only once. The candidates were shown in random order without revealing which of them was the representative route, so the evaluators could not be influenced by the choice of the clustering algorithm.
 
-The test was performed by five evaluators, who for each cluster where asked to accepted every candidate they would accept as the representative route for the whole cluster. Evaluators were allowed to accept multiple candidates, as
+The test was performed by five evaluators, who for each cluster were asked to accept every candidate they would accept as the representative route for the whole cluster. Evaluators were allowed to accept multiple candidates, as
 several traversals within a cluster may be equally suitable
 representations of the route. 
 
@@ -376,7 +376,7 @@ Of the eleven assessed usability issues, ten received a mean severity of 2.00 or
 Two of the observations described in \autoref{subsec:identified-issues} were not usability issues but actual bugs in the system: unexpected behaviour when only the start area of an existing search was changed, and a message stating that no routes were found while routes were shown on the map.
 
 
-\section{Representative Route Evaluation}
+\section{Representative route evaluation}
 \autoref{tab:representative-acceptance} shows how often the representative route was accepted by the evaluators, compared to the most central traversal and the other candidates. The last column shows the share of answers where every candidate was accepted.
 
 \begin{table}[htbp]
@@ -392,11 +392,11 @@ Two of the observations described in \autoref{subsec:identified-issues} were not
     750 &  60 & 16.7 &  95.0 & 93.3 & 13.3\\
     \bottomrule
   \end{tabular}
-  \caption{Share of judgements accepting the representative route, the most central traversal and the other candidates, and share of answers where every candidate was accepted, over five evaluators and 45 clusters.}
+  \caption{Share of answers accepting the representative route, the most central traversal and the other candidates, and share of answers where every candidate was accepted, over five evaluators and 45 clusters.}
   \label{tab:representative-acceptance}
 \end{table}
 
-At 100\,m tolerance, the representative route was accepted in 97.5\% of the judgements, and every candidate was accepted in 95.0\% of the answers. The choice of representative route therefore had little influence on the evaluators' assesments at this tolerance. This is also expected, as the smaller tolerance limits the variation between subtrajectories within a cluster, making the candidates more visually similar when displayed on map. As $\varepsilon$ increased, the acceptance rate of the representative route decreased to 72.0\% at 250\,m and 16.7\% at 750\,m, while the most central traversal was accepted in at least 95.0\% and the other candidates in at least 93.3\% of the judgements at every tolerance. The pattern is consistent across the evalutors, as shown in \autoref{tab:representative-evaluators}, where at 500 and 750\,m, each evaluator accepted the representative route in at most 46.7\% of the clusters, while accepting the most central candidate in at least 75.5\%
+At 100\,m tolerance, the representative route was accepted in 97.5\% of the answers, and every candidate was accepted in 95.0\% of the answers. The choice of representative route therefore had little influence on the evaluators' assessments at this tolerance. This is also expected, as the smaller tolerance limits the variation between subtrajectories within a cluster, making the candidates more visually similar when displayed on the map. As $\varepsilon$ increased, the acceptance rate of the representative route decreased to 72.0\% at 250\,m and 16.7\% at 750\,m, while the most central traversal was accepted in at least 95.0\% and the other candidates in at least 93.3\% of the answers at every tolerance. The pattern is consistent across the evaluators, as shown in \autoref{tab:representative-evaluators}, where at 500 and 750\,m, each evaluator accepted the representative route in at most 46.7\% of the clusters, while accepting the most central candidate in at least 75.0\%.
 
 
 \begin{table}[htbp]
@@ -404,7 +404,8 @@ At 100\,m tolerance, the representative route was accepted in 97.5\% of the judg
   \small
   \begin{tabular}{lrrrr}
     \toprule
-    Evaluator & Representative, 500\,m (\%) & Most central, 500\,m (\%) & Representative, 750\,m (\%) & Most central, 750\,m (\%)\\
+    & \multicolumn{2}{c}{500\,m (\%)} & \multicolumn{2}{c}{750\,m (\%)} \\
+    Evaluator & Representative & Most central & Representative & Most central \\
     \midrule
     E1 & 33.3 & 100.0 & 16.7 & 100.0\\
     E2 & 40.0 & 100.0 & 16.7 & 100.0\\
@@ -419,7 +420,7 @@ At 100\,m tolerance, the representative route was accepted in 97.5\% of the judg
 
 The share of answers in which every candidate was accepted also decreased with increasing tolerance, from 95.0\% at 100\,m to 13.3\% at 750\,m. This indicates that the choice of the representative route becomes more important as the tolerance increases, as the variation between subtrajectories within a cluster also increases. 
 
-To further investigate the difference between the representative route chosen by the popularity algorithm and the candidates accepted by the evaluators, the Fréchet distance to the closest accepted candidate was calculated for each answer in which the representative route was rejected as shown in \autoref{tab:representative-distance}.
+To further investigate the difference between the representative route chosen by the popularity ordering and the candidates accepted by the evaluators, the Fréchet distance to the closest accepted candidate was calculated for each answer in which the representative route was rejected as shown in \autoref{tab:representative-distance}.
 
 \begin{table}[htbp]
   \centering
@@ -438,6 +439,6 @@ To further investigate the difference between the representative route chosen by
   \label{tab:representative-distance}
 \end{table}
 
-The mean Fréchet distance to the closest accepted candidate increased from 171.7\,m at 250\,m tolerance to 473.6\,m at 750\,m. The mean spatial gap also increased from 14.4\,m to 90.8\,m. Combined with the decreasing acceptance rates as the tolerance increased, this indicates that at larger tolerances, the representative route selected by the popularity algorithm is not only rejected more frequently but also deviates further, on average, from the closest candidate considered acceptable by the evaluators.
+The mean Fréchet distance to the closest accepted candidate increased from 177.9\,m at 250\,m tolerance to 469.1\,m at 750\,m. The mean gap also increased from 14.8\,m to 90.1\,m. Combined with the decreasing acceptance rates as the tolerance increased, this indicates that at larger tolerances, the representative route selected by the popularity ordering is not only rejected more frequently but also deviates further, on average, from the closest candidate considered acceptable by the evaluators.
 
-A likely explanation for the decreasing acceptance rate of the representative route with increasing tolerance is the popularity score described in \autoref{subsec:popularity_design}. Since the score sums the popularity of every cell a subtrajectory visits, where longer subtrajectories can accumulate a higher score simply by visting more cells, and the leader algorithm keep the first subtrajectory of a cluster as its representative. A larger tolerance allows longer and more deviating subtrajectories to join the same cluster, which increases the likelihood that a longer subtrajectory with a higher popularity score is selected as the representative route, even if it deviates from the majority of the subtrajectories in the cluster. The results suggest that the popularity ordering selects acceptable representative routes at 100\,m, but becomes less effective as the tolerance increases.
+A likely explanation for the decreasing acceptance rate of the representative route with increasing tolerance is the popularity score described in \autoref{subsec:popularity_design}. The score sums the popularity of every cell a subtrajectory visits, so longer subtrajectories can accumulate a higher score simply by visiting more cells, and the leader algorithm keeps the first subtrajectory of a cluster as its representative. A larger tolerance allows longer and more deviating subtrajectories to join the same cluster, which increases the likelihood that a longer subtrajectory with a higher popularity score is selected as the representative route, even if it deviates from the majority of the subtrajectories in the cluster. The results suggest that the popularity ordering selects acceptable representative routes at 100\,m, but becomes less effective as the tolerance increases.
