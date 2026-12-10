@@ -193,7 +193,7 @@ Hu et al.\ identify robustness as one of four dimensions for evaluating trajecto
 
 Trajectories can differ in several properties besides their sampling rate, such as their length and shape~\cite{zheng2015trajectory}. Comparing the clustering results of different datasets directly therefore makes it difficult to determine the influence of the sampling interval. Hu et al.\ examine this influence by downsampling a dataset and comparing the query results with those obtained from the original dataset~\cite{huetal}. This approach is adapted here by comparing the clustering results of the same set of subtrajectories before and after downsampling.
 
-\subsection{Response time}
+\subsection{Response time}\label{subsec:qos-response-time}
 When comparing route choices across time periods, as in task~\ref{task:T5}, the analyst needs to see the routes and their counts before deciding what to investigate next. Nielsen distinguishes an apparently instantaneous response of about 0.1 seconds from a wait of about 10 seconds, at which a user risks losing focus~\cite{nielsen1993responsetimes}. Liu and Heer found that even an additional 500 milliseconds reduced exploration in a visual analysis tool~\cite{liu2014latency}. The time until the initial route overview is shown, measured from submission until the analyst can see the routes and their counts, should therefore be as short as possible, and preferably well below the 10 seconds at which focus is lost. Since retrieval, extraction and clustering all take place before the overview is shown, each of them adds to this time. A comparison requires two searches, so the analyst waits twice.
 
 \subsection{Scalability}
