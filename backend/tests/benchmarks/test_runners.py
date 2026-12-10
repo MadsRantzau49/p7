@@ -8,6 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import MagicMock
 from urllib.parse import urlencode
 
 import pytest
@@ -108,3 +109,62 @@ def test_duplicate_parameters_are_rejected(monkeypatch):
     module = importlib.import_module("concurrent_users")
     with pytest.raises(ValueError):
         module._check_query("http://x/?epsilon=100&epsilon=1", {"epsilon": "100"})
+
+
+@pytest.mark.parametrize(
+    ("counts", "total", "valid"),
+    [
+        ({"Porto": 2012328, "Beijing": 349252}, 2361580, True),
+        ({"Porto": 2012328}, 2012328, False),
+        ({"Porto": 2012328, "Beijing": 349252}, 2361581, False),
+    ],
+)
+def test_dataset_guard_uses_current_schema(monkeypatch, counts, total, valid):
+    """Validate joined city counts and total trajectories without using legacy tables."""
+    monkeypatch.syspath_prepend(str(HERE))
+    common = importlib.import_module("_common")
+    connection_module = importlib.import_module("database.connection")
+    conn = MagicMock()
+    conn.execute.return_value.fetchall.return_value = list(counts.items())
+    conn.execute.return_value.fetchone.return_value = (total,)
+    context = MagicMock()
+    context.__enter__.return_value = conn
+    monkeypatch.setattr(connection_module, "create_db_connection", lambda: context)
+    if valid:
+        assert common.check_dataset() == counts
+    else:
+        with pytest.raises(ValueError, match="Expected full report datasets"):
+            common.check_dataset()
+    statements = "\n".join(call.args[0] for call in conn.execute.call_args_list)
+    assert "JOIN datasets USING (dataset_id)" in statements
+    assert "JOIN cities USING (city_id)" in statements
+    assert "SELECT count(*) FROM trajectories" in statements
+    assert "uniformed_trajectories" not in statements and "FROM trips" not in statements
+
+
+def test_legacy_database_fails_with_actionable_message(monkeypatch):
+    """A pre-migration schema must not silently produce a misleading benchmark."""
+    from psycopg.errors import UndefinedTable
+
+    monkeypatch.syspath_prepend(str(HERE))
+    common = importlib.import_module("_common")
+    connection_module = importlib.import_module("database.connection")
+    context = MagicMock()
+    context.__enter__.return_value.execute.side_effect = UndefinedTable("trajectories missing")
+    monkeypatch.setattr(connection_module, "create_db_connection", lambda: context)
+    with pytest.raises(RuntimeError, match="Use the migrated p7 database"):
+        common.check_dataset()
+
+
+def test_visible_route_count_matches_distinct_trajectory_filter(monkeypatch):
+    """Many traversals of one trajectory must not bypass main's minimum-count filter."""
+    monkeypatch.syspath_prepend(str(HERE))
+    performance = importlib.import_module("performance")
+    routes = [
+        {"count": 1, "members": [None] * 8, "points": [0, 1]},
+        {"count": 6, "members": [None] * 6, "points": [0, 1]},
+        {"count": 7, "members": [None] * 7, "points": [0]},
+    ]
+    assert performance.visible_route_count(routes) == 1
+    assert performance.visible_route_count(routes[:1]) == 1  # Slider clamps to the largest count.
+    assert performance.visible_route_count([]) == 0

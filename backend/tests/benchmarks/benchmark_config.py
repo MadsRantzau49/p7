@@ -1,7 +1,7 @@
 """Edit these settings once on each machine; then run the benchmark scripts directly."""
 
 # Database credentials are read from the repository root .env (never stored in results).
-DATABASE_NAME = ""  # Optional benchmark-only override; current UCloud report schema is in p7_old.
+DATABASE_NAME = ""  # Optional benchmark-only override. Current schema/data: p7 (not legacy p7_old).
 PRIMARY_URL = "http://127.0.0.1:18621"
 SECOND_URL = ""  # Optional second UCloud process: http://127.0.0.1:18622
 WSL_URL = ""  # Optional WSL backend: http://127.0.0.1:18624
