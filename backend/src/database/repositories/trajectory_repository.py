@@ -62,9 +62,12 @@ class TrajectoryRepository(Logging):
         end_date: date | None,
         start_time: time | None = None,
         end_time: time | None = None,
+        trajectory_ids: list[int] | None = None,
     ) -> list[dict[str, Any]]:
         """Retrieve extracted subtrajectory rows as a list."""
-        with self.stream_subtrajectories(box_a, box_b, start_date, end_date, start_time, end_time) as rows:
+        with self.stream_subtrajectories(
+            box_a, box_b, start_date, end_date, start_time, end_time, trajectory_ids=trajectory_ids
+        ) as rows:
             return list(rows)
 
     @contextmanager
@@ -76,11 +79,12 @@ class TrajectoryRepository(Logging):
         end_date: date | None,
         start_time: time | None = None,
         end_time: time | None = None,
+        trajectory_ids: list[int] | None = None,
     ) -> Iterator[Iterator[dict[str, Any]]]:
         """Stream extracted subtrajectory rows without buffering the full result."""
         self.log_heading()
         query, values = self._subtrajectory_statement(
-            box_a, box_b, start_date, end_date, start_time, end_time
+            box_a, box_b, start_date, end_date, start_time, end_time, trajectory_ids
         )
         # Transfer GPS point arrays in PostgreSQL's binary format.
         with self.connection.cursor(row_factory=dict_row, binary=True) as cursor:
@@ -96,7 +100,8 @@ class TrajectoryRepository(Logging):
         end_date: date | None,
         start_time: time | None,
         end_time: time | None,
-    ) -> tuple[sql.Composed, dict[str, float | date | time | None]]:
+        trajectory_ids: list[int] | None = None,
+    ) -> tuple[sql.Composed, dict[str, float | date | time | list[int] | None]]:
         area_a = sql.SQL("ST_MakeEnvelope(%(a_min_lon)s, %(a_min_lat)s, %(a_max_lon)s, %(a_max_lat)s, 4326)")
         area_b = sql.SQL("ST_MakeEnvelope(%(b_min_lon)s, %(b_min_lat)s, %(b_max_lon)s, %(b_max_lat)s, 4326)")
         search_window = sql.SQL("""
@@ -119,6 +124,10 @@ class TrajectoryRepository(Logging):
                 condition = f"({exit_a_local_time} >= %(start_time)s OR {exit_a_local_time} <= %(end_time)s)"
             time_filter = sql.SQL("AND " + condition)
 
+        id_filter = sql.SQL("")
+        if trajectory_ids is not None:
+            id_filter = sql.SQL("AND trajectories.trajectory_id = ANY(%(trajectory_ids)s::bigint[])")
+
         query = sql.SQL("""
             WITH pieces AS (
                 SELECT trajectories.trajectory_id,
@@ -130,7 +139,8 @@ class TrajectoryRepository(Logging):
                          JOIN datasets USING (dataset_id)
                          JOIN cities USING (city_id)
                 WHERE trajectories.trip && stbox({area_a}, {search_window})
-                  AND trajectories.trip && stbox({area_b}, {search_window}))
+                  AND trajectories.trip && stbox({area_b}, {search_window})
+                  {id_filter})
             SELECT trajectory_id,
                    time_zone,
                    startTimestamp(piece)   AS exit_a_time,
@@ -160,7 +170,13 @@ class TrajectoryRepository(Logging):
               AND ST_Distance(endValue(piece), {area_b}) < ST_Distance(endValue(piece), {area_a})
               {time_filter}
             ORDER BY trajectory_id, exit_a_time
-            """).format(area_a=area_a, area_b=area_b, search_window=search_window, time_filter=time_filter)
+            """).format(
+            area_a=area_a,
+            area_b=area_b,
+            search_window=search_window,
+            time_filter=time_filter,
+            id_filter=id_filter,
+        )
 
         return query, {
             "a_min_lon": box_a.min_longitude,
@@ -175,4 +191,5 @@ class TrajectoryRepository(Logging):
             "end_date": end_date,
             "start_time": start_time,
             "end_time": end_time,
+            "trajectory_ids": trajectory_ids,
         }

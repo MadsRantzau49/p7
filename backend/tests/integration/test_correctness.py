@@ -180,3 +180,22 @@ def test_it7_trip_after_local_midnight_reaches_the_local_date_filter(
     subtrajectory = build_subtrajectory(row, DateRange(local_day, local_day), 1)
     assert subtrajectory is not None
     assert subtrajectory.exit_a_time.date() == local_day
+
+
+def test_restricting_to_trajectory_ids_returns_exactly_their_subtrajectories(
+    seeded: tuple[Connection, dict[str, int]], found: dict[str, list[dict[str, Any]]]
+):
+    """Opening a cluster searches only its members' trajectories and gives the same rows for them."""
+    connection, trajectory_ids = seeded
+    wanted = [trajectory_ids["IT-1"], trajectory_ids["IT-6"]]
+
+    rows = TrajectoryRepository(connection).get_subtrajectories(
+        BOX_A, BOX_B, None, None, trajectory_ids=wanted
+    )
+
+    assert {row["trajectory_id"] for row in rows} == set(wanted)
+    assert rows == found["IT-1"] + found["IT-6"]
+    assert (
+        TrajectoryRepository(connection).get_subtrajectories(BOX_A, BOX_B, None, None, trajectory_ids=[])
+        == []
+    )

@@ -208,6 +208,29 @@ As shown in \autoref{tab:ucloud-date-scaling}, extending the date range increase
 
 Unlike the clustering experiment, increasing the date range also changes the amount of data that must be retrieved from the database. The results therefore show how the overall system performs when the user extends the date range, rather than measuring the scalability of an individual component.
 
+\subsection{Index granularity}\label{subsec:exp-index-granularity}
+To examine whether a finer index would shorten the response time, the searches in \autoref{tab:ucloud-latency} and \autoref{tab:ucloud-date-scaling} and a search over all dates between each city's large areas were repeated with three indexes: one box per trajectory, eight boxes per trajectory, and one box per segment. For the two latter indexes, the boxes were stored in a separate table whose index also contains the trajectory ID. This experiment ran on a computer with 26\,GiB of available memory, enough to keep the index with one box per segment in memory. The indexes gave identical subtrajectories in the searches.
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{lrrrrr}
+    \toprule
+    & & \multicolumn{2}{c}{Candidates} & \multicolumn{2}{c}{Time (s)} \\
+    Index & Size (GiB) & Porto & Beijing & Porto & Beijing \\
+    \midrule
+    One box per trajectory & 0.32 & 67,488 & 68,133 & 5.8 & 28.2 \\
+    Eight boxes per trajectory & 2.6 & 61,422 & 53,994 & 10.8 & 25.8 \\
+    One box per segment & 13.4 & 60,751 & 46,795 & 29.4 & 25.8 \\
+      \midrule
+    Trajectories travelling from $A$ to $B$ & & 36,450 & 31,358 & & \\
+    \bottomrule
+  \end{tabular}
+    \caption{Index size, candidates for the search over all dates between the large areas, the trajectories in that search that travel from $A$ to $B$, and the total time of the nine searches in each city, as the median of the last five of ten repetitions.}
+  \label{tab:index-granularity}
+\end{table}
+
+\autoref{tab:index-granularity} shows that while a finer index reduced the amount of false positives, the response time did not get faster for Porto, and only marginally so for Beijing. With one box per segment, the searches in Porto were about five times slower than the ones with one box per trajectory. Eight boxes per trajectory were about 9\,\% faster for the benchmarks run in Beijing, but slower for Porto. These results show that one box per trajectory was the best index for this system, both for performance and storage.
+
 \section{Effect of the distance tolerance on the clustering result}\label{sec:route-quality}
 
 To investigate how the choice of $\varepsilon$ affects the identified routes, the four queries from the evaluation of \ref{req:NF1} were repeated on the same VM. For each query, the input traversals remained unchanged while $\varepsilon$ was varied between 50, 100 and 200\,m. An additional tolerance of 1,000\,m was included to investigate the effect of allowing substantially larger deviations from the representative.
@@ -300,7 +323,7 @@ The influence of processing order was also investigated by processing the traver
 \section{Heuristic evaluation}\label{sec:usability-results}
 Following the evaluation procedure described in \autoref{subsec:usability-method}, four evaluators independently evaluated the implemented user interface against Nielsen's ten usability heuristics described in \autoref{tab:heuristics}. The evaluation identified several usability issues, primarily concerning the search criteria, error handling and the exploration of search results.
 
-\subsection{Identified usability issues}
+\subsection{Identified usability issues}\label{subsec:identified-issues}
 Some evaluators experienced difficulties when specifying a search, particularly regarding the temporal and geographical coverage of the available datasets. As the evaluators were not familiar with the datasets, it was not immediately apparent which date ranges and geographical areas contained data. In one instance, an evaluator selected areas outside the city, resulting in no routes being found.
 
 Furthermore, some evaluators expected a different interaction mechanism for geographical area selection, attempting to move or resize the bounding boxes by dragging them. One evaluator suggested matching the colours of the area selection controls with their corresponding bounding boxes on the map. Observations were also made regarding the interaction with the date and time selection controls. These findings relate to the search functionality specified in \ref{req:F4}.
@@ -371,3 +394,5 @@ After the individual evaluation, the identified usability issues were combined i
 \end{table}
 
 Of the eleven assessed usability issues, ten received a mean severity of 2.00 or below. Insufficiently descriptive error messages received the highest mean severity rating of 3.25 and was the only issue with a mean of 3 or above, the limit specified in \ref{req:NF7}.
+
+Two of the observations described in \autoref{subsec:identified-issues} were not usability issues but actual bugs in the system: unexpected behaviour when only the start area of an existing search was changed, and a message stating that no routes were found while routes were shown on the map.

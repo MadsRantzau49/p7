@@ -101,3 +101,15 @@ def test_find_subtrajectories_passes_time_window_to_repository():
     )
 
     assert repository.stream_subtrajectories.call_args.args[-2:] == (time(22, 0), time(2, 0))
+
+
+def test_find_subtrajectories_passes_trajectory_ids_to_repository():
+    """Opening a cluster limits the search to the trajectories of its members."""
+    repository = MagicMock()
+    repository.stream_subtrajectories.return_value = nullcontext(iter([]))
+
+    SubtrajectoryService(repository).find_subtrajectories(
+        BOX_A, BOX_B, DateRange(None, None), trajectory_ids=[3, 7]
+    )
+
+    assert repository.stream_subtrajectories.call_args.kwargs == {"trajectory_ids": [3, 7]}
