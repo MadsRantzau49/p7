@@ -14,10 +14,10 @@ However, the median sampling interval does not appear to explain the whole diffe
 
 The system thus grouped most traversals into a few clusters in Porto but not in Beijing, which suggests that its results depend to a large extent on how densely, and possibly how regularly, the data was recorded.
 
-The representative route evaluation in \autoref{sec:experiments-route-representative} showed that the representative route was accepted in almost every case, with a tolerance of 100\,m, but less ofeten as the tolerance increased. The tolerances of 250 to 750\,m are larger than the predefined tolerances of 50, 100 and 200\,m available in the user interface, so the decrease mainly affects the users that may choose a custom tolerance. 
+The representative route evaluation in \autoref{sec:experiments-route-representative} showed that the representative route was accepted in almost every case, with a tolerance of 50\,m or 100\,m, but only in 70\% of the answers at 200\,m and even less at larger tolerances, while the most central subtrajectory was accepted in at least 94.0\% at every tolerance. Since 200\,m is a predefined tolerance, the decrease also affects users who do not choose a custom tolerance. 
 
+However, the suitability of a tolerance may also depend on the the type of trajectories being analysed. For trajectories collected from vehicles such as taxis, small spatial deviations may represent meaningful route differences, as vehicles are mostly constrained by a road network, in which distinct roads may be located relatively close to eachother. In contrast, trajectories collected from ships or planes, larger spatial deviations may not necessarily represent meaningful route differentces, making larger tolerance more acceptable. The representative route selected by the popularity ordering may therefore still be suitable at larger tolerances for other types of trajectory data. Despite these assumptions, since the evaluation was conducted exclusively on taxi trajectories, this would require further investigation to determine.
 
- 
 \section{Scalability}
 \autoref{tab:ucloud-doubling} shows that doubling the number of subtrajectories increased the clustering time by at most a factor of 2.14, well below the limit of four, and \ref{req:NF2} is therefore met for the tested input sizes. For \ref{req:NF1}, Porto took around 1\,s, which keeps the analyst's flow of thought uninterrupted, whereas Beijing took up to 8.86\,s, close to the 10\,s at which users risk losing focus~\cite{nielsen1993responsetimes}.
 
