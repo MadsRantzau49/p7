@@ -127,7 +127,7 @@ Gap detection split trajectories formed from a continuous log more than trajecto
 This section reports the response time of the predefined queries, used for \ref{req:NF1} and \ref{req:F5}, the scalability of the clustering for \ref{req:NF2}, and how response time changed with longer date ranges, concurrent users, more backend cores and a second backend server.
 
 \subsection{Query response time}\label{subsec:exp-query-response-time}
-\ref{req:NF1} requires the response time of a search to be as short as possible and the time of each stage to be measured. \autoref{tab:ucloud-latency} shows the response times of the four predefined queries on the full preprocessed datasets. The median response time was between 1.16 and 1.74\,s for Porto and between 11.16 and 11.32\,s for Beijing.
+\ref{req:NF1} requires the response time of a search to be as short as possible and the time of each stage to be measured. \autoref{tab:ucloud-latency} shows the response times of the four predefined queries on the full preprocessed datasets. The median response time was between 1.16 and 1.74\,s for Porto and between 11.16 and 11.32\,s for Beijing, where the database query accounted for most of the time.
 
 \begin{table}[htbp]
   \centering
@@ -147,11 +147,11 @@ This section reports the response time of the predefined queries, used for \ref{
   \label{tab:ucloud-latency}
 \end{table}
 
-\ref{req:F5} requires the system to retrieve candidate trajectories without having to examine every trajectory stored in the database. As shown in \autoref{tab:ucloud-latency}, the index returned 0.32\% of all trajectories as candidates in Porto and 17.02\% in Beijing, so \ref{req:F5} was met.
+\ref{req:F5} requires the system to retrieve candidate trajectories without having to examine every trajectory stored in the database. As shown in \autoref{tab:ucloud-latency}, the index returned 0.32\% of all trajectories as candidates in Porto and 17.02\% in Beijing, so \ref{req:F5} was met. The index lookup took between 10 and 13\% of the database time, and the remaining time was spent extracting the subtrajectories from the candidates.
 
 The difference in response time between the cities corresponds to the number of candidates, which was about nine times higher for Beijing. Relative to the number of traversals, the difference was smaller, with about 20 candidates per traversal in Porto and between 22 and 27 in Beijing.
 
-Stage timings from the same five repetitions of the Beijing afternoon query showed a median retrieval and extraction time of 10.06\,s, compared to 0.85\,s for clustering and 0.26\,s from the completed download to the displayed results. The response contained 2,662 representative routes with a total size of approximately 4.66\,MB, although not all routes were displayed due to the visibility filter. Retrieval and extraction were therefore the slowest stage for this query. The extraction timer includes query execution, row transfer and construction of subtrajectories. It is not the separately measured database execution time in \autoref{tab:ucloud-latency}.
+Stage timings from the same five repetitions of the Beijing afternoon query showed a median retrieval and extraction time of 10.06\,s, compared to 0.85\,s for clustering and 0.26\,s from the completed download to the displayed results. The response contained 2,663 representative routes with a total size of approximately 4.66\,MB, although not all routes were displayed due to the visibility filter. Retrieval and extraction were therefore the slowest stage for this query. The extraction timer includes query execution, row transfer and construction of subtrajectories. It is not the separately measured database execution time in \autoref{tab:ucloud-latency}.
 
 \subsection{Clustering scalability}
 \ref{req:NF2} requires the median clustering time to increase by less than a factor of four when doubling the number of input subtrajectories. The large areas gave 36,466 subtrajectories in Porto and 36,727 in Beijing. Across all sample sizes, the median number of points per subtrajectory remained 15 for Porto and 8 for Beijing.
@@ -229,7 +229,7 @@ To examine whether a finer index would shorten the response time, the searches i
   \label{tab:index-granularity}
 \end{table}
 
-\autoref{tab:index-granularity} shows that finer indexes reduced the number of candidates in both cities. In Porto, the searches took about five times as long with one box per segment as with one box per trajectory. In Beijing, both finer indexes reduced the total time by about 9\,\%. One box per trajectory used the least storage and gave the shortest total time in Porto.
+\autoref{tab:index-granularity} shows that while a finer index reduced the number of false positives, the response time did not get faster for Porto, and only marginally so for Beijing. With one box per segment, the searches in Porto were about five times slower than the ones with one box per trajectory. Both finer indexes were about 9\,\% faster for the benchmarks run in Beijing, but slower for Porto. These results show that one box per trajectory was the best index for this system, as it used the least storage and was the fastest in Porto, while the finer indexes gained at most 9\,\% in Beijing.
 
 \subsection{Response time with concurrent users}\label{subsec:exp-concurrent-users}
 We repeated two 100\,m queries from \autoref{tab:ucloud-date-scaling} with 1 to 16 concurrent users: Porto's large areas on 1--10 July 2013 (1,055 traversals) and Beijing's small areas on 7 February 2008 (1,191 traversals). Neither query restricted the time of day.
