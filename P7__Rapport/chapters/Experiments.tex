@@ -359,6 +359,90 @@ The results also depended on which points were kept. At 100\,m in the 10-14 wind
 
 However, the downsampled Porto subtrajectories remained far less fragmented than the Beijing subtrajectories. At the intervals closest to that of Beijing, 165\,s and 120\,s, the five largest clusters at 100\,m covered 8.2\% and 6.2\% of the Porto subtrajectories, against less than 1\% for Beijing. Since this coverage also depends on the number of subtrajectories, which was considerably higher for Beijing, the number of clusters per subtrajectory was also compared. Porto formed 0.68 and 0.77 clusters per subtrajectory, against 0.98 and 0.97 for Beijing, even though Beijing had more subtrajectories. As the datasets also differ in the geography of the selected areas and the division into trips, this difference could not be attributed to the sampling interval alone.
 
+\section{Representative route evaluation} \label{sec:experiments-route-representative}
+\ref{req:F13} requires each cluster to be represented as a single route. This section evaluates whether the representative routes chosen by the clustering are accepted by people as representations of their clusters.
+
+\autoref{tab:representative-acceptance} shows how often the representative route was accepted by the evaluators, compared to the most central subtrajectory and the other candidates. The last column shows the share of answers where every candidate was accepted.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{rrrrrr}
+    \toprule
+    $\varepsilon$ (m) & Answers & Representative (\%) & Most central subtrajectory (\%) & Other (\%) & All accepted (\%)\\
+    \midrule
+    50  &  50 & 100.0 & 100.0 & 100.0 & 100.0\\
+    100 &  50 &  98.0 & 100.0 & 100.0 &  98.0\\
+    200 &  50 &  70.0 & 100.0 & 100.0 &  70.0\\
+    500 &  50 &  34.0 & 100.0 & 100.0 &  34.0\\
+    750 &  50 &  18.0 &  94.0 &  93.3 &  14.0\\
+    \bottomrule
+  \end{tabular}
+  \caption{Share of evaluations accepting the representative route, the most central subtrajectory and the other candidates, and share of answers where every candidate was accepted, over five evaluators and 50 clusters.}
+  \label{tab:representative-acceptance}
+\end{table}
+
+At a tolerance of 50\,m, every candidate was accepted in every answer, while at 100\,m the representative route was accepted in 98.0\% of the answers. The choice of representative route therefore had little influence on the evaluators' assessments at these tolerances. This is also expected, as the smaller tolerance limits the variation between subtrajectories within a cluster, making the candidates more visually similar when displayed on the map. At higher tolerances, the acceptance rate of the representative route decreased to 70.0\% at 200\,m, 34.0\% at 500\,m and 18.0\% at 750\,m. In contrast, the most central subtrajectory was accepted in at least 94.0\% of the evaluations, and the other candidates in at least 93.3\%, across all evaluated tolerances. \autoref{tab:representative-evaluators} shows the results for each evaluator. Although the evaluators differed in how often they accepted the representative route, every evaluator accepted it less often than the most central subtrajectory at 500 and 750\,m.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{lrrr}
+    \toprule
+    Evaluator & $\varepsilon$ (m) & Representative route (\%) & Most central subtrajectory (\%) \\
+    \midrule
+    E1 & 200 &  70.0 & 100.0 \\
+       & 500 &  30.0 & 100.0 \\
+       & 750 &   0.0 & 100.0 \\
+    \midrule
+    E2 & 200 &  70.0 & 100.0 \\
+       & 500 &  40.0 & 100.0 \\
+       & 750 &   0.0 &  90.0 \\
+    \midrule
+    E3 & 200 &  50.0 & 100.0 \\
+       & 500 &  30.0 & 100.0 \\
+       & 750 &  30.0 &  80.0 \\
+    \midrule
+    E4 & 200 & 100.0 & 100.0 \\
+       & 500 &  50.0 & 100.0 \\
+       & 750 &  60.0 & 100.0 \\
+    \midrule
+    E5 & 200 &  60.0 & 100.0 \\
+       & 500 &  20.0 & 100.0 \\
+       & 750 &   0.0 & 100.0 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Share of clusters where each evaluator accepted the representative route and the most central subtrajectory at 200, 500 and 750\,m.}
+  \label{tab:representative-evaluators}
+\end{table}
+
+The share of answers in which every candidate was accepted also decreased with increasing tolerance, from 100.0\% at 50\,m to 14.0\% at 750\,m. This indicates that the choice of the representative route becomes more important as the tolerance increases, as the variation between subtrajectories within a cluster also increases. 
+
+To further investigate the difference between the representative route chosen by the popularity ordering and the candidates accepted by the evaluators, the Fréchet distance to the closest accepted candidate was calculated for each answer in which the representative route was rejected, as shown in \autoref{tab:representative-distance}.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{rrrrr}
+    \toprule
+    $\varepsilon$ (m) & Rejected answers & Share of $\varepsilon$, rejected (\%) & Accepted answers & Share of $\varepsilon$, accepted (\%) \\
+    \midrule
+    50  &  0 &   -- & 50 &   -- \\
+    100 &  1 & 51.3 & 49 & 29.8 \\
+    200 & 15 & 59.8 & 35 & 28.3 \\
+    500 & 33 & 69.4 & 17 & 19.1 \\
+    750 & 40 & 54.8 &  7 & 55.0 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Mean Fréchet distance between the representative route and the closest other accepted candidate, as a share of $\varepsilon$, in answers where the representative route was rejected and accepted. Answers without another accepted candidate are excluded.}
+  \label{tab:representative-distance}
+\end{table}
+
+Since every candidate belongs to the cluster, its Fréchet distance to the representative route is at most the $\varepsilon$ specified, so the distance is expected to grow with the tolerance. The mean Fréchet distance to the closest accepted candidate increased from 119.7\,m at 200\,m tolerance to 410.9\,m at 750\,m, corresponding to between 54.8\% and 69.4\% of $\varepsilon$ from 200\,m and upwards. For comparison, when the representative route was accepted, its Fréchet distance to the closest other accepted candidate was 28.3\% of $\varepsilon$ at 200\,m and 19.1\% at 500\,m, so rejected representative routes deviated considerably more at these tolerances, but not at 750\,m, where both were around 55\%.
+
+A likely explanation is the popularity score described in 
+\autoref{subsec:popularity_design}, which as noted in the design, lets longer subtrajectories accumulate a higher score simply by visiting more cells. Since the leader algorithm keeps the first subtrajectory of a cluster as its representative, the representative is the subtrajectory with the highest score among those it matches, which means it is not necessarily a typical one. At larger tolerances the cell width of the spatial grid equals the specified $\varepsilon$, resulting in subtrajectories following nearby roads falling into the same cells, which is likely at 500 and 750\,m, so the score barely distinguishes routes and the number of cells visited dominates the overall result. Furthermore, a larger tolerance allows more deviation between subtrajectories, which may result in a representative route that deviates from the majority of the subtrajectories in the cluster. The results suggest that the popularity ordering selects acceptable representative routes at 50\,m and 100\,m, but becomes less effective as the tolerance increases.
+
 \section{Heuristic evaluation}\label{sec:usability-results}
 Following the evaluation procedure described in \autoref{subsec:usability-method}, four evaluators independently evaluated the implemented user interface against Nielsen's ten usability heuristics described in \autoref{tab:heuristics}. The evaluation identified several usability issues, primarily concerning the search criteria, error handling and the exploration of search results.
 
