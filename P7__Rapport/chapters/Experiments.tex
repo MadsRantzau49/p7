@@ -174,11 +174,7 @@ This section reports the response time of the predefined queries, used for \ref{
 
 \ref{req:F5} requires the system to retrieve candidate trajectories without having to examine every trajectory stored in the database. As shown in \autoref{tab:ucloud-latency}, the index returned 0.32\% of all trajectories as candidates in Porto and 17.02\% in Beijing, so \ref{req:F5} was met. The index lookup took between 10 and 13\% of the database time, and the remaining time was spent extracting the subtrajectories from the candidates.
 
-<<<<<<< HEAD
-The difference in response time between the cities corresponded to the number of candidates, which was about nine times higher for Beijing. Relative to the number of subtrajectories, the difference was smaller, with about 20 candidates per subtrajectory in Porto and between 22 and 27 in Beijing.
-=======
 The difference in response time between the cities corresponds to the number of candidates, which was about nine times higher for Beijing. Relative to the number of subtrajectories, the difference was smaller, with about 20 candidates per subtrajectory in Porto and between 22 and 27 in Beijing.
->>>>>>> main
 
 Further measurements of the Beijing afternoon query showed a median retrieval and extraction time of 7.53\,s, compared to 0.83\,s for clustering and 0.25\,s from the completed download to the displayed results. The response contained 2,662 representative routes with a total size of approximately 4.72\,MB, although not all routes were displayed due to the visibility filter. Retrieval and extraction were therefore the main bottleneck for this query.
 
