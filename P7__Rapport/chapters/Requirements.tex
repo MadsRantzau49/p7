@@ -13,7 +13,7 @@ The requirements below follow from the problem analysis. The functional requirem
     \item \label{req:F4} The system shall allow the user to select a start area, an end area, and, optionally, a date range and a time window for when the vehicle leaves the start area.
     \item \label{req:F5} The system shall retrieve candidate trajectories for a query without examining every trajectory in the dataset. 
     \item \label{req:F6} The system shall determine whether a trajectory passes through an area using the segments between consecutive GPS points, not only the points themselves. 
-    \item \label{req:F7} The system shall only extract traversals going from the start area to the end area, and shall handle trajectories that visit either area more than once. 
+    \item \label{req:F7} The system shall only extract subtrajectories going from the start area to the end area, and shall handle trajectories that visit either area more than once. 
     % Grouping + simi + output på skærmen til brugeren
     \item \label{req:F8}
     The system shall group extracted subtrajectories using a distance tolerance $\varepsilon$ set by the analyst in metres. This tolerance is the maximum permitted separation between a subtrajectory and its cluster's representative.
