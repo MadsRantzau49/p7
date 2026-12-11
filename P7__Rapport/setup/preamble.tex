@@ -130,6 +130,18 @@
 % Adjust spacing: Left indent, Space before header, Space after header
 \titlespacing*{\chapter}{0pt}{-30pt}{40pt}
 
+% Unnumbered chapters (Contents, Preface, Bibliography): same look, no number
+\titleformat{name=\chapter,numberless}[block]
+  {\normalfont}
+  {}
+  {0pt}
+  {%
+    \parbox[b]{\linewidth}{\raggedright\huge\bfseries #1}%
+    \\[0.5ex]%
+    {\color{aaublue}\titlerule[2pt]}%
+  }
+\titlespacing*{name=\chapter,numberless}{0pt}{-30pt}{40pt}
+
 % Keep your existing section formats (using \titleformat* requires titlesec without 'explicit', 
 % but since we used 'explicit', we must use the standard \titleformat syntax for sections now)
 \titleformat{\section}{\normalfont\Large\bfseries}{\thesection}{1em}{#1}
@@ -166,7 +178,8 @@
 % http://en.wikibooks.org/wiki/LaTeX/Bibliography_Management
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \usepackage[backend=bibtex,
-  bibencoding=utf8
+  bibencoding=utf8,
+  urldate=iso
   ]{biblatex}
 \addbibresource{bib/mybib}
 
@@ -201,9 +214,9 @@
 \hypersetup{%
 	pdfpagelabels=true,%
 	plainpages=false,%
-	pdfauthor={Author(s)},%
-	pdftitle={Title},%
-	pdfsubject={Subject},%
+	pdfauthor={Ayman El Haddadi, Jon Vincent Helboe Hasselby, Mads Rantzau Nielsen, Magnus Lindstrøm Paulsen, Omid Ehsani},%
+	pdftitle={Web-Based Exploration of Route Alternatives through Trajectory Clustering},%
+	pdfsubject={Semester project, Software 7, Aalborg University},%
 	bookmarksnumbered=true,%
 	colorlinks=false,%
 	citecolor=black,%

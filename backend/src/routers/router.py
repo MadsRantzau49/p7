@@ -81,6 +81,7 @@ def get_cluster_subtrajectories(
             DateRange(request.start_date, request.end_date),
             request.start_time,
             request.end_time,
+            trajectory_ids=sorted({member.trajectory_id for member in request.members}),
         )
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error

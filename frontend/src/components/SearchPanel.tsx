@@ -136,9 +136,9 @@ export default function SearchPanel({
         </p>
       </section>
 
-      {/* 3. Grouping distance */}
+      {/* 3. Distance tolerance */}
       <section className="panel-section">
-        <h3>3. Grouping distance</h3>
+        <h3>3. Distance tolerance</h3>
         <div className="level-group">
           {SIMILARITY_LEVELS.map((level) => (
             <button
@@ -152,7 +152,7 @@ export default function SearchPanel({
             </button>
           ))}
         </div>
-        <p className="help-text">Grouping distance: {epsilonMeters} m</p>
+        <p className="help-text">Distance tolerance: {epsilonMeters} m</p>
 
         <label className="checkbox-label">
           <input

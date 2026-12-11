@@ -92,7 +92,7 @@ export default function App() {
 
   for (const search of searches) {
     for (const route of search.routes) {
-      largestCluster = Math.max(largestCluster, route.members.length)
+      largestCluster = Math.max(largestCluster, route.count)
     }
   }
   
