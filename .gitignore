@@ -155,4 +155,5 @@ backend/tests/data/pathlets.json
 
 P7__Rapport/*.aux
 P7__Rapport/*.fdb_latexmk
-P7__Rapport/*.flsP7__Rapport/rapport.pdf
+P7__Rapport/*.fls
+P7__Rapport/rapport.pdf
