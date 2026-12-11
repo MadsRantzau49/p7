@@ -124,10 +124,10 @@ Which rules removed points depended on how the data was recorded more than on th
 Gap detection split trajectories formed from a continuous log more than trajectories that are already individual trips, as listed in \autoref{tab:datasets}, with 1.95 stored trajectories per input trajectory against 1.18, even though the log uses larger gap thresholds. The stored trajectories equal the input trajectories, minus those left without points before gap detection, plus the gaps found, minus the discarded single-point trajectories. Since the minimum is two points, every discarded trajectory contains a single point, so the discarded trajectories equal the points removed as short trajectories in \autoref{tab:cleaning-audit-points}. For 2.19\% of the input trajectories in Porto and 12.31\% in Beijing, nothing was stored, because no part of them kept at least two points after cleaning.
 
 \section{Performance and scalability}\label{sec:performance}
-This section reports the response time of the predefined queries, used for \ref{req:NF1} and \ref{req:F5}, the scalability of the clustering for \ref{req:NF2}, and how the response time changed when the date range was extended.
+This section reports the response time of the predefined queries, used for \ref{req:NF1} and \ref{req:F5}, the scalability of the clustering for \ref{req:NF2}, and how response time changed with longer date ranges, concurrent users, more backend cores and a second backend server.
 
-\subsection{Query response time}
-\ref{req:NF1} requires the response time of a search to be as short as possible and the time of each stage to be measured. \autoref{tab:ucloud-latency} shows the response times of the four predefined queries on the full preprocessed datasets. The median response time was about 1\,s for Porto and between 8.1 and 8.7\,s for Beijing, where the database query accounted for most of the time.
+\subsection{Query response time}\label{subsec:exp-query-response-time}
+\ref{req:NF1} requires the response time of a search to be as short as possible and the time of each stage to be measured. \autoref{tab:ucloud-latency} shows the response times of the four predefined queries on the full preprocessed datasets. The median response time was between 1.16 and 1.74\,s for Porto and between 11.16 and 11.32\,s for Beijing, where the database query accounted for most of the time.
 
 \begin{table}[htbp]
   \centering
@@ -137,10 +137,10 @@ This section reports the response time of the predefined queries, used for \ref{
     \toprule
     City & Local hours & Traversals & Candidates & Examined (\%) & Database (s) & Median (s) & Max (s)\\
     \midrule
-    Porto   & 10:00--14:00 &   323 &  6,372 &  0.32 & 0.83 & 1.025 & 1.098\\
-    Porto   & 15:00--19:00 &   330 &  6,372 &  0.32 & 0.83 & 1.051 & 1.079\\
-    Beijing & 10:00--14:00 & 2,179 & 59,440 & 17.02 & 7.18 & 8.139 & 8.330\\
-    Beijing & 15:00--19:00 & 2,742 & 59,440 & 17.02 & 6.96 & 8.680 & 8.863\\
+    Porto   & 10:00--14:00 &   323 &  6,372 &  0.32 & 0.899 &  1.742 &  2.099\\
+    Porto   & 15:00--19:00 &   330 &  6,372 &  0.32 & 0.891 &  1.159 &  1.498\\
+    Beijing & 10:00--14:00 & 2,179 & 59,440 & 17.02 & 8.076 & 11.156 & 11.424\\
+    Beijing & 15:00--19:00 & 2,742 & 59,440 & 17.02 & 8.232 & 11.320 & 11.945\\
     \bottomrule
   \end{tabular}
   \caption{Response times for the four predefined queries. Median and Max are the times from click to map, where the median is calculated from the five repetitions and the maximum includes the first measurement. Candidates are the trajectories returned by the index, and Examined is their share of the stored trajectories. Database is the execution time of the query, measured separately in the database as the median of five runs after one warm-up run.}
@@ -151,7 +151,7 @@ This section reports the response time of the predefined queries, used for \ref{
 
 The difference in response time between the cities corresponds to the number of candidates, which was about nine times higher for Beijing. Relative to the number of traversals, the difference was smaller, with about 20 candidates per traversal in Porto and between 22 and 27 in Beijing.
 
-Further measurements of the Beijing afternoon query showed a median retrieval and extraction time of 7.53\,s, compared to 0.83\,s for clustering and 0.25\,s from the completed download to the displayed results. The response contained 2,663 representative routes with a total size of approximately 4.72\,MB, although not all routes were displayed due to the visibility filter. Retrieval and extraction were therefore the main bottleneck for this query.
+Stage timings from the same five repetitions of the Beijing afternoon query showed a median retrieval and extraction time of 10.06\,s, compared to 0.85\,s for clustering and 0.26\,s from the completed download to the displayed results. The response contained 2,663 representative routes with a total size of approximately 4.66\,MB, although not all routes were displayed due to the visibility filter. Retrieval and extraction were therefore the slowest stage for this query. The extraction timer includes query execution, row transfer and construction of subtrajectories. It is not the separately measured database execution time in \autoref{tab:ucloud-latency}.
 
 \subsection{Clustering scalability}
 \ref{req:NF2} requires the median clustering time to increase by less than a factor of four when doubling the number of input subtrajectories. The large areas gave 36,466 subtrajectories in Porto and 36,727 in Beijing. Across all sample sizes, the median number of points per subtrajectory remained 15 for Porto and 8 for Beijing.
@@ -163,17 +163,17 @@ Further measurements of the Beijing afternoon query showed a median retrieval an
     & \multicolumn{2}{c}{Porto} & \multicolumn{2}{c}{Beijing}\\
     Input subtrajectories & Median (s) & Ratio & Median (s) & Ratio\\
     \midrule
-    1,024 & 0.214 & --   & 0.207 & --\\
-    2,048 & 0.373 & 1.744 & 0.383 & 1.852\\
-    4,096 & 0.731 & 1.960 & 0.760 & 1.982\\
-    8,192 & 1.424 & 1.948 & 1.623 & 2.136\\
+    1,024 & 0.235 & --    & 0.202 & --\\
+    2,048 & 0.440 & 1.875 & 0.421 & 2.086\\
+    4,096 & 0.817 & 1.857 & 1.049 & 2.490\\
+    8,192 & 1.619 & 1.983 & 1.736 & 1.656\\
     \bottomrule
   \end{tabular}
   \caption{Median clustering times over five repetitions and the growth ratio relative to the preceding input size, calculated before rounding.}
   \label{tab:ucloud-doubling}
 \end{table}
 
-As shown in \autoref{tab:ucloud-doubling}, doubling the number of subtrajectories approximately doubled the clustering time in both cities. The largest increase was a factor of 2.14 for Beijing when increasing the input from 4,096 to 8,192 subtrajectories. All measured ratios were below four, meaning that NF2 was met for the tested input sizes.
+As shown in \autoref{tab:ucloud-doubling}, doubling the number of subtrajectories increased the median clustering time by factors between 1.66 and 2.49. The largest increase was for Beijing when increasing the input from 2,048 to 4,096 subtrajectories. All measured ratios were below four, meaning that NF2 was met for the tested input sizes.
 
 \subsection{Response time with increasing date ranges}\label{subsec:exp-date-ranges}
 To investigate how the overall response time changed as more traversals were returned, three date ranges were selected for each city, each returning approximately twice as many traversals as the previous one, and searched with both pairs of areas. The ranges are shorter in Beijing, since the Beijing dataset covers only one week and each range had to double the number of traversals. The selected areas and the distance tolerance of 100\,m remained unchanged, with no restriction on the time of day. Response times were measured using the same method as for \ref{req:NF1}, varying the order of the queries between repetitions.
@@ -186,25 +186,25 @@ To investigate how the overall response time changed as more traversals were ret
     \toprule
     City & Areas & Dates (inclusive) & Traversals & Candidates & Points & Extract (s) & Cluster (s) & Click to map (s)\\
     \midrule
-    Porto   & Small & 1--10 Jul 2013    &     41 &    200 &   1,372 &  0.068 & 0.009 &  0.153\\
-            &       & 1--19 Jul 2013    &     77 &    386 &   2,538 &  0.091 & 0.014 &  0.171\\
-            &       & 1 Jul--9 Aug 2013 &    153 &    712 &   5,123 &  0.139 & 0.030 &  0.260\\
-    Porto   & Large & 1--10 Jul 2013    &  1,055 &  2,178 &  23,896 &  0.355 & 0.128 &  0.582\\
-            &       & 1--19 Jul 2013    &  1,961 &  3,941 &  44,375 &  0.606 & 0.245 &  0.966\\
-            &       & 1 Jul--9 Aug 2013 &  3,967 &  7,653 &  87,684 &  1.111 & 0.535 &  1.779\\
-    Beijing & Small & 7 Feb 2008        &  1,191 & 16,215 &  32,456 &  2.496 & 0.299 &  2.893\\
-            &       & 6--7 Feb 2008     &  2,492 & 26,231 &  64,094 &  4.007 & 0.648 &  4.840\\
-            &       & 5--7 Feb 2008     &  4,477 & 38,254 & 115,933 &  5.774 & 1.313 &  7.263\\
-    Beijing & Large & 7 Feb 2008        &  4,116 & 17,693 &  66,836 &  4.420 & 0.752 &  5.321\\
-            &       & 6--7 Feb 2008     &  8,457 & 29,265 & 127,683 &  7.231 & 1.695 &  9.159\\
-            &       & 5--7 Feb 2008     & 14,979 & 43,278 & 234,198 & 10.452 & 3.399 & 14.230\\
+    Porto   & Small & 1--10 Jul 2013    &     41 &    200 &   1,371 &  0.120 & 0.012 &  0.240\\
+            &       & 1--19 Jul 2013    &     77 &    386 &   2,533 &  0.154 & 0.018 &  0.282\\
+            &       & 1 Jul--9 Aug 2013 &    153 &    712 &   5,110 &  0.187 & 0.029 &  0.308\\
+    Porto   & Large & 1--10 Jul 2013    &  1,055 &  2,178 &  23,816 &  0.479 & 0.172 &  0.830\\
+            &       & 1--19 Jul 2013    &  1,961 &  3,941 &  44,221 &  0.644 & 0.271 &  1.061\\
+            &       & 1 Jul--9 Aug 2013 &  3,967 &  7,653 &  87,427 &  1.017 & 0.755 &  1.881\\
+    Beijing & Small & 7 Feb 2008        &  1,191 & 16,215 &  32,218 &  2.578 & 0.416 &  3.153\\
+            &       & 6--7 Feb 2008     &  2,492 & 26,231 &  63,659 &  4.484 & 0.805 &  5.653\\
+            &       & 5--7 Feb 2008     &  4,477 & 38,254 & 115,084 &  6.606 & 1.916 &  8.516\\
+    Beijing & Large & 7 Feb 2008        &  4,116 & 17,693 &  65,879 &  4.415 & 0.921 &  5.772\\
+            &       & 6--7 Feb 2008     &  8,457 & 29,265 & 126,400 &  7.530 & 1.936 &  9.748\\
+            &       & 5--7 Feb 2008     & 14,979 & 43,278 & 231,760 & 11.019 & 3.889 & 15.224\\
     \bottomrule
   \end{tabular}
   \caption{Median response times over five repetitions for increasing date ranges with both pairs of areas. Extraction includes database retrieval and construction of subtrajectories, while the point count includes the boundary points. Candidates are the trajectories returned by the index, counted separately in the database with the same query.}
   \label{tab:ucloud-date-scaling}
 \end{table}
 
-As shown in \autoref{tab:ucloud-date-scaling}, extending the date range increased the number of traversals by a factor of between 1.8 and 2.1, and the overall response time by at most a factor of 1.84. For every combination of city and areas, retrieval and extraction accounted for the largest share of response time. For Beijing with the small areas, retrieval and extraction increased from 2.50\,s to 5.77\,s, while clustering increased from 0.30\,s to 1.31\,s. The largest search, Beijing with the large areas from 5 to 7 February, returned 14,979 traversals and took 14.23\,s, of which 10.45\,s was spent on extraction and 3.40\,s on clustering. With a similar number of traversals, extraction time followed the number of candidates. Porto with the large areas from 1 July to 9 August and Beijing with the small areas from 5 to 7 February returned a similar number of traversals, but Beijing had 5.0 times as many candidates and 5.2 times the extraction time.
+As shown in \autoref{tab:ucloud-date-scaling}, extending the date range increased the number of traversals by a factor of between 1.8 and 2.1, and the overall response time by at most a factor of 1.79. For every combination of city and areas, retrieval and extraction accounted for the largest share of response time. For Beijing with the small areas, retrieval and extraction increased from 2.58\,s to 6.61\,s, while clustering increased from 0.42\,s to 1.92\,s. The largest search, Beijing with the large areas from 5 to 7 February, returned 14,979 traversals and took 15.22\,s, with median extraction and clustering times of 11.02 and 3.89\,s. Porto with the large areas from 1 July to 9 August and Beijing with the small areas from 5 to 7 February returned a similar number of traversals, but Beijing had 5.0 times as many candidates and 6.5 times the extraction time.
 
 Unlike the clustering experiment, increasing the date range also changes the amount of data that must be retrieved from the database. The results therefore show how the overall system performs when the user extends the date range, rather than measuring the scalability of an individual component.
 
@@ -229,7 +229,92 @@ To examine whether a finer index would shorten the response time, the searches i
   \label{tab:index-granularity}
 \end{table}
 
-\autoref{tab:index-granularity} shows that while a finer index reduced the amount of false positives, the response time did not get faster for Porto, and only marginally so for Beijing. With one box per segment, the searches in Porto were about five times slower than the ones with one box per trajectory. Eight boxes per trajectory were about 9\,\% faster for the benchmarks run in Beijing, but slower for Porto. These results show that one box per trajectory was the best index for this system, both for performance and storage.
+\autoref{tab:index-granularity} shows that while a finer index reduced the number of false positives, the response time did not get faster for Porto, and only marginally so for Beijing. With one box per segment, the searches in Porto were about five times slower than the ones with one box per trajectory. Both finer indexes were about 9\,\% faster for the benchmarks run in Beijing, but slower for Porto. These results show that one box per trajectory was the best index for this system, as it used the least storage and was the fastest in Porto, while the finer indexes gained at most 9\,\% in Beijing.
+
+\subsection{Response time with concurrent users}\label{subsec:exp-concurrent-users}
+We repeated two 100\,m queries from \autoref{tab:ucloud-date-scaling} with 1 to 16 concurrent users: Porto's large areas on 1--10 July 2013 (1,055 traversals) and Beijing's small areas on 7 February 2008 (1,191 traversals). Neither query restricted the time of day.
+
+Each user had a separate browser context in Chromium on UCloud, with the map loaded before timing. We measured from clicking \emph{Find routes} until the new routes and counts were displayed, including one additional animation frame. After one warm-up search per city and API process, we ran five rounds, rotating the order of the configurations. At 8 and 16 users we also split the searches evenly between two single-worker API processes on UCloud. At 16 users, we tested another split with eight searches on UCloud and eight on a single-worker backend on WSL. Both queried the same UCloud database, with WSL connecting through an SSH tunnel. This WSL process could use the host's six cores. Fixed core allocations were tested separately below. The backend opened a database connection per search without an application-side five-connection limit.
+
+\begin{table}[htbp]
+  \centering\small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{rl rr rr}
+    \toprule
+    & & \multicolumn{2}{c}{Porto} & \multicolumn{2}{c}{Beijing}\\
+    \cmidrule(lr){3-4}\cmidrule(lr){5-6}
+    Users & API placement & Median (s) & Max (s) & Median (s) & Max (s)\\
+    \midrule
+     1 & 1 UCloud process & 0.898 & 1.260 &  3.882 &  4.105\\
+     2 & 1 UCloud process & 0.997 & 1.270 &  3.581 &  3.825\\
+     4 & 1 UCloud process & 1.786 & 2.244 &  5.207 &  5.851\\
+     8 & 1 UCloud process & 2.795 & 4.028 &  9.758 & 11.448\\
+    16 & 1 UCloud process & 5.923 & 7.455 & 18.785 & 23.441\\
+    \midrule
+     8 & 2 UCloud processes & 2.840 & 3.195 &  9.296 & 10.233\\
+    16 & 2 UCloud processes & 5.456 & 6.006 & 18.293 & 20.674\\
+    16 & UCloud + WSL & 4.913 & 8.939 & 17.441 & 22.267\\
+    \bottomrule
+  \end{tabular}
+  \caption{Click-to-map time per user across five rounds. Chromium and the database ran on UCloud in every configuration.}
+  \label{tab:ucloud-concurrent}
+\end{table}
+
+All 710 timed searches used the expected query parameters and returned the expected number of traversals. At 16 users, the UCloud--WSL split gave the lowest median wait in both cities, while two processes on UCloud gave the lowest maximum wait. The single 16-user baseline in \autoref{tab:ucloud-concurrent} was used for both placement comparisons.
+
+\subsection{Vertical CPU scaling of the backend}\label{subsec:vertical-cpu}
+To isolate the effect of adding backend cores, we sent all searches to one API container on the WSL host (Intel Core i5-9600K) and varied its available cores between one, two and four. The container had four worker processes, 3\,GiB of memory and no swap throughout. Keeping the worker count fixed allowed different requests to use different cores without changing the backend configuration other than its CPU allocation. Chromium and the database remained on UCloud, and the same SSH connections were used for each configuration.
+
+After warming both queries with a 16-user burst, we measured each core allocation with one user and with 16 concurrent users. Across six rounds, each possible ordering of the three core allocations was used once. For each burst we calculated the completion rate as the number of users divided by the time from the first click to the last user's map update. This measures how quickly a burst finishes, not the maximum sustainable request rate. Wait times are medians across users, while searches/s is the median of the six burst completion rates.
+
+The one-user case tests whether more backend cores shorten an individual search. A search is not divided among the four worker processes. The 16-user case instead tests whether different searches benefit from running on separate cores. Neither case changes the database's CPU allocation.
+
+\begin{table}[htbp]
+  \centering\small
+  \begin{tabular}{lr r rr}
+    \toprule
+    & & 1 user & \multicolumn{2}{c}{16 concurrent users}\\
+    \cmidrule(lr){4-5}
+    Query & API cores & Median (s) & Median (s) & Searches/s\\
+    \midrule
+    Porto   & 1 & 1.28 &  7.85 & 1.77\\
+            & 2 & 1.29 &  5.36 & 2.50\\
+            & 4 & 1.37 &  5.08 & 2.29\\
+    \addlinespace
+    Beijing & 1 & 4.40 & 21.29 & 0.67\\
+            & 2 & 4.14 & 18.26 & 0.74\\
+            & 4 & 3.89 & 17.64 & 0.77\\
+    \bottomrule
+  \end{tabular}
+  \caption{Vertical scaling of one WSL backend. Only its available cores changed. Each one-user row contains six searches. Each 16-user row contains 96 waits and six burst completion rates. All 612 searches returned the expected traversal count.}
+  \label{tab:vertical-cpu}
+\end{table}
+
+At 16 users, two and four cores each finished the Porto burst faster than one core in five of six paired rounds. Four cores gave the lowest median wait, but two cores gave the highest median burst completion rate. For Beijing, both larger allocations finished faster than one core in all six paired rounds. The median burst rate rose from 0.67 to 0.77 searches/s between one and four cores.
+
+\subsection{Combining more cores with a second server}\label{subsec:combined-scaling}
+For the same 16-user queries, we compared one or four cores on WSL, each with and without a second backend on UCloud. With two servers, eight users searched through each. Both backends had four workers. The UCloud backend could use two of the VM's four CPUs, which it shared with Chromium and the database. Each configuration ran once per round for four rounds per city, appearing once in each position in the running order. The WSL-only rows were measured again within this experiment, rather than reusing observations from \autoref{tab:vertical-cpu}.
+
+\begin{table}[htbp]
+  \centering\small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{rl rr rr}
+    \toprule
+    & & \multicolumn{2}{c}{Porto} & \multicolumn{2}{c}{Beijing}\\
+    \cmidrule(lr){3-4}\cmidrule(lr){5-6}
+    WSL cores & Backends & Median (s) & Searches/s & Median (s) & Searches/s\\
+    \midrule
+    1 & WSL          & 6.71 & 2.18 & 18.03 & 0.80\\
+    4 & WSL          & 5.87 & 2.18 & 16.21 & 0.83\\
+    1 & WSL + UCloud & 5.09 & 2.83 & 16.64 & 0.87\\
+    4 & WSL + UCloud & 4.85 & 2.96 & 16.45 & 0.93\\
+    \bottomrule
+  \end{tabular}
+  \caption{Combined scaling at 16 users. Only the WSL core allocation changed between one and four. The UCloud backend could use two CPUs whenever included. Each city and configuration contains 64 waits and four burst completion rates. All 512 searches returned the expected traversal count.}
+  \label{tab:combined-scaling}
+\end{table}
+
+With WSL held at one core, adding the UCloud backend increased the completion rate in all four paired rounds for both cities. Raising the WSL allocation to four cores as well gave the highest median rate, 2.96 searches/s for Porto and 0.93 for Beijing. However, the extra backend also placed half the searches next to the database rather than across the SSH tunnel. The comparison therefore measures this deployment change, not additional CPU capacity alone.
 
 \section{Effect of the distance tolerance on the clustering result}\label{sec:route-quality}
 

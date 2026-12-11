@@ -4,11 +4,11 @@ from contextlib import AbstractContextManager
 
 from dotenv import load_dotenv
 from psycopg import Connection
-from psycopg_pool import ConnectionPool
+from psycopg_pool import NullConnectionPool
 
 load_dotenv()
 
-database_pool: ConnectionPool[Connection] = ConnectionPool(
+database_pool: NullConnectionPool[Connection] = NullConnectionPool(
     kwargs={
         "host": os.getenv("DATABASE_HOST"),
         "port": os.getenv("DATABASE_PORT"),
@@ -18,8 +18,7 @@ database_pool: ConnectionPool[Connection] = ConnectionPool(
         "options": "-c TimeZone=UTC",
         "connect_timeout": 2,
     },
-    min_size=1,
-    max_size=5,
+    max_size=0,
     timeout=5,
     open=True,
 )

@@ -74,12 +74,15 @@ def inverse_projection(
 
     gps_routes = []
     for route in routes:
-        gps_points = []
-        for point in route.points:
-            longitude, latitude = transformer.transform(
-                point.x, point.y, direction=TransformDirection.INVERSE
-            )
-            gps_points.append(GPSCoordinate(latitude=latitude, longitude=longitude))
+        longitudes, latitudes = transformer.transform(
+            [point.x for point in route.points],
+            [point.y for point in route.points],
+            direction=TransformDirection.INVERSE,
+        )
+        gps_points = [
+            GPSCoordinate(latitude=latitude, longitude=longitude)
+            for longitude, latitude in zip(longitudes, latitudes, strict=True)
+        ]
 
         gps_routes.append(
             Route(

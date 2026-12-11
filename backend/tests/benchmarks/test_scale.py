@@ -1,11 +1,28 @@
-"""Run with `pytest -s -m slow backend/tests/benchmarks`; use `-m extra_test` for large inputs."""
+"""Run directly with `python test_scale.py`; optionally pass `-m extra_test` for large inputs."""
 
+import json
+import os
 import shutil
+import sys
 from pathlib import Path
 from statistics import median
 from time import perf_counter
 
 import pytest
+
+if __name__ == "__main__":
+    # Let pytest set up the project's paths before importing the application below.
+    command = [__file__, "-s", "-m", "slow", *sys.argv[1:]]
+    if "--help" in sys.argv or "-h" in sys.argv:
+        raise SystemExit(pytest.main(command))
+    from _common import new_run, summary
+
+    out = new_run("fixtures")
+    os.environ["P7_BENCHMARK_RESULT"] = str(out / "measurements.jsonl")
+    code = pytest.main(command)
+    summary(out, [f"CSV fixture benchmark pytest exit code: {code}"])
+    raise SystemExit(code)
+
 from helpers.similarity_steps.route_clustering.clustering import cluster_routes
 
 from benchmarks.datasets import (
@@ -128,6 +145,20 @@ def _benchmark(
         f"{path.name}: {len(paths):,} paths, ε={epsilon:g} m, "
         f"{clusters:,} clusters, median {median(times):.6f} s"
     )
+    if output := os.getenv("P7_BENCHMARK_RESULT"):
+        with Path(output).open("a") as stream:
+            print(
+                json.dumps(
+                    {
+                        "fixture": path.name,
+                        "paths": len(paths),
+                        "epsilon": epsilon,
+                        "clusters": clusters,
+                        "times": times,
+                    }
+                ),
+                file=stream,
+            )
 
 
 @pytest.mark.slow
