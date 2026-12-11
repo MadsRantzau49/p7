@@ -66,18 +66,24 @@ export function searchConstraints(search: SearchResult): Constraint[] {
   return [
     { label: 'Dates', value: describeRange(fromDate, toDate, formatDate) ?? 'All dates' },
     { label: 'Daily hours', value: describeRange(fromHour, toHour, (time) => time) ?? 'All day' },
-    { label: 'Grouping distance', value: `${epsilon} m` },
+    { label: 'Distance tolerance', value: `${epsilon} m` },
   ]
 }
 
-export function meetsMinimum(route: Route, minSubtrajectories: number): boolean {
-  return route.members.length >= minSubtrajectories
+export function meetsMinimum(route: Route, minTrajectories: number): boolean {
+  return route.count >= minTrajectories
 }
 
 export function filterRoutes(routes: Route[], minSubtrajectories: number): Route[] {
   return routes.filter((route) => meetsMinimum(route, minSubtrajectories))
 }
 
-export function totalSubtrajectories(routes: Route[]): number {
-  return routes.reduce((sum, route) => sum + route.members.length, 0)
+export function totalTrajectories(routes: Route[]): number {
+  const trajectoryIds = new Set<number>()
+  for (const route of routes) {
+    for (const member of route.members) {
+      trajectoryIds.add(member.trajectory_id)
+    }
+  }
+  return trajectoryIds.size
 }
