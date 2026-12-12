@@ -6,7 +6,7 @@ The requirements below follow from the problem analysis. The functional requirem
 \section{Functional requirements}\label{sec:functional}
 \begin{enumerate}[label=F\arabic*, ref=F\arabic*, leftmargin=*]
     % UNIFIED ENTITIY + DATA CLEANING 
-    \item \label{req:F1} The system shall transform selected datasets into a common trajectory representation, containing a vehicle identifier, geographical positions and timestamps.
+    \item \label{req:F1} The system shall convert selected datasets into a common trajectory representation, containing a vehicle identifier, geographical positions and timestamps.
     \item \label{req:F2} The system shall apply data cleaning rules that remove invalid positions, timestamp faults, implausible movement and redundant stationary points. 
     \item \label{req:F3} The system shall detect coverage gaps and split trajectories at them, so that no movement is interpolated across a gap. 
     % Subtrajectories
