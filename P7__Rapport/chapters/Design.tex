@@ -504,6 +504,11 @@ Repeatability, required by \ref{req:NF6}, is supported by a fixed processing ord
 
 Since an error in any of these stages produces plausible routes and counts rather than a visible failure, each stage is verified by tests that compare its output with known expected results. Retrieval and extraction are tested against a reference dataset whose expected subtrajectories are known in advance. The required tests are listed in pipeline order in \autoref{sec:testRequired}.
 
+\subsection{Robustness}\label{subsec:design-robustness}
+Robustness, covered by \ref{req:NF8}, concerns how sensitive the clustering result is to changes in the sampling interval. As described in \autoref{sec:preparing}, subtrajectories are represented as polylines. Comparing these using the Fréchet distance allows subtrajectories with different numbers of points recorded at different positions to match.
+
+However, this does not guarantee that sparsely sampled subtrajectories on the same road are grouped together. When the points are far apart, several paths between two consecutive points are possible, so a straight segment between them only approximates the movement~\cite{zheng2015trajectory}. Two subtrajectories on the same road may therefore be represented by segments that lie further apart than the distance tolerance. \ref{req:NF8} is assessed by comparing the clustering results before and after downsampling, as described in \autoref{sec:sampling-effect}.
+
 \subsection{Response time}\label{subsec:design-response-time}
 Response time, covered by \ref{req:NF1}, includes the whole search, from retrieval to the displayed overview. The GiST index described in \autoref{subsec:database} narrows retrieval to candidate trajectories without examining every trajectory. As discussed in \autoref{sec:chal_retrieval}, we chose to index whole trajectories rather than segments to limit storage, at the cost of more false positives. Extraction runs inside the database, so only the sections between the two areas are sent to the backend. With the lazy loading described in \autoref{subsec:communication-web-architecture}, the initial search returns only the representative routes and their counts, and the subtrajectories of a cluster are retrieved only when the analyst opens it.
 
@@ -546,7 +551,7 @@ Automated test & \ref{req:F1}--\ref{req:F4}, \ref{req:F6}--\ref{req:F11}, \ref{r
 \hline
 Continuous integration & \ref{req:NF5} \\
 \hline
-Measurement & \ref{req:NF1}, \ref{req:NF2} and the \ref{req:NF4} counts \\
+Measurement & \ref{req:NF1}, \ref{req:NF2}, \ref{req:NF8} and the \ref{req:NF4} counts \\
 \hline
 Evaluation & \ref{req:F12}, \ref{req:NF7} \\
 \hline
