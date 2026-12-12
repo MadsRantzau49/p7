@@ -504,6 +504,9 @@ Repeatability, required by \ref{req:NF6}, is supported by a fixed processing ord
 
 Since an error in any of these stages produces plausible routes and counts rather than a visible failure, each stage is verified by tests that compare its output with known expected results. Retrieval and extraction are tested against a reference dataset whose expected subtrajectories are known in advance. The required tests are listed in pipeline order in \autoref{sec:testRequired}.
 
+\subsection{Representativeness}\label{subsec:design-representativeness}
+Representativeness, covered by \ref{req:NF8}, depends on which subtrajectory becomes the representative of a cluster. The popularity ordering described in \autoref{subsec:popularity_sort_design} is designed to let subtrajectories on commonly used routes become the representative first. But this does not guarantee that the representative is the most typical route within its cluster, since longer subtrajectories can also accumulate a higher score. \ref{req:NF8} is therefore verified by an evaluation in which users assess the representatives, as described in \autoref{subsec:representative-method}.
+
 \subsection{Response time}\label{subsec:design-response-time}
 Response time, covered by \ref{req:NF1}, includes the whole search, from retrieval to the displayed overview. The GiST index described in \autoref{subsec:database} narrows retrieval to candidate trajectories without examining every trajectory. As discussed in \autoref{sec:chal_retrieval}, we chose to index whole trajectories rather than segments to limit storage, at the cost of more false positives. Extraction runs inside the database, so only the sections between the two areas are sent to the backend. With the lazy loading described in \autoref{subsec:communication-web-architecture}, the initial search returns only the representative routes and their counts, and the subtrajectories of a cluster are retrieved only when the analyst opens it.
 
