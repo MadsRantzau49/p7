@@ -94,6 +94,7 @@ def cluster_row(paths, epsilon) -> dict[str, float]:
         "clusters": len(sizes),
         "singletons": singletons,
         "pct_clusters": 100 * singletons / len(sizes),
+        "singleton_share": 100 * singletons / n,
         **{f"top{k}": 100 * sum(sizes[:k]) / n for k in (1, 3, 5)},
     }
 
@@ -104,7 +105,7 @@ def summarise(runs) -> None:
     for paths in runs:
         for epsilon in EPSILONS:
             results[epsilon].append(cluster_row(paths, epsilon))
-    print("ε(m) total clusters (min–max) singletons % of clusters  top1%  top3%  top5%")
+    print("ε(m) total clusters (min–max) singletons % of clusters singleton share %  top1%  top3%  top5%")
     for epsilon in EPSILONS:
         rows = results[epsilon]
         clusters = [r["clusters"] for r in rows]
@@ -112,6 +113,7 @@ def summarise(runs) -> None:
             f"{epsilon:4} {mean(clusters):14.1f} ({min(clusters)}–{max(clusters)})"
             f" {mean(r['singletons'] for r in rows):10.1f}"
             f" {mean(r['pct_clusters'] for r in rows):13.2f}"
+            f" {mean(r['singleton_share'] for r in rows):18.2f}"
             + "".join(f" {mean(r[f'top{k}'] for r in rows):6.2f}" for k in (1, 3, 5))
         )
 

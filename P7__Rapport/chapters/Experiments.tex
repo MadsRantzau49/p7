@@ -176,7 +176,7 @@ This section reports the response time of the predefined queries, used for \ref{
 
 The difference in response time between the cities corresponds to the number of candidates, which was about nine times higher for Beijing. Relative to the number of subtrajectories, the difference was smaller, with about 20 candidates per subtrajectory in Porto and between 22 and 27 in Beijing.
 
-Further measurements of the Beijing afternoon query showed a median retrieval and extraction time of 7.53\,s, compared to 0.83\,s for clustering and 0.25\,s from the completed download to the displayed results. The response contained 2,663 representative routes with a total size of approximately 4.72\,MB, although not all routes were displayed due to the visibility filter. Retrieval and extraction were therefore the main bottleneck for this query.
+Further measurements of the Beijing afternoon query showed a median retrieval and extraction time of 7.53\,s, compared to 0.83\,s for clustering and 0.25\,s from the completed download to the displayed results. The response contained 2,662 representative routes with a total size of approximately 4.72\,MB, although not all routes were displayed due to the visibility filter. Retrieval and extraction were therefore the main bottleneck for this query.
 
 \subsection{Clustering scalability}
 \ref{req:NF2} requires the median clustering time to increase by less than a factor of four when doubling the number of input subtrajectories. The large areas gave 36,466 subtrajectories in Porto and 36,727 in Beijing. Across all sample sizes, the median number of points per subtrajectory remained 15 for Porto and 8 for Beijing.
@@ -313,39 +313,60 @@ Each subtrajectory kept the same interpolated crossings of the two areas as in \
 
 Since the crossings were computed from the original 15\,s data, the start and end points of the downsampled subtrajectories remained the same as in the original, whereas in sparsely sampled data the crossings would have to be interpolated between points that are further apart, which makes them less accurate. The experiment therefore isolated the effect of sparse sampling between the two areas and likely underestimated its full effect. Since the points are 15\,s apart, an interval of $k \cdot 15$\,s has $k$ possible first points, so each of these offsets was clustered separately, and \autoref{tab:route-quality-downsampled} reports the mean. The tolerances and the method used for popularity-based ordering were otherwise the same as in \autoref{tab:route-quality}, although the popularity scores were computed from the downsampled subtrajectories, so the processing order itself could differ between intervals, as it would for data recorded at those intervals. The results are compared with the 15\,s rows.
 
-\begin{table}[htbp]
-  \centering\small
-  \setlength{\tabcolsep}{5pt}
-  \begin{tabular}{rrrrrrrrr}
-    \toprule
-    & \multicolumn{4}{c}{Top 5 coverage (\%)} & \multicolumn{4}{c}{Total clusters}\\
-    \cmidrule(lr){2-5}\cmidrule(lr){6-9}
-    Interval (s) & 50\,m & 100\,m & 200\,m & 1,000\,m & 50\,m & 100\,m & 200\,m & 1,000\,m\\
-    \midrule
-    \multicolumn{9}{l}{\textit{Porto 10--14 (323 subtrajectories)}}\\
-    15 & 43.03 & 73.99 & 78.33 & 89.78 & 121.0 & 73.0 & 63.0 & 31.0\\
-    30 & 4.18 & 32.35 & 77.71 & 89.01 & 291.0 & 121.5 & 64.0 & 31.0\\
-    60 & 4.02 & 12.07 & 43.89 & 89.71 & 296.5 & 188.0 & 91.5 & 31.2\\
-    90 & 3.61 & 10.11 & 28.38 & 89.27 & 300.7 & 212.0 & 111.8 & 31.2\\
-    120 & 4.02 & 8.71 & 21.36 & 87.96 & 301.0 & 225.5 & 130.9 & 31.2\\
-    165 & 4.36 & 8.22 & 16.86 & 89.11 & 295.5 & 218.7 & 138.3 & 31.0\\
-    \addlinespace
-    \multicolumn{9}{l}{\textit{Porto 15--19 (330 subtrajectories)}}\\
-    15 & 33.33 & 71.21 & 76.06 & 86.97 & 127.0 & 76.0 & 63.0 & 35.0\\
-    30 & 3.33 & 31.21 & 75.91 & 87.12 & 314.5 & 128.0 & 63.0 & 36.0\\
-    60 & 3.26 & 9.39 & 40.15 & 86.14 & 319.5 & 215.8 & 96.5 & 36.8\\
-    90 & 3.18 & 7.93 & 26.36 & 85.81 & 319.3 & 244.2 & 126.2 & 35.8\\
-    120 & 3.33 & 6.21 & 18.33 & 85.80 & 317.8 & 253.4 & 149.4 & 35.8\\
-    165 & 3.55 & 7.08 & 14.93 & 86.53 & 312.1 & 253.1 & 160.8 & 34.6\\
-    \bottomrule
-  \end{tabular}
-  \caption{Clusters by tolerance for Porto at the original interval of 15\,s and downsampled to intervals of 30\,s, 60\,s, 90\,s, 120\,s and 165\,s. All values are means over the possible offsets of the first kept point.}
-  \label{tab:route-quality-downsampled}
+\begin{table}[tbp]
+    \centering
+    \small
+    \setlength{\tabcolsep}{2.4pt}
+    \renewcommand{\arraystretch}{1.08}
+    \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}r@{\hspace{1.6em}}rrrr@{\hspace{2em}}rrrr@{\hspace{2em}}rrrr@{}}
+        \toprule
+        & \multicolumn{4}{c@{\hspace{1.45em}}}{\textbf{Top 5 coverage (\%)}}
+        & \multicolumn{4}{c@{\hspace{1.45em}}}{\textbf{Total clusters}}
+        & \multicolumn{4}{c@{}}{\textbf{Singleton share (\%)}} \\
+        \cmidrule(r{1.65em}){2-5}\cmidrule(r{1.65em}){6-9}\cmidrule{10-13}
+        Interval (s) & 50~m & 100~m & 200~m & 1,000~m & 50~m & 100~m & 200~m & 1,000~m & 50~m & 100~m & 200~m & 1,000~m \\
+        \midrule
+        \multicolumn{13}{@{}l}{\textbf{10:00--14:00}\enspace\emph{(323 subtrajectories)}} \\
+        \emph{Baseline}\enspace\textbf{15} & 43.03 & 73.99 & 78.33 & 89.78 & 121.0 &  73.0 &  63.0 &  31.0
+            & 27.86 & 17.34 & 15.17 &  6.19 \\
+                                        30 &  4.18 & 32.35 & 77.71 & 89.01 & 291.0 & 121.5 &  64.0 &  31.0
+            & 81.27 & 24.92 & 15.33 &  5.88 \\
+                                        60 &  4.02 & 12.07 & 43.89 & 89.71 & 296.5 & 188.0 &  91.5 &  31.2
+            & 84.52 & 40.94 & 19.89 &  6.11 \\
+                                        90 &  3.61 & 10.11 & 28.38 & 89.27 & 300.7 & 212.0 & 111.8 &  31.2
+            & 86.69 & 48.61 & 23.48 &  5.99 \\
+                                       120 &  4.02 &  8.71 & 21.36 & 87.96 & 301.0 & 225.5 & 130.9 &  31.2
+            & 87.31 & 53.44 & 25.46 &  6.04 \\
+                                       165 &  4.36 &  8.22 & 16.86 & 89.11 & 295.5 & 218.7 & 138.3 &  31.0
+            & 84.24 & 48.86 & 26.48 &  5.85 \\
+        \midrule
+        \multicolumn{13}{@{}l}{\textbf{15:00--19:00}\enspace\emph{(330 subtrajectories)}} \\
+        \emph{Baseline}\enspace\textbf{15} & 33.33 & 71.21 & 76.06 & 86.97 & 127.0 &  76.0 &  63.0 &  35.0
+            & 27.27 & 17.88 & 14.55 &  7.27 \\
+                                        30 &  3.33 & 31.21 & 75.91 & 87.12 & 314.5 & 128.0 &  63.0 &  36.0
+            & 90.91 & 26.52 & 14.55 &  7.58 \\
+                                        60 &  3.26 &  9.39 & 40.15 & 86.14 & 319.5 & 215.8 &  96.5 &  36.8
+            & 93.86 & 48.33 & 19.77 &  7.58 \\
+                                        90 &  3.18 &  7.93 & 26.36 & 85.81 & 319.3 & 244.2 & 126.2 &  35.8
+            & 93.69 & 57.98 & 25.71 &  7.07 \\
+                                       120 &  3.33 &  6.21 & 18.33 & 85.80 & 317.8 & 253.4 & 149.4 &  35.8
+            & 92.88 & 61.33 & 29.55 &  6.93 \\
+                                       165 &  3.55 &  7.08 & 14.93 & 86.53 & 312.1 & 253.1 & 160.8 &  34.6
+            & 89.67 & 61.71 & 30.69 &  6.75 \\
+        \bottomrule
+    \end{tabular*}
+    \caption[Effect of the sampling interval on clustering in Porto]{%
+        Clustering in Porto by sampling interval and distance tolerance.
+        Top~5 coverage and singleton share are the percentages of subtrajectories in
+        the five largest clusters and in single-member clusters, respectively.
+        For intervals longer than 15~s, all three measures are averaged over the possible starting offsets.}
+    \label{tab:route-quality-downsampled}
 \end{table}
 
-Downsampling clearly fragmented the Porto subtrajectories. At 100\,m, the coverage of the five largest clusters fell from 74.0\% and 71.2\% at 15\,s to about 32\% at 30\,s and below 13\% from 60\,s onwards, while the number of clusters roughly tripled. At 100\,m, the number of clusters reached a plateau from 120\,s.
+Downsampling generally resulted in more fragmented clusters. At 100~m, the coverage of the five largest clusters fell from 74.0\% and 71.2\% at 15~s to 32.4\% and 31.2\% at 30~s. However, the singleton share only increased from 17.3\% and 17.9\% to 24.9\% and 26.5\%, respectively. At 30~s, the subtrajectories were therefore distributed across a larger number of smaller clusters, while approximately 75\% were still grouped with others. At 120~s, more than half of the subtrajectories formed singleton clusters in both time windows, and the total number of clusters had roughly tripled compared with the original sampling interval.
 
-How quickly the clusters fragmented depended on the tolerance. At 50\,m, the coverage fell below 5\% at 30\,s, whereas at 200\,m it only fell from 60\,s. At 1,000\,m, the downsampling had almost no effect, and the coverage stayed within two percentage points of the baseline at 15\,s. 
+How quickly the clustering result fragmented depended on the distance tolerance. At 50~m, the singleton share already exceeded 80\% in both time windows at 30~s, whereas at 200~m it remained below 31\% even at 165~s. At 1,000~m, downsampling had little
+effect on either measure, as the coverage of the five largest clusters remained within two percentage points of the baseline and the singleton share remained below 8\%.
 
 The results also depended on which points were kept. At 100\,m in the 10-14 window, 120\,s gave more clusters than 165\,s, 225.5 against 218.7, although fewer points should make the subtrajectories harder to match and so give more clusters, not fewer. A subtrajectory kept on average 4.9 points between the two crossings at 120\,s and 3.5 at 165\,s. With so few points, the straight segments between them could deviate far from the road actually driven. To measure this, we checked for every pair of subtrajectories whether their Fréchet distance was within $\varepsilon$, both in the full data and after downsampling. Of the 10,153 pairs that matched within 100\,m in the full data, only about 220 still matched at 120\,s. Which of these pairs still matched depended on where the kept points happened to fall, which is also why the number of clusters at 165\,s ranged from 214 to 224 between the offsets. The difference of 6.8 clusters between 120\,s and 165\,s can therefore not be attributed to the interval. At 200\,m, where more matches remained, 165\,s gave more clusters than 120\,s in both time windows, as expected.
 
