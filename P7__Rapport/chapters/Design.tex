@@ -510,7 +510,7 @@ Representativeness, covered by \ref{req:NF8}, depends on which subtrajectory bec
 \subsection{Robustness}\label{subsec:design-robustness}
 Robustness, covered by \ref{req:NF9}, concerns how sensitive the clustering result is to changes in the sampling interval. As described in \autoref{subsec:prepare_design}, subtrajectories are represented as polylines. Comparing these using the Fréchet distance allows subtrajectories with different numbers of points recorded at different positions to match. However, when recorded points are far apart, several paths between two consecutive points are possible, so a straight segment between them only approximates the movement~\cite{zheng2015trajectory}. The Fréchet distance between a subtrajectory and a cluster's representative may therefore exceed $\varepsilon$ even when both follow the same road.
 
-\ref{req:NF9} is assessed by comparing the clustering results before and after downsampling, as described in \autoref{sec:sampling-effect}.
+For \ref{req:NF9}, robustness is measured by comparing the clustering results before and after downsampling, as described in \autoref{sec:sampling-effect}.
 
 
 
