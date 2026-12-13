@@ -157,3 +157,13 @@ P7__Rapport/*.aux
 P7__Rapport/*.fdb_latexmk
 P7__Rapport/*.fls
 P7__Rapport/rapport.pdf
+P7__Rapport/master.pdf
+P7__Rapport/*.out
+P7__Rapport/*.toc
+P7__Rapport/*.thm
+P7__Rapport/*.bbl
+P7__Rapport/*.blg
+P7__Rapport/*.run.xml
+P7__Rapport/*-blx.bib
+P7__Rapport/*.synctex.gz
+P7__Rapport/svg-inkscape/

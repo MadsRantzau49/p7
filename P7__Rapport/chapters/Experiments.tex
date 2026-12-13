@@ -374,10 +374,10 @@ The results also depended on which points were kept. At 100\,m in the 10-14 wind
 
 However, the downsampled Porto subtrajectories remained far less fragmented than the Beijing subtrajectories. At the intervals closest to that of Beijing, 165\,s and 120\,s, the five largest clusters at 100\,m covered 8.2\% and 6.2\% of the Porto subtrajectories, against less than 1\% for Beijing. Since this coverage also depends on the number of subtrajectories, which was considerably higher for Beijing, the number of clusters per subtrajectory was also compared. Porto formed 0.68 and 0.77 clusters per subtrajectory, against 0.98 and 0.97 for Beijing, even though Beijing had more subtrajectories. As the datasets also differ in the geography of the selected areas and the division into trips, this difference could not be attributed to the sampling interval alone.
 
-This comparison, required by \ref{req:NF9}, showed that the clustering result was highly sensitive to sparse sampling at the predefined distance tolerances, as the coverage of the five largest clusters fell sharply already from 30,s at 50 and 100,m and from 60,s at 200,m.
+This comparison, required by \ref{req:NF9}, showed that the clustering result was highly sensitive to sparse sampling at the predefined distance tolerances, as the coverage of the five largest clusters fell sharply already from 30\,s at 50 and 100\,m and from 60\,s at 200\,m.
 
 \section{Representative route evaluation} \label{sec:experiments-route-representative}
-\ref{req:NF8} requires each cluster to be represented by a subtrajectory that users accept as representative, and the share of accepted representatives to be measured at each predefined tolerance. This section presents the results, which also include tolerances above the predefined ones.
+\ref{req:NF8} requires each cluster to be represented by a subtrajectory that users accept as representative, and the share of accepted representatives to be measured at each predefined tolerance. The user interface offers three predefined similiarity levels, corresponding to distance tolerances of 50, 100 and 200,\m, as described in \autoref{sec:UI}. Since users are also able to sepcify custom distance tolerances, the evaluation also includes tolerances of 500 and 750\,m to examine how the representative routes are perceived at larger tolerances.
 
 \autoref{tab:representative-acceptance} shows how often the representative route was accepted by the evaluators, compared to the most central subtrajectory and the other candidates. The last column shows the share of answers where every candidate was accepted.
 
@@ -451,7 +451,7 @@ To further investigate the difference between the representative route chosen by
     750 & 40 & 410.9 (54.8\%) &  7 & 412.6 (55.0\%) \\
     \bottomrule
   \end{tabular}
-  \caption{Mean Fréchet distance from the representative route to the closest other accepted candidate, with the share of $\varepsilon$ in brackets, for answers where the representative route was rejected and accepted. At 750\,m, one rejected and two accepted answers are excluded, as no other candidate was accepted.}
+  \caption{Mean Fréchet distance from the representative route to the closest other accepted candidate with the share of $\varepsilon$. The answers are split by whether the evaluator rejected or accepted the representative route. At 750\,m, one rejected and two accepted answers are excluded, as no other candidate was accepted in them.}
   \label{tab:representative-distance}
 \end{table}
 
