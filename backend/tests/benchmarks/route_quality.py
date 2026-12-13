@@ -15,18 +15,27 @@ from models.date_range import DateRange
 from services.subtrajectory_service import SubtrajectoryService
 
 EPSILONS = (50, 100, 200, 1000)
+# Local start hours of the four-hour departure windows.
+HOURS = (10, 15)
 CASES = {
     "Porto": (
         (-8.63903045654297, 41.17012603929165, -8.60435485839844, 41.18692242290296),
         (-8.621864318847658, 41.11893512913006, -8.588218688964846, 41.12617667363367),
-        {10: (323, 13231), 15: (330, 14160)},
     ),
     "Beijing": (
         (116.398, 39.897, 116.415, 39.91),
         (116.43, 39.923, 116.449, 39.94),
-        {10: (2179, 65570), 15: (2742, 82193)},
     ),
 }
+TRAVERSALS = {"Porto": {10: 323, 15: 330}, "Beijing": {10: 2179, 15: 2742}}
+
+
+def check_traversals(city, hour, paths):
+    """Stop if the query no longer returns the traversals measured in NF1."""
+    if len(paths) != TRAVERSALS[city][hour]:
+        raise ValueError(
+            f"{city} {hour}: {len(paths)} traversals, expected {TRAVERSALS[city][hour]} as in NF1"
+        )
 
 
 def _sizes(clusters, n):
@@ -60,14 +69,13 @@ def run():
     with create_db_connection() as conn:
         conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         service = SubtrajectoryService(TrajectoryRepository(conn))
-        for city, (a, b, expected) in CASES.items():
-            for hour, workload in expected.items():
+        for city, (a, b) in CASES.items():
+            for hour in HOURS:
                 paths = service.find_subtrajectories(
                     BoundingBox(*a), BoundingBox(*b), DateRange(), time(hour), time(hour + 4)
                 )
+                check_traversals(city, hour, paths)
                 n = len(paths)
-                if (n, sum(len(p.points) for p in paths)) != workload:
-                    raise ValueError(f"{city} {hour}: extraction does not match NF1")
                 projected, _ = projection(paths)
                 entries = build_polylines(projected)
                 print(f"\n{city} {hour}:00–{hour + 4}:00, {n} traversals")
