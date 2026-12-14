@@ -120,7 +120,7 @@ The separation of the different processing stages and the continuous integration
 \section{Reflection on the requirements}\label{sec:disc-requirements}
 The experiments also reveal a flaw in the requirements. \ref{req:NF2} only concerns the clustering stage, since this was expected to be the slowest. Yet extraction alone took 11.02\,s in the largest search, so even an instant clustering step would not have kept the wait short. The scalability of the system is therefore determined mainly by the number of candidates, which the search window discussed above could reduce, rather than by the clustering algorithm.
 
-Similarly, \ref{req:F13} only requires each cluster to be represented by a single route, which the tests verify regardless of how well that route represents its cluster. Whether the route is useful to the analyst is only covered by \ref{req:NF8}, which was not fulfilled at larger tolerances as discueed in \autoref{subsec:disc-representatives}. 
+Similarly, \ref{req:F13} only requires each cluster to be represented by a single route, which the tests verify regardless of how well that route represents its cluster. Whether the route is useful to the analyst is only covered by \ref{req:NF8}, which was not fulfilled at larger tolerances as discussed in \autoref{subsec:disc-representatives}. 
 % nf1 kan ikke fejle. der står her vi ikke har cluster quality, men det har vi nu. f13 kræver ikke at den skal accepteres af folk, men det står som om det tilfældet. 
 
 \section{Limitations}\label{sec:disc-limitations}
