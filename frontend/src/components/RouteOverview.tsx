@@ -57,10 +57,9 @@ export default function RouteOverview({
       const next = new Set(previous)
       if (next.has(searchId)) {
         next.delete(searchId)
-      }
-      else{
+      } else {
         next.add(searchId)
-      } 
+      }
       return next
     })
   }

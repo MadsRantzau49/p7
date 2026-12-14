@@ -10,7 +10,6 @@ import { datesAllowSearch } from './dateRange'
 import { areasOverlap } from './areaGeometry'
 import { routeKey, sameRoute, type RouteRef, type SearchResult } from './searches'
 
-
 const EPSILON_BY_LEVEL: Record<SimilarityLevel, number> = {
   low: 50,
   mid: 100,
@@ -44,7 +43,7 @@ export default function App() {
   const [fromHour, setFromHour] = useState('')
   const [toHour, setToHour] = useState('')
 
-  // simi level + custom eplis
+  // similarity level, or a custom epsilon in metres
   const [similarityLevel, setSimilarityLevel] = useState<SimilarityLevel>('mid')
   const [useCustomEpsilon, setUseCustomEpsilon] = useState(false)
   const [customEpsilon, setCustomEpsilon] = useState(100)
@@ -82,12 +81,6 @@ export default function App() {
     }
   }, [])
 
-  async function handleRetryHealth() {
-    setHealthStatus('checking')
-    setHealthStatus((await checkHealth()) ? 'healthy' : 'unhealthy')
-  }
-
-
   let largestCluster = 1
 
   for (const search of searches) {
@@ -95,7 +88,7 @@ export default function App() {
       largestCluster = Math.max(largestCluster, route.count)
     }
   }
-  
+
   const effectiveMin = Math.min(minSubtrajectories, largestCluster)
 
   const epsilonMeters = useCustomEpsilon ? customEpsilon : EPSILON_BY_LEVEL[similarityLevel]
@@ -223,58 +216,58 @@ export default function App() {
         {/* While a search runs, the side columns are inert (no clicks, focus or typing) and the
             map is covered by a loading overlay, so nothing can change mid-search. */}
         <div className={loading ? 'left-column busy' : 'left-column'} inert={loading}>
-          <HealthBanner status={healthStatus} onRetry={handleRetryHealth} />
+          <HealthBanner status={healthStatus} />
 
           {/* The controls stay inert until the health check passes. */}
           <div
             className={backendReady ? 'left-column-controls' : 'left-column-controls disabled'}
             inert={!backendReady}
           >
-          <SearchPanel
-            startArea={startArea}
-            endArea={endArea}
-            pickMode={pickMode}
-            setPickMode={setPickMode}
-            areasLocked={compareMode}
-            fromDate={fromDate}
-            setFromDate={setFromDate}
-            toDate={toDate}
-            setToDate={setToDate}
-            fromHour={fromHour}
-            setFromHour={setFromHour}
-            toHour={toHour}
-            setToHour={setToHour}
-            similarityLevel={similarityLevel}
-            setSimilarityLevel={setSimilarityLevel}
-            useCustomEpsilon={useCustomEpsilon}
-            setUseCustomEpsilon={setUseCustomEpsilon}
-            customEpsilon={customEpsilon}
-            setCustomEpsilon={setCustomEpsilon}
-            epsilonMeters={epsilonMeters}
-            loading={loading}
-            canSearch={canSearch && backendReady}
-            error={error}
-            onFindRoutes={handleFindRoutes}
-          />
+            <SearchPanel
+              startArea={startArea}
+              endArea={endArea}
+              pickMode={pickMode}
+              setPickMode={setPickMode}
+              areasLocked={compareMode}
+              fromDate={fromDate}
+              setFromDate={setFromDate}
+              toDate={toDate}
+              setToDate={setToDate}
+              fromHour={fromHour}
+              setFromHour={setFromHour}
+              toHour={toHour}
+              setToHour={setToHour}
+              similarityLevel={similarityLevel}
+              setSimilarityLevel={setSimilarityLevel}
+              useCustomEpsilon={useCustomEpsilon}
+              setUseCustomEpsilon={setUseCustomEpsilon}
+              customEpsilon={customEpsilon}
+              setCustomEpsilon={setCustomEpsilon}
+              epsilonMeters={epsilonMeters}
+              loading={loading}
+              canSearch={canSearch && backendReady}
+              error={error}
+              onFindRoutes={handleFindRoutes}
+            />
 
-          {/* Shown once there is a search to compare against. */}
-          {searches.length > 0 && (
-            <div className="compare-panel">
-              <button
-                type="button"
-                className={compareMode ? 'compare-button active' : 'compare-button'}
-                aria-pressed={compareMode}
-                onClick={handleToggleCompare}
-              >
-                {compareMode ? 'Cancel compare' : 'Compare'}
-              </button>
-              <p className="help-text">
-                {compareMode
-                  ? 'Change the search settings and click "Find routes" to add a search beside the current ones.'
-                  : 'Keep the current searches and add another search to compare with.'}
-              </p>
-            </div>
-          )}
+            {/* Shown once there is a search to compare against. */}
+            {searches.length > 0 && (
+              <div className="compare-panel">
+                <button
+                  type="button"
+                  className={compareMode ? 'compare-button active' : 'compare-button'}
+                  aria-pressed={compareMode}
+                  onClick={handleToggleCompare}
+                >
+                  {compareMode ? 'Cancel compare' : 'Compare'}
+                </button>
+                <p className="help-text">
+                  {compareMode
+                    ? 'Change the search settings and click "Find routes" to add a search beside the current ones.'
+                    : 'Keep the current searches and add another search to compare with.'}
+                </p>
+              </div>
+            )}
           </div>
         </div>
 

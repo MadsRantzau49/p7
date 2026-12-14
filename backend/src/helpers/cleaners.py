@@ -35,12 +35,11 @@ def drop_out_of_bounds(
 
 
 def drop_bad_timestamps(points: list[UniformedTrajectoryPoint]) -> tuple[list[UniformedTrajectoryPoint], int]:
-    """Drop all points with older timestamps than last point (2 should have newer timestamp than 1)"""
+    """Drop every point whose timestamp is not later than the last point kept."""
     if not points:
         return [], 0
 
     kept = [points[0]]
-    # start at second(index 1)
     for point in points[1:]:
         if point.point_timestamp > kept[-1].point_timestamp:
             kept.append(point)
@@ -51,7 +50,10 @@ def drop_bad_timestamps(points: list[UniformedTrajectoryPoint]) -> tuple[list[Un
 def drop_identical_coords(
     points: list[UniformedTrajectoryPoint], max_identical_coords: int
 ) -> tuple[list[UniformedTrajectoryPoint], int]:
-    """Drop unneccesary points. Mostly covers points where stationary"""
+    """Shorten runs of identical coordinates, which mostly come from a stationary vehicle.
+
+    A run longer than `max_identical_coords` is reduced to its first point.
+    """
     if not points:
         return [], 0
 

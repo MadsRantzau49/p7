@@ -8,7 +8,7 @@ This section describes the conditions and methods used to conduct the experiment
 The experiments ran on the UCloud \texttt{p7} VM with four virtual CPUs (AMD EPYC-Turin) and 10.9\,GiB of RAM. The database (PostgreSQL 18.4, PostGIS 3.6.4 and MobilityDB 1.3.0), the backend running as a single process, the production frontend and a headless Chromium (version 159) browser all ran on the same VM. The measurements therefore include map rendering but exclude network latency between the user and UCloud. The candidate counts and database times were measured directly in the database on the same VM, using the query of the system, and therefore exclude the backend and the browser. The experiments used the full preprocessed datasets from \autoref{tab:cleaning-audit-trajectories}, containing 2,012,328 trajectories for Porto and 349,252 for Beijing.
 
 \subsection{Sampling and timing}\label{subsec:benchmark-samples}
-Two pairs of start and end areas were used in each city, one pair with small areas and one with large areas, as listed in \autoref{tab:search-areas}.
+We used two pairs of start and end areas in each city, one pair with small areas and one with large areas, as listed in \autoref{tab:search-areas}.
 
 \begin{table}[H]
 \centering
@@ -28,7 +28,7 @@ Beijing & Large & 8.7 $\times$ 3.8\,km & 8.8 $\times$ 3.2\,km \\
 
 For \ref{req:NF1}, the searches represented task~\ref{task:T5}: the small areas were searched twice in each city, first selecting departures from 10:00 to 14:00 local time and then from 15:00 to 19:00. Time windows of equal length changed the time of day without also changing the duration studied, and both searches covered all recorded dates.
 
-The four searches were executed with a distance tolerance of 100\,m across all recorded dates. Each city started with a fresh page and a loaded basemap. The morning search was performed first, followed by the afternoon search using the Compare function. Response time was measured from clicking Find routes until the map tiles, routes and counts were displayed, with one additional animation frame for rendering. The time of each stage was recorded in the same measurement, with extraction and clustering read from the backend log and the time after the download from the browser. The returned trajectory counts and the number of displayed routes were verified. Each query was measured six times without clearing the database cache.
+The four searches were executed with a distance tolerance of 100\,m. Each city started with a fresh page and a loaded basemap. The morning search was performed first, followed by the afternoon search using the Compare function. Response time was measured from clicking Find routes until the map tiles, routes and counts were displayed, with one additional animation frame for rendering. The time of each stage was recorded in the same measurement, with extraction and clustering read from the backend log and the time after the download from the browser. The returned trajectory counts and the number of displayed routes were verified. Each query was measured six times without clearing the database cache. The first measurement served as a warm-up, so it is excluded from the median but included in the maximum.
 
 For \ref{req:NF2}, subtrajectories were extracted once between each city's large areas. To ensure similar distributions of short and long subtrajectories, they were sorted by point count and divided into 16 approximately equal groups. Equal numbers were sampled from each group to produce inputs of 1,024, 2,048, 4,096 and 8,192 subtrajectories, where each larger sample included the previous one and preserved the original extraction order. Each input size was run once as a warm-up, followed by five timed runs in varying order. The measurements covered the entire clustering process at a distance tolerance of 100\,m, excluding database extraction, which was measured separately in the end-to-end experiment.
 
@@ -65,10 +65,10 @@ After the evaluation, all the usability issues were collected into one list. The
     \label{tab:he-severity}
 \end{table}
 
-Since severity ratings from a single person are unreliable, the mean of all ratings was used~\cite{nielsen1994severity}. \ref{req:NF7} holds if no usability issue has a mean rating of 3 or above.
+Since severity ratings from a single person are unreliable, we used the mean of all ratings~\cite{nielsen1994severity}. \ref{req:NF7} holds if no usability issue has a mean rating of 3 or above.
 
 \subsection{Representative route evaluation method}\label{subsec:representative-method}
-To investigate whether people accept the representative route of a cluster, four searches were made on the Porto dataset between the pairs of start and end areas listed in \autoref{tab:representative-areas}, across all recorded dates and with no restriction on the time of day. Each search was clustered with $\varepsilon$ of 50, 100, 200, 500 and 750\,m, and 10 clusters with at least 10 subtrajectories were selected for each tolerance, giving 50 clusters in total. 
+To investigate whether people accept the representative route of a cluster, four searches were made on the Porto dataset between the pairs of start and end areas listed in \autoref{tab:representative-areas}, across all recorded dates and with no restriction on the time of day. Each search was clustered with $\varepsilon$ of 50, 100, 200, 500 and 750\,m, and for each tolerance we selected 10 clusters with at least 10 subtrajectories, giving 50 clusters in total. 
 
 For each cluster, the subtrajectories were shown on a map together with five candidate routes. These included the representative route, the most central subtrajectory and the next most central subtrajectories. The most central subtrajectory is the one that on average lies closest to the other subtrajectories in the cluster. To avoid showing candidates that were too similar, each new candidate had to be at least 20\,m in Fréchet distance from all the previous candidates. In 2 of the 50 clusters, the representative route was also the most central subtrajectory, so the next most central subtrajectory was shown instead. The candidates were shown in random order without revealing which of them was the representative route, so the evaluators could not be influenced by the choice of the clustering algorithm.
 
@@ -201,7 +201,7 @@ Further measurements of the Beijing afternoon query showed a median retrieval an
 As shown in \autoref{tab:ucloud-doubling}, doubling the number of subtrajectories approximately doubled the clustering time in both cities. The largest increase was a factor of 2.14 for Beijing when increasing the input from 4,096 to 8,192 subtrajectories. All measured ratios were below four, meaning that NF2 was met for the tested input sizes.
 
 \subsection{Response time with increasing date ranges}\label{subsec:exp-date-ranges}
-To investigate how the overall response time changed as more subtrajectories were returned, three date ranges were selected for each city, each returning approximately twice as many subtrajectories as the previous one, and searched with both pairs of areas. The ranges are shorter in Beijing, since the Beijing dataset covers only one week and each range had to double the number of subtrajectories. The selected areas and the distance tolerance of 100\,m remained unchanged, with no restriction on the time of day. Response times were measured using the same method as for \ref{req:NF1}, varying the order of the queries between repetitions.
+To investigate how the overall response time changed as more subtrajectories were returned, we selected three date ranges for each city, each returning approximately twice as many subtrajectories as the previous one, and searched them with both pairs of areas. The ranges are shorter in Beijing, since the Beijing dataset covers only one week and each range had to double the number of subtrajectories. The selected areas and the distance tolerance of 100\,m remained unchanged, with no restriction on the time of day. Response times were measured using the same method as for \ref{req:NF1}, varying the order of the queries between repetitions.
 
 \begin{table}[htbp]
   \centering
@@ -258,7 +258,7 @@ To examine whether a finer index would shorten the response time, the searches i
 
 \section{Effect of the distance tolerance on the clustering result}\label{sec:route-quality}
 
-To investigate how the choice of $\varepsilon$ affects the identified routes, the four queries from the evaluation of \ref{req:NF1} were repeated on the same VM. For each query, the input subtrajectories remained unchanged while $\varepsilon$ was varied between 50, 100 and 200\,m. An additional tolerance of 1,000\,m was included to investigate the effect of allowing substantially larger deviations from the representative.
+To investigate how the choice of $\varepsilon$ affects the identified routes, the four queries from the evaluation of \ref{req:NF1} were repeated on the same VM. For each query, the input subtrajectories remained unchanged while $\varepsilon$ was varied between 50, 100 and 200\,m. We also included a tolerance of 1,000\,m to investigate the effect of allowing substantially larger deviations from the representative.
 
 \autoref{tab:route-quality} presents the resulting number of clusters, the proportion of singleton clusters and the coverage of the largest clusters. A singleton is a cluster containing only one subtrajectory, while coverage describes the proportion of all input subtrajectories represented by a given number of clusters. Both are counted in subtrajectories rather than in the distinct trajectories shown in the interface. Together, these measures indicate whether the subtrajectories are concentrated in a few large clusters or spread across many small ones.
 
@@ -307,7 +307,7 @@ The results suggest that a tolerance of 100\,m provided a reasonable balance bet
 The influence of processing order was also investigated by processing the subtrajectories in database order rather than popularity order. At 100\,m, the coverage of the five largest clusters changed from 73.7\% to 74.9\% for Porto and from 0.78\% to 0.87\% for Beijing in the first time window. However, 243 of the 323 Porto subtrajectories and 52 of the 2,179 Beijing subtrajectories were assigned to a different representative. This indicates that processing order had limited influence on the overall coverage in the evaluated queries but could influence which recorded subtrajectories were used to represent the routes on the map.
 
 \subsection{Effect of the sampling interval}\label{sec:sampling-effect}
-\ref{req:NF9} requires robustness to changes in the sampling interval to be measured by comparing the clustering results before and after downsampling. To isolate the effect of the sampling interval, the two Porto queries were repeated with the subtrajectories downsampled to intervals of 30, 60, 90, 120 and 165\,s. Downsampling was applied after extraction to ensure that the same set of subtrajectories was clustered at every sampling interval. The sampling interval of Beijing was used as an upper bound for the intervals. In the Beijing queries in \autoref{tab:route-quality}, the median time between recorded points was 165\,s for 10-14 and 127\,s for 15-19. The longest interval was therefore set to 165\,s.
+\ref{req:NF9} requires robustness to changes in the sampling interval to be measured by comparing the clustering results before and after downsampling. To isolate the effect of the sampling interval, the two Porto queries were repeated with the subtrajectories downsampled to intervals of 30, 60, 90, 120 and 165\,s. Downsampling was applied after extraction to ensure that the same set of subtrajectories was clustered at every sampling interval. We used the sampling interval of Beijing as an upper bound for the intervals. In the Beijing queries in \autoref{tab:route-quality}, the median time between recorded points was 165\,s for 10-14 and 127\,s for 15-19. The longest interval was therefore set to 165\,s.
 
 Each subtrajectory kept the same interpolated crossings of the two areas as in \autoref{tab:route-quality}, and between them, one of the original 15\,s points was kept every $k \cdot 15$\,s, counted from the start of the trip. MobilityDB stores trajectories in normal form, as described in \autoref{subsec:spatial-indexing}, so a point on the straight line between its neighbours at constant speed is not stored. Such points made up less than 1\% of the points in these subtrajectories. To keep exactly one point every $k \cdot 15$\,s, they were restored by interpolating the stored trajectory at their timestamps. 
 
@@ -408,23 +408,23 @@ At a tolerance of 50\,m, every candidate was accepted in every answer, while at 
     \toprule
     Evaluator & $\varepsilon$ (m) & Representative route (\%) & Most central subtrajectory (\%) \\
     \midrule
-    E1 & 200 &  70.0 & 100.0 \\
+    R1 & 200 &  70.0 & 100.0 \\
        & 500 &  30.0 & 100.0 \\
        & 750 &   0.0 & 100.0 \\
     \midrule
-    E2 & 200 &  70.0 & 100.0 \\
+    R2 & 200 &  70.0 & 100.0 \\
        & 500 &  40.0 & 100.0 \\
        & 750 &   0.0 &  90.0 \\
     \midrule
-    E3 & 200 &  50.0 & 100.0 \\
+    R3 & 200 &  50.0 & 100.0 \\
        & 500 &  30.0 & 100.0 \\
        & 750 &  30.0 &  80.0 \\
     \midrule
-    E4 & 200 & 100.0 & 100.0 \\
+    R4 & 200 & 100.0 & 100.0 \\
        & 500 &  50.0 & 100.0 \\
        & 750 &  60.0 & 100.0 \\
     \midrule
-    E5 & 200 &  60.0 & 100.0 \\
+    R5 & 200 &  60.0 & 100.0 \\
        & 500 &  20.0 & 100.0 \\
        & 750 &   0.0 & 100.0 \\
     \bottomrule
@@ -533,6 +533,6 @@ After the individual evaluation, the identified usability issues were combined i
     \label{tab:usability-results}
 \end{table}
 
-Of the eleven assessed usability issues, ten received a mean severity of 2.00 or below. Insufficiently descriptive error messages received the highest mean severity rating of 3.25 and was the only issue with a mean of 3 or above, the limit specified in \ref{req:NF7}.
+Of the eleven assessed usability issues, ten received a mean severity of 2.00 or below. Insufficiently descriptive error messages received the highest mean severity rating of 3.25 and was the only issue with a mean of 3 or above, the limit specified in \ref{req:NF7}, so \ref{req:NF7} was not met.
 
-Two of the observations described in \autoref{subsec:identified-issues} were not usability issues but actual bugs in the system: unexpected behaviour when only the start area of an existing search was changed, and a message stating that no routes were found while routes were shown on the map.
+Two of the observations described in \autoref{subsec:identified-issues} were not usability issues but actual bugs in the system: unexpected behaviour when only the start area of an existing search was changed, and a message stating that no routes were found while routes were shown on the map. Due to time constraints, neither the error messages nor the two bugs were fixed in this version of the system, and improving the error messages is described as future work in \autoref{cha:FutureWork}.
