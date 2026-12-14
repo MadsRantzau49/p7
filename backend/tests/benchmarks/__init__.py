@@ -1,1 +1,1 @@
-"""Offline scalability benchmarks for clustering projected subpaths."""
+"""Standalone runners for the report's experiments."""
