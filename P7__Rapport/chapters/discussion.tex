@@ -40,7 +40,7 @@ The predefined distance tolerances of 50, 100 and 200\,m are the same for both d
 
 Since the cell width of the popularity grid depends on $\varepsilon$, as described in \autoref{subsec:popularity_sort_design}, changing the tolerance may also affect the processing order and thereby which subtrajectories become representatives. The results in \autoref{tab:route-quality} therefore reflect the combined effect of $\varepsilon$ on matching and popularity-based ordering. The comparison with database order in \autoref{sec:route-quality} suggests that processing order had limited influence on the coverage of the five largest clusters at 100\,m.
 
-The comparison of cluster counts and sizes across the predefined distance tolerances fulfils \ref{req:NF10}. The results demonstrate that the influence of the distance tolerance differs considerably between the evaluated datasets. However, without ground truth, the measurements cannot establish which tolerance best preserves meaningful route differences.
+The comparison of cluster counts and sizes across the predefined distance tolerances fulfils \ref{req:NF11}. The results demonstrate that the influence of the distance tolerance differs considerably between the evaluated datasets. However, without ground truth, the measurements cannot establish which tolerance best preserves meaningful route differences.
 
 \subsection{Effect of the sampling interval}\label{subsec:disc-sampling}
 For Beijing at $\varepsilon = 100$\,m, the five largest clusters covered less than 1\% of the subtrajectories. One possible cause is the sparser sampling of Beijing, which the downsampling experiment in \autoref{sec:sampling-effect} was designed to isolate.
