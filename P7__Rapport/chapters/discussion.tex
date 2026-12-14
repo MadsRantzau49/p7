@@ -2,14 +2,23 @@
 This chapter discusses the results from \autoref{cha: Testing} and \autoref{cha:Experiments} in relation to the problem statement and the requirements made in \autoref{cha: Requirements}.
 
 \section{Correctness of the pipeline}\label{sec:disc-correctness}
+As argued in \autoref{sec:qos}, errors in the pipeline are silent, since a faulty stage produces plausible but wrong data rather than failing visibly. Each stage was therefore verified against data with known expected results, and the cleaning stage was audited on the full development datasets. This section discusses the stages in the order of the pipeline.
 
 \subsection{Conversion and cleaning}\label{subsec:disc-cleaning}
-%NF4
-%F1-F3 (ut 1 + ut 2)
+The conversion and cleaning fulfil their functional requirements on cases with known results. \hyperref[test:UT-1]{UT-1} and \hyperref[test:UT-2]{UT-2} show that a Porto trip and a Beijing trajectory are converted into the common representation with their vehicle identifier, positions and timestamps, as required by \ref{req:F1}. Each point rule removes the offending point from a sequence with a single fault, as required by \ref{req:F2}, and \hyperref[test:UT-8]{UT-8} shows that a trajectory is split at a coverage gap without interpolating movement across it, as required by \ref{req:F3}. Since the conversion is implemented separately for each dataset, as described in \autoref{sec:preprocessing}, the tests only show that the two existing conversions are correct, and a new dataset requires both a new conversion and new tests.
+
+On the full datasets, the points removed by each rule and the points kept added up to the points in each dataset, as shown in \autoref{tab:cleaning-audit-points}. Every removed point was therefore attributed to exactly one rule, and \ref{req:NF4} is fulfilled. The audit also shows that the same rules behaved differently depending on how the data was recorded. The timestamp rule removed no points in Porto, whose timestamps are derived from a fixed 15\,s interval, but 7.52\% in Beijing, and the identical-coordinates rule removed 9.39\% in Beijing, where taxis keep logging while stationary, against 0.04\% in Porto. The acceleration rule removed almost nothing in either dataset, since the speed rule already limits the change in speed between retained points, so with the current thresholds it adds little. In total, 18.74\% of the Beijing points were removed, against 1.67\% of the Porto points.
+
+Cleaning therefore reduced the Beijing data considerably more than the Porto data. Gap detection split the continuous Beijing logs into 1.95 stored trajectories per input trajectory against 1.18 in Porto, and for 12.31\% of the Beijing input trajectories nothing was stored, since no part of them kept at least two points, as shown in \autoref{tab:cleaning-audit-trajectories}. Since a removed point is not replaced, every removal also lengthens the interval between the remaining points, which adds to the sparse sampling of Beijing yet to be discussed.
+
+As argued in \autoref{sec:cleaning}, rule-based cleaning only removes points that clearly break a rule, and the subtle noise it leaves was expected to be tolerated by the distance tolerance. The audit cannot show how much such noise remains, since it only counts the points that were removed.
 
 \subsection{Retrieval and extraction}\label{subsec:disc-extraction}
 The tests in \autoref{cha: Testing} show that the extraction and clustering fulfil their requirements. The extraction returns the expected subtrajectories (\ref{req:NF3}), including trajectories that crossed an area without a GPS point recorded inside it (\ref{req:F6}) and trajectories that visit an area more than once (\ref{req:F7}).
-%Mangler f4, f5 
+
+The selection of areas and dates required by \ref{req:F4} is covered by \hyperref[test:UT-11]{UT-11}, where a query with overlapping areas is rejected before it reaches the database, and by \hyperref[test:UT-12]{UT-12} and \hyperref[test:IT-7]{IT-7}, which show that the date range is applied in the local time of the city although timestamps are stored in UTC.
+
+\ref{req:F5} follows from the index design described in \autoref{subsec:database}, and the measurements in \autoref{tab:ucloud-latency} confirm it, as the index returned 0.32\% of the stored trajectories as candidates in Porto and 17.02\% in Beijing. Retrieval therefore avoids examining every trajectory, however the share of candidates was more than fifty times higher in Beijing.
 
 \subsection{Clustering and repeatability}\label{subsec:disc-clustering}
 The clustering also follows its rules on cases with known results. It groups subtrajectories according to \ref{req:F8} and \ref{req:F9}, counts the distinct trajectories in each cluster as required by \ref{req:F11}, and represents each cluster by a single route from the start area to the end area as required by \ref{req:F13}. Whether this route is a good representative is discussed separately in \autoref{subsec:disc-representatives}.
