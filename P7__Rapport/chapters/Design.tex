@@ -512,7 +512,10 @@ Robustness, covered by \ref{req:NF9}, concerns how sensitive the clustering resu
 
 For \ref{req:NF9}, robustness is measured by comparing the clustering results before and after downsampling, as described in \autoref{sec:sampling-effect}.
 
+\subsection{Sensitivity to the distance tolerance}\label{subsec:design-sensitivity}
+Sensitivity to the distance tolerance, covered by \ref{req:NF10}, concerns how the clustering result changes with $\varepsilon$. As required by \ref{req:F8}, the analyst chooses the tolerance, either from the three predefined similarity levels or as a custom distance, as described in \autoref{sec:UI}. A subtrajectory only joins a cluster if it stays within $\varepsilon$ of the cluster's representative along its whole length, and otherwise starts a new cluster.
 
+For \ref{req:NF10}, the effect is measured by clustering the same subtrajectories at each predefined tolerance in each dataset and comparing the number and sizes of the clusters, as described in \autoref{sec:route-quality}.
 
 \subsection{Response time}\label{subsec:design-response-time}
 Response time, covered by \ref{req:NF1}, includes the whole search, from retrieval to the displayed overview. The GiST index described in \autoref{subsec:database} narrows retrieval to candidate trajectories without examining every trajectory. As discussed in \autoref{sec:chal_retrieval}, we chose to index whole trajectories rather than segments to limit storage, at the cost of more false positives. Extraction runs inside the database, so only the sections between the two areas are sent to the backend. With the lazy loading described in \autoref{subsec:communication-web-architecture}, the initial search returns only the representative routes and their counts, and the subtrajectories of a cluster are retrieved only when the analyst opens it.
@@ -556,7 +559,7 @@ Automated test & \ref{req:F1}--\ref{req:F4}, \ref{req:F6}--\ref{req:F11}, \ref{r
 \hline
 Continuous integration & \ref{req:NF5} \\
 \hline
-Measurement & \ref{req:NF1}, \ref{req:NF2}, \ref{req:NF9} and the \ref{req:NF4} counts \\
+Measurement & \ref{req:NF1}, \ref{req:NF2}, \ref{req:NF9}, \ref{req:NF10} and the \ref{req:NF4} counts \\
 \hline
 Evaluation & \ref{req:F12}, \ref{req:NF7}, \ref{req:NF8} \\
 \hline
