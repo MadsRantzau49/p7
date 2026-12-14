@@ -28,7 +28,7 @@ Beijing & Large & 8.7 $\times$ 3.8\,km & 8.8 $\times$ 3.2\,km \\
 
 For \ref{req:NF1}, the searches represented task~\ref{task:T5}: the small areas were searched twice in each city, first selecting departures from 10:00 to 14:00 local time and then from 15:00 to 19:00. Time windows of equal length changed the time of day without also changing the duration studied, and both searches covered all recorded dates.
 
-The four searches were executed with a distance tolerance of 100\,m across all recorded dates. Each city started with a fresh page and a loaded basemap. The morning search was performed first, followed by the afternoon search using the Compare function. Response time was measured from clicking Find routes until the map tiles, routes and counts were displayed, with one additional animation frame for rendering. The time of each stage was recorded in the same measurement, with extraction and clustering read from the backend log and the time after the download from the browser. The returned trajectory counts and the number of displayed routes were verified. Each query was measured six times without clearing the database cache.
+The four searches were executed with a distance tolerance of 100\,m. Each city started with a fresh page and a loaded basemap. The morning search was performed first, followed by the afternoon search using the Compare function. Response time was measured from clicking Find routes until the map tiles, routes and counts were displayed, with one additional animation frame for rendering. The time of each stage was recorded in the same measurement, with extraction and clustering read from the backend log and the time after the download from the browser. The returned trajectory counts and the number of displayed routes were verified. Each query was measured six times without clearing the database cache. The first measurement served as a warm-up, so it is excluded from the median but included in the maximum.
 
 For \ref{req:NF2}, subtrajectories were extracted once between each city's large areas. To ensure similar distributions of short and long subtrajectories, they were sorted by point count and divided into 16 approximately equal groups. Equal numbers were sampled from each group to produce inputs of 1,024, 2,048, 4,096 and 8,192 subtrajectories, where each larger sample included the previous one and preserved the original extraction order. Each input size was run once as a warm-up, followed by five timed runs in varying order. The measurements covered the entire clustering process at a distance tolerance of 100\,m, excluding database extraction, which was measured separately in the end-to-end experiment.
 
@@ -408,23 +408,23 @@ At a tolerance of 50\,m, every candidate was accepted in every answer, while at 
     \toprule
     Evaluator & $\varepsilon$ (m) & Representative route (\%) & Most central subtrajectory (\%) \\
     \midrule
-    E1 & 200 &  70.0 & 100.0 \\
+    R1 & 200 &  70.0 & 100.0 \\
        & 500 &  30.0 & 100.0 \\
        & 750 &   0.0 & 100.0 \\
     \midrule
-    E2 & 200 &  70.0 & 100.0 \\
+    R2 & 200 &  70.0 & 100.0 \\
        & 500 &  40.0 & 100.0 \\
        & 750 &   0.0 &  90.0 \\
     \midrule
-    E3 & 200 &  50.0 & 100.0 \\
+    R3 & 200 &  50.0 & 100.0 \\
        & 500 &  30.0 & 100.0 \\
        & 750 &  30.0 &  80.0 \\
     \midrule
-    E4 & 200 & 100.0 & 100.0 \\
+    R4 & 200 & 100.0 & 100.0 \\
        & 500 &  50.0 & 100.0 \\
        & 750 &  60.0 & 100.0 \\
     \midrule
-    E5 & 200 &  60.0 & 100.0 \\
+    R5 & 200 &  60.0 & 100.0 \\
        & 500 &  20.0 & 100.0 \\
        & 750 &   0.0 & 100.0 \\
     \bottomrule
@@ -533,6 +533,6 @@ After the individual evaluation, the identified usability issues were combined i
     \label{tab:usability-results}
 \end{table}
 
-Of the eleven assessed usability issues, ten received a mean severity of 2.00 or below. Insufficiently descriptive error messages received the highest mean severity rating of 3.25 and was the only issue with a mean of 3 or above, the limit specified in \ref{req:NF7}.
+Of the eleven assessed usability issues, ten received a mean severity of 2.00 or below. Insufficiently descriptive error messages received the highest mean severity rating of 3.25 and was the only issue with a mean of 3 or above, the limit specified in \ref{req:NF7}, so \ref{req:NF7} was not met.
 
-Two of the observations described in \autoref{subsec:identified-issues} were not usability issues but actual bugs in the system: unexpected behaviour when only the start area of an existing search was changed, and a message stating that no routes were found while routes were shown on the map.
+Two of the observations described in \autoref{subsec:identified-issues} were not usability issues but actual bugs in the system: unexpected behaviour when only the start area of an existing search was changed, and a message stating that no routes were found while routes were shown on the map. Due to time constraints, neither the error messages nor the two bugs were fixed in this version of the system, and improving the error messages is described as future work in \autoref{cha:FutureWork}.

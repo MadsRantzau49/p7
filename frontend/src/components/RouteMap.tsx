@@ -122,17 +122,17 @@ function AreaPicker({ mode, onPick, onCancel }: AreaPickerProps) {
 // This calculates the thickness of the line to draw for a route, based on how many trajectories it represents, relative to the largest route in the current searches.
 // Scale route thickness relative to the largest cluster.
 function calculateRouteWeight(
-  subtrajectoryCount: number,
-  maxSubtrajectoryCount: number
+  trajectoryCount: number,
+  maxTrajectoryCount: number
 ): number {
   const minWeight = 3
   const maxWeight = 10
 
-  if (maxSubtrajectoryCount <= 0) {
+  if (maxTrajectoryCount <= 0) {
     return minWeight
   }
 
-  const ratio = subtrajectoryCount / maxSubtrajectoryCount
+  const ratio = trajectoryCount / maxTrajectoryCount
 
   return minWeight + ratio * (maxWeight - minWeight)
 }

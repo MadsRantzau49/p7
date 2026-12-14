@@ -101,9 +101,9 @@ UT-12\phantomsection\label{test:UT-12} & Of the subtrajectories leaving $A$ just
 UT-13\phantomsection\label{test:UT-13} & A subtrajectory is built from the exit point from $A$, the points returned by the query, and the entry point into $B$, in that order, with all timestamps converted to the local time of the city.
      & Unit & F7 \\
 \hline
-\multicolumn{4}{|c|}{\textbf{Grouping}} \\
+\multicolumn{4}{|c|}{\textbf{Clustering}} \\
 \hline
-UT-14\phantomsection\label{test:UT-14} & Two identical subtrajectories form one group with a count of two.
+UT-14\phantomsection\label{test:UT-14} & Two identical subtrajectories form one cluster with a count of two.
      & Unit & F8, F11 \\
 \hline
 UT-15\phantomsection\label{test:UT-15} & Two parallel subtrajectories are grouped when their offset is below
@@ -121,14 +121,14 @@ UT-17\phantomsection\label{test:UT-17} & Subtrajectories that share their first 
      & Unit & F8 \\
 \hline
 UT-18\phantomsection\label{test:UT-18} & A subtrajectory that is not similar to any other still appears as a
-       group with a count of one.
+       cluster with a count of one.
      & Unit & F10 \\
 \hline
 UT-19\phantomsection\label{test:UT-19} & Two subtrajectories that belong to the same trajectory count once, so a cluster's count
        is the number of distinct trajectories grouped into it.
      & Unit & F11 \\
 \hline
-UT-20\phantomsection\label{test:UT-20} & A full grouping run on 1,000 real subtrajectories from the Porto
+UT-20\phantomsection\label{test:UT-20} & A full clustering run on 1,000 real subtrajectories from the Porto
        dataset, repeated with the same ordered input and parameters, both
        within one process and in a new process, gives identical output each time.
      & Unit & NF6 \\

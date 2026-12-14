@@ -30,9 +30,7 @@ The functions are the same for every dataset. \autoref{tab:cleaning-config} list
 \end{table}
 
 \subsection{Filtering points}
-Each trajectory is passed through the five point filters in the order given by \autoref{fig:preprocessing-dependencies}, where each filter receives the points retained by the previous one. The bounds, timestamp and identical-coordinates filters follow the rules in \autoref{sec:preprocessing} directly. The speed filter is described below.
-
-The speed filter is implemented by the function \texttt{drop\_speed\_outliers}, which takes the points and the maximum speed. It uses the helper function \texttt{\_haversine}, which implements the Haversine formula from \autoref{sec:preprocessing}.
+Each trajectory is passed through the five point filters in the order given by \autoref{fig:preprocessing-dependencies}, where each filter receives the points retained by the previous one. The bounds, timestamp and identical-coordinates filters follow the rules in \autoref{sec:preprocessing} directly. The speed and acceleration filters, \texttt{drop\_speed\_outliers} and \texttt{drop\_accel\_outliers}, compute the distance between two points with the helper function \texttt{\_haversine}, which implements the Haversine formula from \autoref{sec:preprocessing}. Both compare each candidate point with the last retained point rather than the previous point in the input, so a removed point is never used as a reference for the next one.
 
 % \begin{lstlisting}[language=Python, numbers=left, caption={Dropping speed outliers. \texttt{cleaning.py} - ``drop\_speed\_outliers'', l. 77--98}, label={lst:speed-filter}] - ``drop\_speed\_outliers'', l. 77-98}, label={lst:speed-filter}]
 % def drop_speed_outliers(points, max_speed):
@@ -153,7 +151,7 @@ The collect points step is shown in \autoref{lst:query-collect}. It selects the 
 Lines 18--29 of \autoref{lst:subtrajectory-query} show the values that are returned by the query when a subtrajectory is found. It returns the \texttt{trajectory\_id} of the trajectory that contributed to the subtrajectory, the time zone of the city and the start and end timestamps of the subtrajectory. It also returns the start location of the subtrajectory, using the \texttt{startValue} function, which returns the first position of the moving point. The \texttt{ST\_X} and \texttt{ST\_Y} functions are then applied to split this position into longitude and latitude. The longitude and latitude of the end location are returned using the \texttt{endValue} function with the \texttt{ST\_X} and \texttt{ST\_Y} functions. Finally, lines 27--29 return the three arrays of GPS points from the collect points step. As described in \autoref{subsec:spatial-indexing}, MobilityDB stores each trajectory in normal form, so a point that lies on a straight line at constant speed between its neighbours is not returned. Since linear interpolation gives the same positions without it, the subtrajectory still describes the same path. The values are returned ordered by \texttt{trajectory\_id} and then by the start time of the subtrajectory, in line 56. This ensures that the same query always returns the subtrajectories in the same order, so the clustering receives the same ordered input, as required by \ref{req:NF6}.
 
 \subsection{Building the subtrajectories}
-After the query, the backend converts the exit time from area $A$ and the entry time into area $B$ to the local time of the city. Subtrajectories that fall outside the selected dates are then discarded. This ensures that only subtrajectories within the specified date range are included in the results.
+After the query, the backend converts the exit time from area $A$ and the entry time into area $B$ to the local time of the city. Subtrajectories whose exit from $A$ falls outside the selected dates are then discarded, as described in \autoref{subsec:retrieval}. This ensures that only subtrajectories leaving $A$ within the specified date range are included in the results.
 
 For the remaining subtrajectories, the timestamps of the GPS points returned by the query are also converted to the local time of the city. Each subtrajectory is constructed from the calculated exit point from area $A$, the stored GPS points between the two crossings and the calculated entry point into area $B$. The backend uses Psycopg's \texttt{Cursor.stream()} to process query results one row at a time~\cite{psycopg3cursorstream}. This reduces peak memory consumption by avoiding storing both the complete set of database rows and the constructed subtrajectories simultaneously. Only the constructed subtrajectories are retained for clustering. The backend reads the query result with a binary cursor, so the arrays of GPS points are transferred in PostgreSQL's binary format, which is faster to read than text.
 
@@ -203,7 +201,7 @@ def build_global_grid(entries, epsilon):
     return PopularityGrid(cell_size, cells_by_entry, popularity)
 \end{lstlisting}
 
-The function uses the helper function \texttt{polyline\_cells}, as shown in \autoref{fig:clustering-calls}. Lines 3--4 skip the grid when $\varepsilon$ is zero, since cells cannot have zero width, and the subtrajectories then keep their original order. In line 5, the helper function \texttt{\_popularity\_cell\_size} chooses the cell width. It is $\varepsilon$, as described in \autoref{subsec:popularity_design}, unless the polylines would then cross more than six million cells in total, in which case the width is doubled until they cross fewer. If no width keeps the grid within the limit, lines 6--7 skip the grid and the subtrajectories keep their original order.
+The function uses the helper function \texttt{polyline\_cells}, as shown in \autoref{fig:clustering-calls}. Lines 3--4 skip the grid when $\varepsilon$ is zero, since cells cannot have zero width, and the subtrajectories then keep their original order. In line 5, the helper function \texttt{\_popularity\_cell\_size} chooses the cell width. It is $\varepsilon$, as described in \autoref{subsec:popularity_design}, unless the polylines would then cross more than six million cells in total, in which case the width is increased until they cross fewer. If no width keeps the grid within the limit, lines 6--7 skip the grid and the subtrajectories keep their original order.
 
 Lines 10--13 loop over all polylines. For each polyline, \texttt{polyline\_cells} returns the set of cells it crosses, including those between consecutive GPS points. Points on cell boundaries are assigned to the cell whose left or lower edge they lie on, and since the result is a set, a cell visited several times by the same subtrajectory is only counted once. Line 12 stores the set in \texttt{cells\_by\_entry}, and line 13 adds one to the popularity count of each cell in it.
 
@@ -461,17 +459,17 @@ const maxCount = searches.reduce(
 
 // RouteMap.tsx - Lines 124-138
 function calculateRouteWeight(
-  subtrajectoryCount: number,
-  maxSubtrajectoryCount: number
+  trajectoryCount: number,
+  maxTrajectoryCount: number
 ): number {
   const minWeight = 3
   const maxWeight = 10
 
-  if (maxSubtrajectoryCount <= 0) {
+  if (maxTrajectoryCount <= 0) {
     return minWeight
   }
 
-  const ratio = subtrajectoryCount / maxSubtrajectoryCount
+  const ratio = trajectoryCount / maxTrajectoryCount
 
   return minWeight + ratio * (maxWeight - minWeight)
 }
