@@ -450,14 +450,14 @@ Before an area is confirmed, the frontend checks that it is not too small and th
 \subsubsection{Route visualisation}
 Representative routes and their associated subtrajectories are drawn as Leaflet polylines. To implement the scaling of line thickness described in \autoref{sec:UI}, the highest trajectory count is determined across all routes of all searches, as shown in lines 2--5 of \autoref{lst:route-weight}. The thickness of each representative route is calculated relative to this highest count and kept between a minimum and a maximum width. This ensures that route thickness remains comparable across multiple searches.
 
-\begin{lstlisting}[numbers=left, caption={Calculation of the line thickness of representative routes. \texttt{RouteMap.tsx} - ``maxCount'', l. 143--146 and ``calculateRouteWeight'', l. 124--138}, label={lst:route-weight}]
-// RouteMap.tsx - Lines 143-146
+\begin{lstlisting}[numbers=left, caption={Calculation of the line thickness of representative routes. \texttt{RouteMap.tsx} - ``maxCount'', l. 138--141 and ``calculateRouteWeight'', l. 119--133}, label={lst:route-weight}]
+// RouteMap.tsx - Lines 138-141
 const maxCount = searches.reduce(
   (max, search) => search.routes.reduce((inner, route) => Math.max(inner, route.count), max),
   0,
 )
 
-// RouteMap.tsx - Lines 124-138
+// RouteMap.tsx - Lines 119-133
 function calculateRouteWeight(
   trajectoryCount: number,
   maxTrajectoryCount: number
