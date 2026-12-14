@@ -45,9 +45,10 @@ class SubtrajectoryService(Logging):
         end_time: time | None = None,
         trajectory_ids: list[int] | None = None,
     ) -> list[Subtrajectory]:
-        """Find the subtrajectories between two bounding boxes in the date range given.
-        start_time and end_time is optional, since users might not need to look at specific time periods.
-        the start_time indicates when a trajectory has left the start area and wise versa for end_time.
+        """Find the subtrajectories between two bounding boxes in the given date range.
+
+        start_time and end_time are optional, since users might not need a specific time of day.
+        Both are compared with the time the trajectory leaves the start area (box A).
         trajectory_ids optionally limits the search to those trajectories, as when a cluster is opened.
         """
         self.log_heading()

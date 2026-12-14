@@ -72,7 +72,7 @@ export default function SearchPanel({
   return (
     <aside className="search-panel">
       <h2>Choose your journey</h2>
-      
+
       <section className="panel-section">
         <h3>1. Where?</h3>
         <button

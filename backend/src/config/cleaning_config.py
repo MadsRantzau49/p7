@@ -3,13 +3,13 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class CleaningConfig:
-    bbox: tuple[float, float, float, float]  # lat min, max + lon min, max
+    bbox: tuple[float, float, float, float]  # (lat_min, lat_max, lon_min, lon_max)
     max_speed: float  # m/s
-    max_accel: float  # (m/s)^2
-    max_identical_coords: int  # Coordintes allowed to be identical before removed
-    gap_time: float  # sec
-    gap_distance: float  # meter
-    min_points: int  # minimum allowed points for trajectory
+    max_accel: float  # m/s²
+    max_identical_coords: int  # Longest run of identical coordinates kept as is
+    gap_time: float  # seconds
+    gap_distance: float  # metres
+    min_points: int  # Minimum points a trajectory must keep
 
 
 PORTO = CleaningConfig(

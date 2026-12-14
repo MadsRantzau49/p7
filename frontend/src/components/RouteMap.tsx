@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { DomEvent } from 'leaflet'
-import { MapContainer, TileLayer, CircleMarker, Polyline, Rectangle, Tooltip, useMapEvents, } from 'react-leaflet'
+import { MapContainer, TileLayer, CircleMarker, Polyline, Rectangle, Tooltip, useMapEvents } from 'react-leaflet'
 import type { Area, ClusterSubtrajectory, LatLng, PickMode } from '../types'
 import { routeColor } from '../colors'
 import { areaBounds, areaFromCorners } from '../areaGeometry'
@@ -26,8 +26,7 @@ type Props = {
   minSubtrajectories: number
 }
 
-// Start at Porto.
-// This is something, we should change per dataset, or even per search, but for now it's a reasonable default, as must data exists in porto.
+// Start at Porto, where most of the data is. Ideally this would follow the dataset or the search.
 const DEFAULT_CENTER: [number, number] = [41.1496, -8.6102]
 const DEFAULT_ZOOM = 13
 
@@ -47,10 +46,8 @@ function isValidArea(area: Area): boolean {
   return hasHeight && hasWidth
 }
 
-// The first search is drawn solid; later searches are dashed so compared searches stand apart.
-// Simply to show a difference, between the first and later searches, not to indicate any particular meaning.
-// But everything after search 2 is also dashed, so the first search is the only one drawn solid.
-// Future work, should probably limit the amount of searches the user is allowed to make.
+// The first search is drawn solid and every later search dashed, so compared searches stand apart.
+// The dash carries no other meaning.
 function searchDash(position: number): string | undefined {
   return position === 0 ? undefined : '10 8'
 }
@@ -118,9 +115,7 @@ function AreaPicker({ mode, onPick, onCancel }: AreaPickerProps) {
   </>
 }
 
-// Line size depending on # of trajectories counted and grouped together
-// This calculates the thickness of the line to draw for a route, based on how many trajectories it represents, relative to the largest route in the current searches.
-// Scale route thickness relative to the largest cluster.
+// Line thickness for a route, scaled by its trajectory count relative to the largest route shown.
 function calculateRouteWeight(
   trajectoryCount: number,
   maxTrajectoryCount: number
@@ -233,7 +228,7 @@ export default function RouteMap({ startArea, endArea, pickMode, onPickArea, onC
             const isHovered = sameRoute(hoveredRoute, ref)
             const isSelected = sameRoute(selectedRoute, ref)
 
-            // fade the others routes when one is hovered.
+            // Fade the other routes when one is hovered.
             const opacity = hoveredRoute === null || isHovered ? 1 : 0.35
 
             return (

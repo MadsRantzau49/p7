@@ -12,7 +12,7 @@ export type Area = {
 
 export type PickMode = 'start' | 'end' | null
 
-// Sim level discrete values.
+// The preset similarity levels.
 export type SimilarityLevel = 'low' | 'mid' | 'high'
 
 // One point of a route.
