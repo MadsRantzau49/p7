@@ -66,7 +66,7 @@ def _clean_trajectory(trajectory: UniformedTrajectories) -> tuple[list[Uniformed
     points, report.removed[RejectionReason.ACCEL_OUTLIER] = drop_accel_outliers(points, config.max_accel)
 
     segments, report.gaps_found = detect_gaps(points, config.gap_time, config.gap_distance)
-    # drop new segments that are smaller
+    # Drop the segments that are now too short.
     retained_trajectories, _ = drop_short_trajectories(segments, config.min_points)
 
     cleaned = []
@@ -86,7 +86,7 @@ def _clean_trajectory(trajectory: UniformedTrajectories) -> tuple[list[Uniformed
 
 
 def _aggregate_report(city: str, reports: list[JourneyReport]) -> DatasetReport:
-    """Run a batch of per-journey reports into a single dataset-level cleaning summary."""
+    """Combine the per-journey reports into a single dataset-level cleaning summary."""
     dataset = DatasetReport(city=city)
     for report in reports:
         dataset.journeys_in += 1

@@ -1,6 +1,10 @@
+"""Print the tolerance and processing-order results for the report's clustering tables."""
+
+import argparse
 from datetime import time
 from statistics import median
 
+from _common import check_dataset
 from database.connection import create_db_connection
 from database.repositories.trajectory_repository import TrajectoryRepository
 from helpers.similarity_steps.gps_projection_convertion import projection
@@ -66,6 +70,7 @@ def _anchors(clusters):
 
 def run():
     """Sweep tolerance on the four full NF1 queries."""
+    check_dataset()
     with create_db_connection() as conn:
         conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         service = SubtrajectoryService(TrajectoryRepository(conn))
@@ -94,4 +99,5 @@ def run():
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__).parse_args()
     run()

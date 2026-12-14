@@ -48,7 +48,7 @@ def get_cleaning_service(
     trajectory_repository: Annotated[TrajectoryRepository, Depends(get_trajectory_repository)],
     db_actions: Annotated[DatabaseActions, Depends(get_database_actions)],
 ) -> CleanService:
-    """Provides a cleaning service and closes the connection afterward"""
+    """Provides a cleaning service using the request's repository and database actions"""
     return CleanService(
         trajectory_repository=trajectory_repository,
         db_actions=db_actions,
@@ -58,7 +58,7 @@ def get_cleaning_service(
 def get_subtrajectory_service(
     trajectory_repository: Annotated[TrajectoryRepository, Depends(get_trajectory_repository)],
 ) -> SubtrajectoryService:
-    """Provides a subtrajectory service and closes the connection afterward"""
+    """Provides a subtrajectory service using the request's trajectory repository"""
     return SubtrajectoryService(
         trajectory_repository=trajectory_repository,
     )

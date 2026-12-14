@@ -28,7 +28,7 @@ class DatasetRepository:
             cursor.close()
 
     def delete_dataset(self, dataset_id: int) -> None:
-        """Delete a dataset. Its trajectories and trips are deleted with it."""
+        """Delete a dataset. Its trajectories are deleted with it."""
         cursor = self.connection.cursor()
 
         try:

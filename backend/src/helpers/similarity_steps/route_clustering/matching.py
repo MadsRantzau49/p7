@@ -78,7 +78,7 @@ def _free_interval(
 
 
 def _clip_from(interval: Interval, lowest: float) -> Interval:
-    """Solve the continuous Fréchet decision problem within epsilon."""
+    """Trim an interval so it starts no earlier than `lowest`, or return None if nothing is left."""
     if interval is None or interval[1] < lowest:
         return None
     return (max(interval[0], lowest), interval[1])

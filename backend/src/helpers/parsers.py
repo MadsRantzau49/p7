@@ -1,11 +1,11 @@
 import csv
 import json
 import sys
+from collections.abc import Iterator
+from datetime import datetime, timedelta
 from pathlib import Path
 
 sys.path.append(str(Path(__file__).parent.parent))
-from collections.abc import Iterator
-from datetime import datetime, timedelta
 
 from models.beijing_trajectory import BeijingTrajectory, TrajectoryPoint
 from models.porto_trajectory import PortoTrajectory

@@ -2,7 +2,6 @@ import type { HealthStatus } from '../api/health'
 
 type Props = {
   status: HealthStatus
-  onRetry: () => void
 }
 
 const MESSAGES: Record<HealthStatus, string> = {
