@@ -1,5 +1,5 @@
 \chapter{Experiments}\label{cha:Experiments}
-This chapter evaluates the implemented system against the non-functional requirements from \autoref{sec:nfr}. The evaluation examines the outcome of the data cleaning process, the response time and scalability of the system, how the distance tolerance and the sampling interval affect the clustering result, whether people would accept the representative routes, and the usability of the user interface.
+This chapter evaluates the implemented system against the non-functional requirements from \autoref{sec:nfr}. The evaluation examines the outcome of the data cleaning process, the response time and scalability of the system, including with concurrent users, how the distance tolerance and the sampling interval affect the clustering result, whether people would accept the representative routes, and the usability of the user interface.
 
 \section{Setup}
 This section describes the conditions and methods used to conduct the experiments: the hardware and software environment, the performance measurements, the heuristic usability evaluation and the representative route evaluation.
@@ -172,11 +172,11 @@ This section reports the response time of the predefined queries, used for \ref{
   \label{tab:ucloud-latency}
 \end{table}
 
-\ref{req:F5} requires the system to retrieve candidate trajectories without having to examine every trajectory stored in the database. As shown in \autoref{tab:ucloud-latency}, the index returned 0.32\% of all trajectories as candidates in Porto and 17.02\% in Beijing, so \ref{req:F5} was met. The index lookup took between 10 and 13\% of the database time, and the remaining time was spent extracting the subtrajectories from the candidates.
+\ref{req:F5} requires the system to retrieve candidate trajectories without having to examine every trajectory stored in the database. As shown in \autoref{tab:ucloud-latency}, the index returned 0.32\% of all trajectories as candidates in Porto and 17.02\% in Beijing, so \ref{req:F5} was met. The index lookup took less than a quarter of the database time, and the remaining time was spent extracting the subtrajectories from the candidates.
 
 The difference in response time between the cities corresponds to the number of candidates, which was about nine times higher for Beijing. Relative to the number of subtrajectories, the difference was smaller, with about 20 candidates per subtrajectory in Porto and between 22 and 27 in Beijing.
 
-Stage timings from the same five repetitions of the Beijing afternoon query showed a median retrieval and extraction time of 10.06\,s, compared to 0.85\,s for clustering and 0.26\,s from the completed download to the displayed results. The response contained 2,663 representative routes with a total size of approximately 4.66\,MB, although not all routes were displayed due to the visibility filter. Retrieval and extraction were therefore the slowest stage for this query. The extraction timer includes query execution, row transfer and construction of subtrajectories. It is not the separately measured database execution time in \autoref{tab:ucloud-latency}.
+Stage timings from the same five repetitions of the Beijing afternoon query showed a median retrieval and extraction time of 10.06\,s, compared to 0.85\,s for clustering and 0.26\,s from the completed download to the displayed results. The response contained 2,662 representative routes with a total size of approximately 4.66\,MB, although not all routes were displayed due to the visibility filter. Retrieval and extraction were therefore the slowest stage for this query. The extraction timer includes query execution, row transfer and construction of subtrajectories. It is not the separately measured database execution time in \autoref{tab:ucloud-latency}.
 
 \subsection{Clustering scalability}
 \ref{req:NF2} requires the median clustering time to increase by less than a factor of four when doubling the number of input subtrajectories. The large areas gave 36,466 subtrajectories in Porto and 36,727 in Beijing. Across all sample sizes, the median number of points per subtrajectory remained 15 for Porto and 8 for Beijing.
@@ -257,7 +257,7 @@ To examine whether a finer index would shorten the response time, the searches i
 \autoref{tab:index-granularity} shows that while a finer index reduced the number of false positives, the response time did not get faster for Porto, and only marginally so for Beijing. With one box per segment, the searches in Porto were about five times slower than the ones with one box per trajectory. Both finer indexes were about 9\,\% faster for the benchmarks run in Beijing, but slower for Porto. These results show that one box per trajectory was the best index for this system, as it used the least storage and was the fastest in Porto, while the finer indexes gained at most 9\,\% in Beijing.
 
 \subsection{Response time with concurrent users}\label{subsec:exp-concurrent-users}
-To evaluate \ref{req:NF10}, we repeated two 100\,m queries from \autoref{tab:ucloud-date-scaling} with 1 to 16 concurrent users: Porto's large areas on 1--10 July 2013 (1,055 traversals) and Beijing's small areas on 7 February 2008 (1,191 traversals).
+To evaluate \ref{req:NF10}, we repeated two 100\,m queries from \autoref{tab:ucloud-date-scaling} with 1 to 16 concurrent users: Porto's large areas on 1--10 July 2013 (1,055 subtrajectories) and Beijing's small areas on 7 February 2008 (1,191 subtrajectories).
 
 Each user had a separate browser context in Chromium on UCloud, with the map loaded before timing. We measured from clicking \emph{Find routes} until the new routes and counts were displayed, including one additional animation frame. After one warm-up search per city and API process, we ran five rounds, rotating the order of the configurations. At 8 and 16 users we also split the searches evenly between two single-worker API processes on UCloud. At 16 users, we tested another split with eight searches on UCloud and eight on a single-worker backend on WSL. Both queried the same UCloud database, with WSL connecting through an SSH tunnel. This WSL process could use the host's six cores. Fixed core allocations were tested separately below. The backend opened a database connection per search without an application-side five-connection limit.
 
@@ -285,7 +285,7 @@ Each user had a separate browser context in Chromium on UCloud, with the map loa
   \label{tab:ucloud-concurrent}
 \end{table}
 
-All 710 timed searches used the expected query parameters and returned the expected number of traversals. At 16 users, the UCloud--WSL split gave the lowest median wait in both cities, while two processes on UCloud gave the lowest maximum wait. The single 16-user baseline in \autoref{tab:ucloud-concurrent} was used for both placement comparisons.
+All 710 timed searches used the expected query parameters and returned the expected number of subtrajectories. At 16 users, the UCloud--WSL split gave the lowest median wait in both cities, while two processes on UCloud gave the lowest maximum wait. The single 16-user baseline in \autoref{tab:ucloud-concurrent} was used for both placement comparisons.
 
 \subsection{Vertical CPU scaling of the backend}\label{subsec:vertical-cpu}
 To isolate the effect of adding backend cores, we sent all searches to one API container on the WSL host (Intel Core i5-9600K) and varied its available cores between one, two and four. The container had four worker processes, 3\,GiB of memory and no swap throughout. Keeping the worker count fixed allowed different requests to use different cores without changing the backend configuration other than its CPU allocation. Chromium and the database remained on UCloud, and the same SSH connections were used for each configuration.
@@ -311,7 +311,7 @@ The one-user case tests whether more backend cores shorten an individual search.
             & 4 & 3.89 & 17.64 & 0.77\\
     \bottomrule
   \end{tabular}
-  \caption{Vertical scaling of one WSL backend. Only its available cores changed. Each one-user row contains six searches. Each 16-user row contains 96 waits and six burst completion rates. All 612 searches returned the expected traversal count.}
+  \caption{Vertical scaling of one WSL backend. Only its available cores changed. Each one-user row contains six searches. Each 16-user row contains 96 waits and six burst completion rates. All 612 searches returned the expected number of subtrajectories.}
   \label{tab:vertical-cpu}
 \end{table}
 
@@ -335,7 +335,7 @@ For the same 16-user queries, we compared one or four cores on WSL, each with an
     4 & WSL + UCloud & 4.85 & 2.96 & 16.45 & 0.93\\
     \bottomrule
   \end{tabular}
-  \caption{Combined scaling at 16 users. Only the WSL core allocation changed between one and four. The UCloud backend could use two CPUs whenever included. Each city and configuration contains 64 waits and four burst completion rates. All 512 searches returned the expected traversal count.}
+  \caption{Combined scaling at 16 users. Only the WSL core allocation changed between one and four. The UCloud backend could use two CPUs whenever included. Each city and configuration contains 64 waits and four burst completion rates. All 512 searches returned the expected number of subtrajectories.}
   \label{tab:combined-scaling}
 \end{table}
 
