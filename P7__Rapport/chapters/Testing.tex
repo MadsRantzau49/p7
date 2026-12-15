@@ -44,3 +44,13 @@ Clustering groups the extracted subtrajectories by similarity. Its tests use sma
     \item[\ref{req:F13}] \hyperref[test:UT-22]{UT-22} returns exactly the subtrajectories of a cluster's members and no others, and \hyperref[test:UT-21]{UT-21} confirms that when members have equal popularity scores, the one with the lowest trajectory ID becomes the single representative.
     \item[\ref{req:NF6}] \hyperref[test:UT-20]{UT-20} is a full clustering run on 1,000 real subtrajectories from the Porto dataset that gives identical output when repeated with the same ordered input and parameters, both when it is run twice in the same Python process and when it is run again in a new process, as after a server restart.
 \end{itemize}
+
+\section{Summary}
+The 22 unit tests and 7 integration tests in \autoref{sec:testRequired} verify
+\ref{req:F1}--\ref{req:F4}, \ref{req:F6}--\ref{req:F11}, \ref{req:F13} and
+\ref{req:NF3}--\ref{req:NF6}, and run through the continuous integration
+pipeline on every change. Since the tests use small synthetic inputs with known
+expected results, they show that each stage behaves as specified, but not that
+the resulting routes are meaningful on real data. This, together with response
+time, scalability, robustness to the sampling interval, the acceptance of the
+representative routes and usability, will be examined separately.
