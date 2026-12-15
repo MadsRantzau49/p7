@@ -121,7 +121,7 @@ Similarly, \ref{req:F13} only requires each cluster to be represented by a singl
 \section{Limitations}\label{sec:disc-limitations}
 The database cache was not cleared between repetitions, which may have reduced the measured response times. Furthermore, only two backend servers were tested, so the results do not show how the system would scale with additional servers.
 
-All response times were measured with the browser on the same server as the backend, and database, so they exclude the time spent transferring results over the network, which \autoref{sec:background-2} identified as a cost of a web service. This matters most for large results, such as the Beijing search whose response was about 4.66\,MB, so the response times experienced by a user on another computer may be longer.
+All response times were measured with the browser on the same server as the backend and the database, so they exclude the time spent transferring results over the network, which \autoref{sec:background-2} identified as a cost of a web service. This matters most for large results, such as the Beijing search whose response was about 4.66\,MB, so the response times experienced by a user on another computer may be longer.
 
 The usability evaluation was performed by students rather than the intended users. While it identified issues that can be improved, it does not show how usable the system is for transport analysts. The representative route evaluation was also performed by five students rather than the intended users. All evaluators evaluated the same 10 clusters per tolerance from the Porto dataset, so the results may not generalise to other areas or datasets.
 
