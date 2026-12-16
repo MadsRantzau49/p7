@@ -220,7 +220,7 @@ We use the Transverse Mercator projection introduced in \autoref{sec:chal_compar
 \subsubsection{Building polylines}\label{subsec:build_polylines_design}
 A subtrajectory consists of a sequence of GPS points. To compare the entire path, rather than only the recorded positions, we connect each pair of neighbouring points with a straight line. The result is called a polyline~\cite{pfoser2000Indexing,zheng2015trajectory}. This uses the same idea of linear interpolation as in \autoref{subsec:retrieval}.
 
-\autoref{fig:clustering_polylines} shows two subtrajectories that follow parallel routes but contain different numbers of GPS points. Joining the GPS points makes it possible to compare the paths even though their GPS points are recorded at different locations. The lines are an approximation of the movement between GPS points, not exact recordings of the trajectories actually driven.
+\autoref{fig:clustering_polylines} shows two subtrajectories that follow parallel routes $P$ and $Q$, but contain different numbers of GPS points. Joining the GPS points makes it possible to compare the paths even though their GPS points are recorded at different locations. The lines are an approximation of the movement between GPS points, not exact recordings of the trajectories actually driven.
 
 \begin{figure}[H]
     \centering
@@ -309,7 +309,7 @@ Here, $b-a$ describes the movement from the start to the end of the segment. Mul
 Since segments may have different lengths, two positions that are geographically close may have different progress values. Progress along each subtrajectory therefore varies independently, but it never decreases, which preserves the order of movement. In \autoref{fig:clustering_progress}, $P$ is halfway along a ten-metre segment, whereas $Q$ is one quarter along a twenty-metre segment. Both have moved five metres horizontally and are three metres apart. These values are chosen to explain progress and are not selected by the algorithm. The algorithm must consider every combination of progress values that keeps $P$ and $Q$ within $\varepsilon$. Always choosing the closest pair of positions could lead to a pair from which the comparison cannot continue without moving backwards.
 
 \subsubsection{Calculating the free intervals}
-The continuous Fr\'echet decision algorithm compares one segment from each subtrajectory at a time~\cite{alt1995frechet}. Rather than completing a comparison of $P$ against $Q$ and then reversing the comparison, it determines which segment can be completed while the other subtrajectory remains on its current segment. Both possible continuations are considered before advancing to subsequent segment pairs.
+The continuous Fr\'echet decision algorithm compares one segment from each subtrajectory at a time~\cite{alt1995frechet}. Rather than completing a comparison of  the entire subtrajectories $P$ against $Q$ and then reversing the comparison, it determines which segment can be completed while the other subtrajectory remains on its current segment. Both possible continuations are considered before advancing to subsequent segment pairs.
  
 \begin{figure}[H]
     \centering
