@@ -218,3 +218,58 @@ AND ST_Distance(endValue(piece), {area_b})
 {time_filter}
 ORDER BY trajectory_id, exit_a_time
 \end{lstlisting}
+
+\section{Development Process}
+The development process for \textbf{Web-Based Exploration of Route
+Alternatives through Trajectory Clustering} was primarily based on agile project management techniques, with Scrum serving as the main framework for organising and coordinating the group's work. However, the group did not adopt Scrum from the beginning of the project. During the first few weeks, tasks were delegated among group members as needed, without a structured framework for planning and managing the work. As the project progressed and began to take shape, the group transitioned towards Scrum to support a more structured, iterative and flexible development process. The transition to Scrum provided the group with a clearer overview of the work and made it easier to coordinate tasks between group members. By introducing regular sprint planning and retrospective meetings, the group was able to review progress and make adjustments throughout the development process.
+
+\subsection{Scrum}
+The group had previously been introduced to the Scrum framework during an earlier semester, where it was one of the main topics covered. This made Scrum a natural choice for organising and managing the development process of the project. Although the group adopted Scrum as its primary development framework, not all Scrum practices were followed strictly. The group did not assign formal roles such as Product Owner or Scrum Master during the development process. As the group members had worked together on previous projects, they had already established effective ways of collaborating, communicating and distributing responsibilities. Therefore, the group did not consider formal roles necessary and instead shared the responsibility for planning, prioritising tasks and coordinating the development process. Rather than following every Scrum practice, the group primarily adopted Scrum's iterative approach to development, including sprint planning, sprints and sprint retrospectives. Daily stand-up meetings were also not held. Instead, progress was discussed on the final day of each sprint, alongside the sprint retrospective and planning for the next sprint. If a group member encountered a challenge that was considered relevant to the rest of the group, an additional meeting was held to discuss the issue at hand and identify possible solutions.
+
+\subsection{Sprint planning}
+Sprint planning was held at the beginning of each sprint, directly after the sprint retrospective of the previous sprint. During sprint planning, the group reviewed remaining tasks, identified new tasks and prioritised the work to be completed in the upcoming sprint.
+
+\subsection{Sprints}
+The group primarily worked with one-week sprints throughout the development process. However, as the project approached the submission deadline, the sprint duration was reduced to two to four days. This adjustment was made because the remaining tasks were generally small and mainly consisted of minor changes to the report and codebase. These shorter sprints allowed the group to review progress more frequently.
+
+\subsection{Sprint retrospective}
+At the end of each sprint, the group held a sprint retrospective to evaluate the work completed during the sprint. During these meetings, the group discussed what had worked well and identified certain areas that could be improved for future sprints. The retrospective also provided an opportunity to address challenges or questions encountered during the sprint. Finally, the retrospective was used to consider adjustments to the group's working methods before planning the next sprint.
+
+\subsection{Tools used}
+Trello was used as the group's Scrum board to organise and track tasks throughout the development process. Discord was the primary communication platform, allowing group members to discuss progress, coordinate work and address challenges encountered during and after sprints. An example of the group's Scrum board is shown in \autoref{fig:scrum-board}.
+
+\section{Code quality and version control}
+The group used GitHub for version control and a branching strategy to maintain code quality and prevent unfinished or faulty changes from affecting the stable version of the system. The repository consisted of a main branch, a staging branch and separate branches for each task. Once a task was completed, the changes were submitted as a pull request and peer reviewed by a different group member before being merged into the staging branch. The staging branch served as an intermediate environment in which changes from different group members could be integrated and tested before being merged into the main branch. In addition, GitHub Actions automatically checked the code on every push and pull request by running linting, formatting and type checks as well as the test suite. This approach helped keep the main branch stable during development.
+
+\section{Challenges encountered}
+Throughout the development process, the group encountered several challenges related to communication, task management and overall code quality.
+
+One challenge was the lack of consistency in peer reviews. Although changes were peer reviewed before being merged into the staging branch, the thoroughness of these reviews varied between group members. This meant that some changes received more attention than others, which allowed some issues to be merged into the staging branch. Another challenge was the ambiguity of certain task descriptions. Some tasks lacked detail regarding their expected outcome, which occasionally led to misunderstandings among group members at the beginning of the project. As a result, some tasks were completed incorrectly or did not fully meet the expected requirements, requiring additional work to correct them. 
+
+During the early stages of the project, the group also had different understandings of the project's overall goals and expected functionality. This lack of a shared understanding made it difficult to coordinate development and ensure that all members were working towards the same objective.
+
+\section{Evaluation and future improvements}
+The Scrum framework improved the overall structure of the group's development process by providing a more organised approach to delegating and tracking tasks. Despite the challenges encountered throughout the project, the group collaborated effectively to overcome them and work towards delivering the best possible project. 
+
+For future projects, the group should focus more on ensuring that all members are aligned on the project's goals and requirements from the beginning. This could help prevent early misunderstandings and improve coordination between group members. Furthermore, task descriptions should be more detailed and clearly define the expected outcome to reduce the risk of tasks being completed incorrectly. The group could also benefit from establishing a more consistent peer review process, ensuring that changes are reviewed properly before being merged into the staging branch. 
+
+Overall, the group considers the development process successful, although improvements could be made in communication, task management and code quality. 
+
+\clearpage
+\begin{landscape}
+\thispagestyle{empty}
+\appendix
+\section{Scrum board}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[
+        width=0.9\linewidth,
+        height=0.75\textheight,
+        keepaspectratio
+    ]{Scrum board.png}
+    \caption{The group's Scrum board in Trello.}
+    \label{fig:scrum-board}
+\end{figure}
+
+\end{landscape}
+\end{document}
